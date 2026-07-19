@@ -19,19 +19,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
-  DialogDescription,
 } from "@/components/ui/dialog";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import {
   Select,
   SelectContent,
@@ -39,7 +27,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ExternalLink, MoreHorizontal, UserCheck, XCircle } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { ExternalLink, MoreHorizontal, Search, User, Users, UserCheck, XCircle, X, Send } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import type { Exception } from "@/components/ExceptionsTable";
 import { CTA_LABELS } from "./resolutionLabels";
@@ -96,13 +87,22 @@ const RULE_NAME_BY_TYPE: Partial<Record<StatusContext, string>> = {
   "Missing Mandatory Data": "Data Completeness",
 };
 
-const TEAM_MEMBERS = [
-  "Sarah Chen",
-  "Marcus Webb",
-  "Priya Nair",
-  "Daniel Torres",
-  "Lena Hoffmann",
-  "James Okafor",
+const PLATFORM_USERS = [
+  { id: "U-1001", name: "John Smith" },
+  { id: "U-1002", name: "Sarah Johnson" },
+  { id: "U-1003", name: "Michael Chen" },
+  { id: "U-1004", name: "Emily Davis" },
+  { id: "U-1005", name: "Robert Wilson" },
+  { id: "U-1006", name: "Lisa Anderson" },
+];
+
+const PLATFORM_GROUPS = [
+  { id: "G-2001", name: "AP Specialist" },
+  { id: "G-2002", name: "AP Manager" },
+  { id: "G-2003", name: "Finance Approvers" },
+  { id: "G-2004", name: "Compliance Team" },
+  { id: "G-2005", name: "Master Data Team" },
+  { id: "G-2006", name: "Procurement Team" },
 ];
 
 interface ExceptionResolutionPanelProps {
@@ -116,9 +116,18 @@ export default function ExceptionResolutionPanel({ isOpen, onClose, exception, o
   const [selectedAction, setSelectedAction] = useState<string>("");
   const [values, setValues] = useState<Record<string, string>>({});
   const [checked, setChecked] = useState<Record<string, boolean>>({});
+
+  // Reassign state
   const [showReassignDialog, setShowReassignDialog] = useState(false);
+  const [assignType, setAssignType] = useState<"specific_user" | "user_group">("specific_user");
+  const [assignSearch, setAssignSearch] = useState("");
+  const [assignValue, setAssignValue] = useState("");
+
+  // Cancel state
   const [showCancelDialog, setShowCancelDialog] = useState(false);
-  const [reassignTo, setReassignTo] = useState("");
+  const [cancelSubject, setCancelSubject] = useState("");
+  const [cancelBody, setCancelBody] = useState("");
+
   const { toast } = useToast();
 
   const config = useMemo(() => {
@@ -135,6 +144,16 @@ export default function ExceptionResolutionPanel({ isOpen, onClose, exception, o
     }
   }, [isOpen, config]);
 
+  // Pre-fill cancel email when dialog opens
+  useEffect(() => {
+    if (showCancelDialog && exception) {
+      setCancelSubject(`Document Cancellation Notice – ${exception.invoice}`);
+      setCancelBody(
+        `Dear ${exception.vendor},\n\nWe are writing to inform you that document ${exception.invoice} has been cancelled and will not be processed.\n\nPlease contact our AP team if you have any questions.\n\nKind regards,\nAccounts Payable`
+      );
+    }
+  }, [showCancelDialog, exception]);
+
   if (!exception || !config) return null;
 
   const action = config.actions.find((a) => a.id === selectedAction) || config.actions[0];
@@ -146,25 +165,44 @@ export default function ExceptionResolutionPanel({ isOpen, onClose, exception, o
     onClose();
   };
 
-  const handleOpenInvoice = () => {
+  const handleOpenDocument = () => {
     window.open(`/invoices/${exception.invoice}`, "_blank");
   };
 
+  const openReassign = () => {
+    setAssignType("specific_user");
+    setAssignSearch("");
+    setAssignValue("");
+    setShowReassignDialog(true);
+  };
+
   const handleReassign = () => {
-    if (!reassignTo) return;
-    toast({ title: "Invoice reassigned", description: `${exception.invoice} has been reassigned to ${reassignTo}.` });
+    if (!assignValue) return;
+    const label = assignType === "specific_user"
+      ? PLATFORM_USERS.find(u => u.id === assignValue)?.name
+      : PLATFORM_GROUPS.find(g => g.id === assignValue)?.name;
+    toast({ title: "Document reassigned", description: `${exception.invoice} has been reassigned to ${label}.` });
     setShowReassignDialog(false);
-    setReassignTo("");
     onClose();
   };
 
-  const handleCancelInvoice = () => {
-    toast({ title: "Invoice cancelled", description: `${exception.invoice} has been cancelled and removed from the queue.`, variant: "destructive" });
+  const handleCancelDocument = () => {
+    toast({
+      title: "Document cancelled",
+      description: `${exception.invoice} has been cancelled and the supplier has been notified.`,
+      variant: "destructive",
+    });
     setShowCancelDialog(false);
     onClose();
   };
 
   const setValue = (id: string) => (value: string) => setValues((v) => ({ ...v, [id]: value }));
+
+  // Derived reassign search
+  const directory = assignType === "specific_user" ? PLATFORM_USERS : PLATFORM_GROUPS;
+  const suggestions = assignSearch.length > 0 && !assignValue
+    ? directory.filter(s => s.name.toLowerCase().includes(assignSearch.toLowerCase()))
+    : [];
 
   const renderSection = (field: ResolutionSectionSpec) => {
     switch (field.type) {
@@ -303,22 +341,19 @@ export default function ExceptionResolutionPanel({ isOpen, onClose, exception, o
                     <MoreHorizontal className="h-4 w-4" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-48">
-                  <DropdownMenuItem
-                    onSelect={() => { setReassignTo(""); setShowReassignDialog(true); }}
-                    data-testid="menu-item-reassign"
-                  >
+                <DropdownMenuContent align="end" className="w-52">
+                  <DropdownMenuItem onSelect={openReassign} data-testid="menu-item-reassign">
                     <UserCheck className="h-4 w-4 mr-2" />
-                    Reassign invoice
+                    Reassign document
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
                     onSelect={() => setShowCancelDialog(true)}
                     className="text-destructive focus:text-destructive"
-                    data-testid="menu-item-cancel-invoice"
+                    data-testid="menu-item-cancel-document"
                   >
                     <XCircle className="h-4 w-4 mr-2" />
-                    Cancel invoice
+                    Cancel document
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -370,11 +405,11 @@ export default function ExceptionResolutionPanel({ isOpen, onClose, exception, o
             <Button
               variant="outline"
               className="w-full"
-              onClick={handleOpenInvoice}
+              onClick={handleOpenDocument}
               data-testid="button-open-invoice"
             >
               <ExternalLink className="h-4 w-4 mr-2" />
-              Open full invoice
+              Open document
             </Button>
           </div>
 
@@ -389,53 +424,146 @@ export default function ExceptionResolutionPanel({ isOpen, onClose, exception, o
         </SheetContent>
       </Sheet>
 
+      {/* Reassign Document Dialog */}
       <Dialog open={showReassignDialog} onOpenChange={setShowReassignDialog}>
-        <DialogContent className="sm:max-w-sm">
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Reassign invoice</DialogTitle>
-            <DialogDescription>
-              Select a team member to take over {exception.invoice}.
-            </DialogDescription>
+            <DialogTitle>Reassign document</DialogTitle>
           </DialogHeader>
-          <Select value={reassignTo} onValueChange={setReassignTo}>
-            <SelectTrigger data-testid="select-reassign-user">
-              <SelectValue placeholder="Select team member..." />
-            </SelectTrigger>
-            <SelectContent>
-              {TEAM_MEMBERS.map((name) => (
-                <SelectItem key={name} value={name}>{name}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <DialogFooter className="gap-2 flex-row justify-end">
+
+          <div className="space-y-4 pt-1">
+            <div className="space-y-1.5">
+              <Label className="text-xs text-muted-foreground">Assignment type</Label>
+              <Select
+                value={assignType}
+                onValueChange={(v) => {
+                  setAssignType(v as "specific_user" | "user_group");
+                  setAssignSearch("");
+                  setAssignValue("");
+                }}
+              >
+                <SelectTrigger data-testid="select-reassign-type">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="specific_user">
+                    <span className="flex items-center gap-2">
+                      <User className="h-3.5 w-3.5" />
+                      Specific User
+                    </span>
+                  </SelectItem>
+                  <SelectItem value="user_group">
+                    <span className="flex items-center gap-2">
+                      <Users className="h-3.5 w-3.5" />
+                      User Group
+                    </span>
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-xs text-muted-foreground">
+                {assignType === "specific_user" ? "Search user" : "Search group"}
+              </Label>
+              <div className="relative">
+                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                <Input
+                  className="pl-8"
+                  placeholder={assignType === "specific_user" ? "Type to search users..." : "Type to search groups..."}
+                  value={assignValue
+                    ? (assignType === "specific_user"
+                        ? PLATFORM_USERS.find(u => u.id === assignValue)?.name
+                        : PLATFORM_GROUPS.find(g => g.id === assignValue)?.name) ?? ""
+                    : assignSearch}
+                  onChange={(e) => {
+                    setAssignSearch(e.target.value);
+                    if (assignValue) setAssignValue("");
+                  }}
+                  data-testid="input-reassign-search"
+                />
+                {suggestions.length > 0 && (
+                  <div className="absolute z-50 w-full mt-1 bg-popover border rounded-md shadow-lg max-h-40 overflow-auto">
+                    {suggestions.map((s) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        className="w-full text-left px-3 py-2 text-sm hover-elevate"
+                        onClick={() => { setAssignValue(s.id); setAssignSearch(""); }}
+                      >
+                        {s.name}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {assignSearch.length > 0 && !assignValue && suggestions.length === 0 && (
+                  <div className="absolute z-50 w-full mt-1 bg-popover border rounded-md shadow-lg p-2">
+                    <p className="text-xs text-muted-foreground">
+                      {assignType === "specific_user" ? "No users found" : "No groups found"}
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
             <Button variant="outline" onClick={() => setShowReassignDialog(false)}>Cancel</Button>
-            <Button onClick={handleReassign} disabled={!reassignTo} data-testid="button-confirm-reassign">
+            <Button onClick={handleReassign} disabled={!assignValue} data-testid="button-confirm-reassign">
               Reassign
             </Button>
-          </DialogFooter>
+          </div>
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={showCancelDialog} onOpenChange={setShowCancelDialog}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Cancel invoice?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {exception.invoice} will be cancelled and removed from the processing queue. This action cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Keep invoice</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleCancelInvoice}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              data-testid="button-confirm-cancel-invoice"
+      {/* Cancel Document Dialog — email compose */}
+      <Dialog open={showCancelDialog} onOpenChange={setShowCancelDialog}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Cancel document</DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-4 pt-1">
+            <p className="text-sm text-muted-foreground">
+              Compose the cancellation notice to send to <span className="font-medium text-foreground">{exception?.vendor}</span>. The document will be removed from the processing queue once sent.
+            </p>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="cancel-subject" className="text-xs text-muted-foreground">Email subject</Label>
+              <Input
+                id="cancel-subject"
+                value={cancelSubject}
+                onChange={(e) => setCancelSubject(e.target.value)}
+                data-testid="input-cancel-subject"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="cancel-body" className="text-xs text-muted-foreground">Message</Label>
+              <Textarea
+                id="cancel-body"
+                rows={8}
+                value={cancelBody}
+                onChange={(e) => setCancelBody(e.target.value)}
+                className="resize-none text-sm"
+                data-testid="textarea-cancel-body"
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Button
+              onClick={handleCancelDocument}
+              disabled={!cancelSubject.trim() || !cancelBody.trim()}
+              className="gap-2"
+              data-testid="button-confirm-cancel-document"
             >
-              Cancel invoice
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+              <Send className="h-4 w-4" />
+              Send &amp; cancel document
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
