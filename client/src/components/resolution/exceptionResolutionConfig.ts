@@ -76,6 +76,7 @@ export interface ResolutionSectionSpec {
   showFor?: string[];
   fieldKind?: "input" | "search" | "select" | "date";
   applyToAllLines?: boolean;
+  warningRowIndex?: number;
 }
 
 export interface ResolutionActionSpec {
@@ -447,7 +448,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
   "Date Out of Range": (exception) => ({
     sectionTitle: SECTION_LABELS.dateReview,
     fields: [
-      { id: "current", type: "kv", rows: exception.dateMatchingRows || [["Document date", "2026-03-28 (113 days old)"], ["Allowed range", "Within last 90 days"]] },
+      { id: "current", type: "kv", rows: exception.dateMatchingRows || [["Document date", "2026-03-28"], ["Allowed range", "Within last 90 days"]], warningRowIndex: 0 },
       { id: "date", type: "date", label: "Corrected date", showFor: ["correct"] },
     ],
     actions: [

@@ -146,9 +146,10 @@ export interface ComparisonCardData {
   statusBadge?: string;
   matchBadge?: string;
   state?: "warning" | "success";
+  warningRowIndex?: number;
 }
 
-export function ComparisonCard({ title, label, rows, statusBadge, matchBadge, state }: ComparisonCardData) {
+export function ComparisonCard({ title, label, rows, statusBadge, matchBadge, state, warningRowIndex }: ComparisonCardData) {
   const heading = title || label;
   return (
     <Card className={`p-3 ${state === "warning" ? "border-amber-300 dark:border-amber-700" : ""}${state === "success" ? "border-green-300 dark:border-green-700" : ""}`}>
@@ -165,7 +166,10 @@ export function ComparisonCard({ title, label, rows, statusBadge, matchBadge, st
         {rows.map(([k, v], i) => (
           <div key={i} className="flex items-start justify-between gap-3 text-sm">
             <span className="text-muted-foreground">{k}</span>
-            <span className="font-medium text-right">{v}</span>
+            <span className={`font-medium text-right flex items-center gap-1 justify-end ${i === warningRowIndex ? "text-amber-600 dark:text-amber-400" : ""}`}>
+              {i === warningRowIndex && <AlertTriangle className="h-3.5 w-3.5 shrink-0" />}
+              {v}
+            </span>
           </div>
         ))}
       </div>

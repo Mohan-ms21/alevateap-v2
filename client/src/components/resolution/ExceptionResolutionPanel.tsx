@@ -201,7 +201,7 @@ export default function ExceptionResolutionPanel({ isOpen, onClose, exception, o
           />
         );
       case "kv":
-        return <ComparisonCard key={field.id} label={field.label} rows={field.rows || []} />;
+        return <ComparisonCard key={field.id} label={field.label} rows={field.rows || []} warningRowIndex={field.warningRowIndex} />;
       case "compare":
         return <ComparisonSection key={field.id} cards={field.cards || []} />;
       case "alert":
