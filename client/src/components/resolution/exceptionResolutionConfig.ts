@@ -495,12 +495,9 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
         sectionTitle: SECTION_LABELS.correctFieldFormat,
         fields: [
           { id: "expected", type: "kv", rows: [["Expected value", expectedLabel]] as [string, string][] },
-          { id: "deliveryNotes", type: "deliveryLineTable" as const, deliveryLines: DELIVERY_LINES_BAD, showFor: ["update"] },
+          { id: "deliveryNotes", type: "deliveryLineTable" as const, deliveryLines: DELIVERY_LINES_BAD },
         ],
-        actions: [
-          { id: "update", title: "Save Corrected Delivery Notes", description: "Update delivery note values for all affected line items", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["deliveryNotes"] },
-          { id: "keepval", title: "Keep Current Value", description: "The captured values are correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
-        ],
+        actions: [],
       };
     }
 
@@ -561,19 +558,14 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
         sectionFields.push({ id: "expected", type: "kv", rows: [["Expected value", expectedLabel]] as [string, string][] });
       }
       const useExisting = comparator === "Is Not Empty";
-      const useBlank = comparator === "Is Empty";
       sectionFields.push({
         id: "deliveryNotes", type: "deliveryLineTable" as const,
-        deliveryLines: useBlank ? DELIVERY_LINES_BLANK : useExisting ? DELIVERY_LINES_EXISTING : DELIVERY_LINES_BAD,
-        showFor: ["update"],
+        deliveryLines: useExisting ? DELIVERY_LINES_EXISTING : DELIVERY_LINES_BAD,
       });
       return {
         sectionTitle: SECTION_LABELS.resolveFieldMismatch,
         fields: sectionFields,
-        actions: [
-          { id: "update", title: "Save Corrected Delivery Notes", description: "Update delivery note values for all affected line items", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["deliveryNotes"] },
-          { id: "keepval", title: "Keep Current Value", description: "The captured values are correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
-        ],
+        actions: [],
       };
     }
 
