@@ -1,0 +1,59 @@
+Update the Resolve: Missing Required Field resolution panel for the Project Code / WBS missing scenario.
+
+Current issue:
+The current panel shows a WBS Code input directly for each invoice line. This works for simple line-level WBS correction, but it is not fully aligned with AP Cloud’s account assignment architecture because a line can also have multiple accounting distributions / multi-account assignment.
+
+Required UX direction:
+Keep the resolution panel as a quick-fix experience. Do not turn it into a full split-accounting editor. The panel should support simple WBS quick fixes, and route users to the full document coding view when split assignment is required.
+
+Functional changes:
+
+1. Rename the table column from “WBS Code” to “Assignment”.
+
+2. For invoice lines that have no assignment or have a single assignment:
+   - Show a WBS search/input field in the Assignment column.
+   - Placeholder: “Search WBS”.
+   - The user can enter/select one WBS element for the line.
+   - This represents a 100% single accounting distribution for that line.
+
+3. For invoice lines that already have multiple accounting distributions:
+   - Do not show a single WBS input.
+   - Show a compact badge/text: “Split assignment”
+   - Show an action link/button: “Open coding”
+   - Clicking “Open coding” should open the full document view / coding section for that invoice line.
+
+4. Add a small action/link beside simple WBS input rows:
+   - Label: “Split required?”
+   - On click, show a confirmation message:
+     “Split assignment must be maintained in the document coding view.”
+   - Actions:
+     - Cancel
+     - Open coding
+   - Open coding should navigate to the full document coding view for that line.
+
+5. Replace the current orange information message with shorter guidance:
+   “Quick fix supports one WBS per line. To split a line across multiple WBS elements or other accounting objects, open the document and edit coding details.”
+
+6. Submit behavior:
+   - Submit is enabled only when all simple lines that require WBS have a valid WBS value.
+   - Submit must not overwrite existing split assignments.
+   - If any line has split assignment that requires correction, Submit should remain disabled and show inline guidance:
+     “Split assignment must be corrected in the document coding view.”
+   - If all missing WBS values are resolved through single assignments, Submit should save the correction and reprocess the document.
+
+7. Data handling:
+   - Do not store the quick-fix WBS value as only a flat line-level field.
+   - When the user enters one WBS value in the quick-fix panel, create or update the line’s accounting distribution row as a 100% single distribution.
+   - If a line already has multiple accounting distribution rows, the quick-fix panel must not collapse them into one row.
+   - Preserve existing split distributions unchanged.
+
+8. Validation:
+   - Validate the selected WBS value using the existing WBS/project code validation logic.
+   - Show inline error if the WBS value is invalid.
+   - Do not allow submission while any entered WBS is invalid.
+   - Keep the interaction lightweight and avoid adding a full split table inside this resolution panel.
+
+Design intent:
+The resolution center should remain a guided quick-fix workspace for simple, low-risk corrections. Complex coding changes, including split accounting across multiple WBS elements or other accounting objects, should be handled in the full document view.
+
+Do not redesign the full panel layout. Keep the current modal/card/table structure mostly unchanged. Only adjust the Assignment column behavior, helper message, split indicators, and navigation actions as described above.

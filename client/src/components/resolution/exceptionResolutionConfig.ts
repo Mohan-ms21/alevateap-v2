@@ -78,7 +78,7 @@ export interface ResolutionSectionSpec {
   fieldKind?: "input" | "search" | "select" | "date";
   applyToAllLines?: boolean;
   warningRowIndex?: number;
-  wbsLines?: { lineNo: number; description: string; amount: number }[];
+  wbsLines?: { lineNo: number; description: string; amount: number; hasMultipleAssignments?: boolean }[];
 }
 
 export interface ResolutionActionSpec {
@@ -419,7 +419,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
             type: "wbsLineTable" as const,
             wbsLines: [
               { lineNo: 1, description: "Office Furniture", amount: 3100 },
-              { lineNo: 2, description: "Desk Accessories", amount: 1650 },
+              { lineNo: 2, description: "Desk Accessories", amount: 1650, hasMultipleAssignments: true },
               { lineNo: 3, description: "Storage Units", amount: 2500 },
             ],
           },

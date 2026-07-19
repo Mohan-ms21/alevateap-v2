@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { AlertTriangle, Building2, Search, Info, type LucideIcon } from "lucide-react";
+import { useState, Fragment } from "react";
+import { AlertTriangle, Building2, Search, type LucideIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -325,35 +326,43 @@ export interface WbsLineItem {
   lineNo: number;
   description: string;
   amount: number;
+  hasMultipleAssignments?: boolean;
 }
 
 export function WbsLineTable({
   id,
   lines,
+  invoiceId,
   onChange,
 }: {
   id: string;
   lines: WbsLineItem[];
+  invoiceId?: string;
   onChange: (value: string) => void;
 }) {
   const [wbsValues, setWbsValues] = useState<Record<number, string>>({});
+  const [splitConfirmLine, setSplitConfirmLine] = useState<number | null>(null);
+
+  const simpleLines = lines.filter((l) => !l.hasMultipleAssignments);
 
   const handleChange = (lineNo: number, val: string) => {
     const updated = { ...wbsValues, [lineNo]: val };
     setWbsValues(updated);
-    const allFilled = lines.every((l) => updated[l.lineNo]?.trim());
+    const allFilled = simpleLines.every((l) => updated[l.lineNo]?.trim());
     onChange(allFilled ? JSON.stringify(updated) : "");
+  };
+
+  const handleOpenCoding = () => {
+    const url = invoiceId ? `/invoices/${invoiceId}` : "/";
+    window.open(url, "_blank");
+    setSplitConfirmLine(null);
   };
 
   return (
     <div className="space-y-3">
-      <div className="flex gap-2.5 rounded-md border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-3">
-        <Info className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-        <p className="text-sm text-amber-800 dark:text-amber-200">
-          <span className="font-semibold">Multi Account Assignment: </span>
-          If any line needs to be split across multiple WBS elements, open the invoice and make corrections in the line items, then reprocess the document.
-        </p>
-      </div>
+      <p className="text-sm text-muted-foreground">
+        Quick fix supports one WBS per line. To split a line across multiple WBS elements or other accounting objects, open the document and edit coding details.
+      </p>
       <div className="rounded-md border border-border overflow-hidden">
         <table className="w-full text-sm">
           <thead>
@@ -361,27 +370,72 @@ export function WbsLineTable({
               <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground w-10">#</th>
               <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground">Description</th>
               <th className="px-3 py-2 text-right text-xs font-medium text-muted-foreground w-24">Amount</th>
-              <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground w-40">WBS Code</th>
+              <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground">Assignment</th>
             </tr>
           </thead>
-          <tbody>
-            {lines.map((line, i) => (
-              <tr key={line.lineNo} className={i < lines.length - 1 ? "border-b border-border" : ""}>
-                <td className="px-3 py-2.5 text-muted-foreground tabular-nums">{line.lineNo}</td>
-                <td className="px-3 py-2.5">{line.description}</td>
-                <td className="px-3 py-2.5 text-right font-mono text-xs text-muted-foreground">
-                  {formatCurrency(line.amount)}
-                </td>
-                <td className="px-3 py-2.5">
-                  <Input
-                    value={wbsValues[line.lineNo] || ""}
-                    onChange={(e) => handleChange(line.lineNo, e.target.value)}
-                    placeholder="e.g. WBS-1100-01"
-                    className="h-7 text-xs"
-                    data-testid={`input-wbs-line-${line.lineNo}`}
-                  />
-                </td>
-              </tr>
+          <tbody className="divide-y divide-border">
+            {lines.map((line) => (
+              <Fragment key={line.lineNo}>
+                <tr>
+                  <td className="px-3 py-2.5 text-muted-foreground tabular-nums">{line.lineNo}</td>
+                  <td className="px-3 py-2.5">{line.description}</td>
+                  <td className="px-3 py-2.5 text-right font-mono text-xs text-muted-foreground">
+                    {formatCurrency(line.amount)}
+                  </td>
+                  <td className="px-3 py-2.5">
+                    {line.hasMultipleAssignments ? (
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <Badge variant="secondary" className="text-xs">Split assignment</Badge>
+                        <button
+                          type="button"
+                          className="text-xs text-primary underline-offset-2 hover:underline"
+                          onClick={handleOpenCoding}
+                          data-testid={`link-open-coding-${line.lineNo}`}
+                        >
+                          Open coding
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2">
+                        <Input
+                          value={wbsValues[line.lineNo] || ""}
+                          onChange={(e) => handleChange(line.lineNo, e.target.value)}
+                          placeholder="Search WBS"
+                          className="h-7 text-xs min-w-0"
+                          data-testid={`input-wbs-line-${line.lineNo}`}
+                        />
+                        <button
+                          type="button"
+                          className="shrink-0 text-xs text-muted-foreground underline-offset-2 hover:underline whitespace-nowrap"
+                          onClick={() => setSplitConfirmLine(splitConfirmLine === line.lineNo ? null : line.lineNo)}
+                          data-testid={`link-split-required-${line.lineNo}`}
+                        >
+                          Split required?
+                        </button>
+                      </div>
+                    )}
+                  </td>
+                </tr>
+                {splitConfirmLine === line.lineNo && (
+                  <tr>
+                    <td colSpan={4} className="px-3 pb-3 pt-0">
+                      <div className="rounded-md border border-border bg-muted/30 p-3 space-y-2.5">
+                        <p className="text-xs text-muted-foreground">
+                          Split assignment must be maintained in the document coding view.
+                        </p>
+                        <div className="flex gap-2">
+                          <Button size="sm" variant="ghost" onClick={() => setSplitConfirmLine(null)}>
+                            Cancel
+                          </Button>
+                          <Button size="sm" variant="outline" onClick={handleOpenCoding}>
+                            Open coding
+                          </Button>
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
             ))}
           </tbody>
         </table>

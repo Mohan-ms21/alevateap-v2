@@ -104,13 +104,11 @@ test.describe("Exception resolution modals", () => {
     await expect(page.getByTestId("text-resolution-modal-title")).toHaveText("Resolve: Missing Required Field");
     await expect(page.getByTestId("text-resolution-condition")).toHaveText("Project Code Is Empty");
 
-    // Submit is disabled until all WBS lines are filled.
+    // Submit is disabled until all simple (non-split) WBS lines are filled.
+    // Line 2 has multiple assignments (split) — no input shown, does not block submit.
     await expect(page.getByTestId("button-resolution-submit")).toBeDisabled();
 
     await page.getByTestId("input-wbs-line-1").fill("WBS-1100-01");
-    await expect(page.getByTestId("button-resolution-submit")).toBeDisabled();
-
-    await page.getByTestId("input-wbs-line-2").fill("WBS-1100-02");
     await expect(page.getByTestId("button-resolution-submit")).toBeDisabled();
 
     await page.getByTestId("input-wbs-line-3").fill("WBS-1100-03");

@@ -310,6 +310,7 @@ export default function ExceptionResolutionPanel({ isOpen, onClose, exception, o
             key={field.id}
             id={field.id}
             lines={field.wbsLines || []}
+            invoiceId={exception.invoice}
             onChange={(v) => setValues((prev) => ({ ...prev, [field.id]: v }))}
           />
         );
