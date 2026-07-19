@@ -65,7 +65,9 @@ export interface ResolutionSectionSpec {
     | "badges"
     | "info"
     | "dynamicField"
-    | "wbsLineTable";
+    | "wbsLineTable"
+    | "deliveryLineTable"
+    | "ibanSearch";
   label?: string;
   placeholder?: string;
   options?: string[];
@@ -79,6 +81,7 @@ export interface ResolutionSectionSpec {
   applyToAllLines?: boolean;
   warningRowIndex?: number;
   wbsLines?: { lineNo: number; description: string; amount: number; hasMultipleAssignments?: boolean }[];
+  deliveryLines?: { lineNo: number; poNumber: string; description: string; amount: number; currentDeliveryNote?: string }[];
 }
 
 export interface ResolutionActionSpec {
@@ -148,7 +151,7 @@ export function resolveDynamicField(supportingCondition: string | undefined): Dy
  */
 function parseFieldCondition(text: string | undefined): { field: string; comparator: string; value: string } {
   const t = text || "";
-  const FIELDS = ["PO Number", "Supplier Tax ID", "Document Number", "Project Code"];
+  const FIELDS = ["PO Number", "Supplier Tax ID", "Document Number", "Project Code", "Delivery Note", "IBAN"];
   // Order matters: longer/more-specific comparators first
   const COMPARATORS = [
     "Does Not Match Regex Pattern",
@@ -170,6 +173,38 @@ function parseFieldCondition(text: string | undefined): { field: string; compara
   }
   return { field: "", comparator: "", value: "" };
 }
+
+/** Returns the standard accounting-object warning config (no actions). */
+function acctObjectWarning(sectionTitle: string): ResolutionPanelConfig {
+  return {
+    sectionTitle,
+    fields: [{
+      id: "acct-obj-note",
+      type: "alert" as const,
+      variant: "warning" as const,
+      text: "Accounting object fields such as Project Code (WBS) must be corrected in the document coding view. Open the document to edit accounting distributions directly.",
+    }],
+    actions: [],
+  };
+}
+
+const DELIVERY_LINES_BLANK: ResolutionSectionSpec["deliveryLines"] = [
+  { lineNo: 1, poNumber: "PO-2024-6100", description: "Industrial Shelving Units", amount: 4200 },
+  { lineNo: 2, poNumber: "PO-2024-6100", description: "Packing Materials", amount: 875 },
+  { lineNo: 3, poNumber: "PO-2024-6101", description: "Safety Equipment", amount: 3150 },
+];
+
+const DELIVERY_LINES_EXISTING: ResolutionSectionSpec["deliveryLines"] = [
+  { lineNo: 1, poNumber: "PO-2024-6100", description: "Industrial Shelving Units", amount: 4200, currentDeliveryNote: "DN-2024-00891" },
+  { lineNo: 2, poNumber: "PO-2024-6100", description: "Packing Materials", amount: 875, currentDeliveryNote: "DN-2024-00892" },
+  { lineNo: 3, poNumber: "PO-2024-6101", description: "Safety Equipment", amount: 3150, currentDeliveryNote: "DN-2024-00893" },
+];
+
+const DELIVERY_LINES_BAD: ResolutionSectionSpec["deliveryLines"] = [
+  { lineNo: 1, poNumber: "PO-2024-6100", description: "Industrial Shelving Units", amount: 4200, currentDeliveryNote: "DN-TEMP-2024-001" },
+  { lineNo: 2, poNumber: "PO-2024-6100", description: "Packing Materials", amount: 875, currentDeliveryNote: "DN-TEMP-2024-002" },
+  { lineNo: 3, poNumber: "PO-2024-6101", description: "Safety Equipment", amount: 3150, currentDeliveryNote: "DN-TEMP-2024-003" },
+];
 
 export const exceptionResolutionConfig: Record<string, (exc: Exception) => ResolutionPanelConfig> = {
   "Compliance Hold": () => ({
@@ -410,18 +445,28 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
     };
   },
   "Missing Required Field": (exc) => {
-    if ((exc.supportingConditionText || "").includes("Project Code")) {
+    const sc = exc.supportingConditionText || "";
+    if (sc.includes("Project Code")) return acctObjectWarning(SECTION_LABELS.completeMissingField);
+    if (sc.includes("Delivery Note")) {
       return {
         sectionTitle: SECTION_LABELS.completeMissingField,
         fields: [
-          {
-            id: "acct-obj-note",
-            type: "alert" as const,
-            variant: "warning" as const,
-            text: "Accounting object fields such as Project Code (WBS) must be corrected in the document coding view. Open the document to edit accounting distributions directly.",
-          },
+          { id: "deliveryNotes", type: "deliveryLineTable" as const, deliveryLines: DELIVERY_LINES_BLANK, showFor: ["add"] },
         ],
-        actions: [],
+        actions: [
+          { id: "add", title: "Save Delivery Notes and Reprocess", description: "Enter missing delivery note numbers for all line items", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["deliveryNotes"] },
+        ],
+      };
+    }
+    if (sc.includes("IBAN")) {
+      return {
+        sectionTitle: SECTION_LABELS.completeMissingField,
+        fields: [
+          { id: "iban", type: "ibanSearch" as const, showFor: ["add"] },
+        ],
+        actions: [
+          { id: "add", title: "Add IBAN to Document Header", description: "Search and add an IBAN to the document header", icon: Landmark, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["iban"] },
+        ],
       };
     }
     const dyn = resolveDynamicField(exc.supportingConditionText);
@@ -436,9 +481,46 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
     };
   },
   "Invalid Field Format": (exc) => {
-    const { field, comparator, value } = parseFieldCondition(exc.supportingConditionText);
+    const sc = exc.supportingConditionText || "";
+    if (sc.includes("Project Code")) return acctObjectWarning(SECTION_LABELS.correctFieldFormat);
+    const { field, comparator, value } = parseFieldCondition(sc);
     const current = exc.problematicValue || "—";
     const isPO = field === "PO Number";
+
+    if (field === "Delivery Note") {
+      const expectedLabel = comparator === "Matches Regex Pattern"
+        ? `Not matching the pattern ${value}`
+        : `Matching the pattern ${value}`;
+      return {
+        sectionTitle: SECTION_LABELS.correctFieldFormat,
+        fields: [
+          { id: "expected", type: "kv", rows: [["Expected value", expectedLabel]] as [string, string][] },
+          { id: "deliveryNotes", type: "deliveryLineTable" as const, deliveryLines: DELIVERY_LINES_BAD, showFor: ["update"] },
+        ],
+        actions: [
+          { id: "update", title: "Save Corrected Delivery Notes", description: "Update delivery note values for all affected line items", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["deliveryNotes"] },
+          { id: "keepval", title: "Keep Current Value", description: "The captured values are correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+        ],
+      };
+    }
+
+    if (field === "IBAN") {
+      const ibanExpected = comparator === "Matches Regex Pattern"
+        ? `Not matching the pattern ${value}`
+        : `Matching the pattern ${value}`;
+      return {
+        sectionTitle: SECTION_LABELS.correctFieldFormat,
+        fields: [
+          { id: "current", type: "kv", rows: [["IBAN", current], ["Expected value", ibanExpected]] as [string, string][] },
+          { id: "iban", type: "ibanSearch" as const, showFor: ["update"] },
+        ],
+        actions: [
+          { id: "update", title: "Update IBAN", description: "Search and select a replacement IBAN", icon: Landmark, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["iban"] },
+          { id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+        ],
+      };
+    }
+
     const expectedLabel = comparator === "Matches Regex Pattern"
       ? `Not matching the pattern ${value}`
       : `Matching the pattern ${value}`;
@@ -466,14 +548,68 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
     };
   },
   "Field Value Mismatch": (exc) => {
-    const { field, comparator, value } = parseFieldCondition(exc.supportingConditionText);
+    const sc = exc.supportingConditionText || "";
+    const { field, comparator, value } = parseFieldCondition(sc);
     const current = exc.problematicValue || "—";
+
+    if (sc.includes("Project Code")) return acctObjectWarning(SECTION_LABELS.resolveFieldMismatch);
+
+    if (field === "Delivery Note") {
+      const sectionFields: ResolutionSectionSpec[] = [];
+      if (comparator === "Contains" || comparator === "Does Not Contain") {
+        const expectedLabel = comparator === "Contains" ? `Must not contain ${value}` : `Must contain ${value}`;
+        sectionFields.push({ id: "expected", type: "kv", rows: [["Expected value", expectedLabel]] as [string, string][] });
+      }
+      const useExisting = comparator === "Is Not Empty";
+      const useBlank = comparator === "Is Empty";
+      sectionFields.push({
+        id: "deliveryNotes", type: "deliveryLineTable" as const,
+        deliveryLines: useBlank ? DELIVERY_LINES_BLANK : useExisting ? DELIVERY_LINES_EXISTING : DELIVERY_LINES_BAD,
+        showFor: ["update"],
+      });
+      return {
+        sectionTitle: SECTION_LABELS.resolveFieldMismatch,
+        fields: sectionFields,
+        actions: [
+          { id: "update", title: "Save Corrected Delivery Notes", description: "Update delivery note values for all affected line items", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["deliveryNotes"] },
+          { id: "keepval", title: "Keep Current Value", description: "The captured values are correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+        ],
+      };
+    }
+
+    if (field === "IBAN") {
+      if (comparator === "Is Not Empty") {
+        return {
+          sectionTitle: SECTION_LABELS.resolveFieldMismatch,
+          fields: [
+            { id: "current", type: "kv", rows: [["IBAN", current], ["Expected value", "Empty value expected"]] as [string, string][] },
+          ],
+          actions: [
+            { id: "delete", title: "Delete IBAN from Document", description: "Remove the IBAN from the document header", icon: Ban, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess },
+            { id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+          ],
+        };
+      }
+      const ibanExpected = comparator === "Contains" ? `Must not contain ${value}` : `Must contain ${value}`;
+      return {
+        sectionTitle: SECTION_LABELS.resolveFieldMismatch,
+        fields: [
+          { id: "current", type: "kv", rows: [["IBAN", current], ["Expected value", ibanExpected]] as [string, string][] },
+          { id: "iban", type: "ibanSearch" as const, showFor: ["update"] },
+        ],
+        actions: [
+          { id: "update", title: "Update IBAN", description: "Search and select a replacement IBAN", icon: Landmark, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["iban"] },
+          { id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+        ],
+      };
+    }
+
     const isPO = field === "PO Number";
     const isTaxID = field === "Supplier Tax ID";
     const isDocNum = field === "Document Number";
 
     if (!isPO && !isTaxID && !isDocNum) {
-      // Generic fallback (e.g. Project Code Does Not Contain CAPEX)
+      // Generic fallback
       const expectedLabel = comparator === "Contains" ? `Must not contain ${value}`
         : comparator === "Does Not Contain" ? `Must contain ${value}`
         : comparator === "Is Not Empty" ? "Empty value expected"

@@ -47,11 +47,13 @@ import {
 import {
   ComparisonCard,
   ComparisonSection,
+  DeliveryLineTable,
   DocumentSummaryCard,
   FieldCorrectionDatePicker,
   FieldCorrectionInput,
   FieldCorrectionSearch,
   FieldCorrectionSelect,
+  IbanSearch,
   ResolutionActionCard,
   ResolutionBadgeList,
   ResolutionChecklist,
@@ -331,6 +333,23 @@ export default function ExceptionResolutionPanel({ isOpen, onClose, exception, o
         return <ResolutionBadgeList key={field.id} label={field.label} items={field.items || []} />;
       case "info":
         return <ResolutionHelperText key={field.id} text={field.text || ""} />;
+      case "deliveryLineTable":
+        return (
+          <DeliveryLineTable
+            key={field.id}
+            id={field.id}
+            lines={field.deliveryLines || []}
+            onChange={(v) => setValues((prev) => ({ ...prev, [field.id]: v }))}
+          />
+        );
+      case "ibanSearch":
+        return (
+          <IbanSearch
+            key={field.id}
+            id={field.id}
+            onChange={(v) => setValues((prev) => ({ ...prev, [field.id]: v }))}
+          />
+        );
       default:
         return null;
     }

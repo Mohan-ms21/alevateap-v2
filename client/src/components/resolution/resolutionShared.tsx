@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AlertTriangle, Building2, Search, type LucideIcon } from "lucide-react";
+import { AlertTriangle, Building2, Search, X, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -454,6 +454,156 @@ export function WbsLineTable({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+// ── Delivery Note Line Table ──────────────────────────────────────────────────
+
+export interface DeliveryLineItem {
+  lineNo: number;
+  poNumber: string;
+  description: string;
+  amount: number;
+  currentDeliveryNote?: string;
+}
+
+export function DeliveryLineTable({ id, lines, onChange }: {
+  id: string;
+  lines: DeliveryLineItem[];
+  onChange: (value: string) => void;
+}) {
+  const [values, setValues] = useState<Record<number, string>>(
+    Object.fromEntries(lines.map((l) => [l.lineNo, l.currentDeliveryNote || ""])),
+  );
+
+  const handleChange = (lineNo: number, val: string) => {
+    const updated = { ...values, [lineNo]: val };
+    setValues(updated);
+    const allFilled = lines.every((l) => !!updated[l.lineNo]?.trim());
+    onChange(allFilled ? JSON.stringify(updated) : "");
+  };
+
+  return (
+    <div className="rounded-md border border-border overflow-hidden">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b border-border bg-muted/40">
+            <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground w-8">#</th>
+            <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground w-28">PO #</th>
+            <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground">Description</th>
+            <th className="px-3 py-2 text-right text-xs font-medium text-muted-foreground w-20">Amount</th>
+            <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground w-44">Delivery Note</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border">
+          {lines.map((line) => (
+            <tr key={line.lineNo}>
+              <td className="px-3 py-2 text-muted-foreground tabular-nums">{line.lineNo}</td>
+              <td className="px-3 py-2 font-mono text-xs text-muted-foreground">{line.poNumber}</td>
+              <td className="px-3 py-2">{line.description}</td>
+              <td className="px-3 py-2 text-right font-mono text-xs text-muted-foreground">
+                {formatCurrency(line.amount)}
+              </td>
+              <td className="px-3 py-2">
+                <Input
+                  value={values[line.lineNo] || ""}
+                  onChange={(e) => handleChange(line.lineNo, e.target.value)}
+                  placeholder="Enter delivery note..."
+                  className="h-7 text-xs"
+                  data-testid={`input-delivery-note-line-${line.lineNo}`}
+                />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+// ── IBAN Search ───────────────────────────────────────────────────────────────
+
+const MOCK_IBANS = [
+  { iban: "DE89 3704 0044 0532 0130 00", bankName: "Commerzbank AG", type: "Primary" },
+  { iban: "GB29 NWBK 6016 1331 9268 19", bankName: "NatWest Bank", type: "Primary" },
+  { iban: "FR76 3000 6000 0112 3456 7890 189", bankName: "BNP Paribas", type: "Secondary" },
+  { iban: "NL91 ABNA 0417 1643 00", bankName: "ABN AMRO", type: "Primary" },
+  { iban: "CH93 0076 2011 6238 5295 7", bankName: "UBS Switzerland", type: "International" },
+];
+
+type IbanEntry = (typeof MOCK_IBANS)[0];
+
+export function IbanSearch({ id, onChange }: {
+  id: string;
+  onChange: (value: string) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState<IbanEntry | null>(null);
+
+  const filtered = query.length >= 2
+    ? MOCK_IBANS.filter(
+        (b) =>
+          b.iban.toLowerCase().includes(query.toLowerCase()) ||
+          b.bankName.toLowerCase().includes(query.toLowerCase()) ||
+          b.type.toLowerCase().includes(query.toLowerCase()),
+      )
+    : [];
+
+  const handleSelect = (item: IbanEntry) => {
+    setSelected(item);
+    setQuery(item.iban);
+    onChange(item.iban);
+  };
+
+  const handleClear = () => {
+    setSelected(null);
+    setQuery("");
+    onChange("");
+  };
+
+  return (
+    <div className="space-y-2">
+      <div className="relative">
+        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+        <Input
+          className="pl-8"
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            if (!e.target.value) { onChange(""); setSelected(null); }
+          }}
+          placeholder="Search by IBAN, bank name, or account type..."
+          data-testid={`input-iban-search-${id}`}
+        />
+      </div>
+      {filtered.length > 0 && !selected && (
+        <div className="rounded-md border border-border divide-y divide-border overflow-hidden">
+          {filtered.map((item) => (
+            <button
+              key={item.iban}
+              type="button"
+              className="w-full text-left px-3 py-2.5 hover-elevate"
+              onClick={() => handleSelect(item)}
+              data-testid={`option-iban-${item.iban.replace(/\s/g, "")}`}
+            >
+              <p className="text-sm font-mono">{item.iban}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">{item.bankName} · {item.type}</p>
+            </button>
+          ))}
+        </div>
+      )}
+      {selected && (
+        <div className="rounded-md border border-border p-3 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-mono">{selected.iban}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{selected.bankName} · {selected.type}</p>
+          </div>
+          <Button size="icon" variant="ghost" onClick={handleClear} data-testid="button-iban-clear">
+            <X className="h-4 w-4" />
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

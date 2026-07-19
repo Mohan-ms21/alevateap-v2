@@ -1,0 +1,275 @@
+Project Code (WBS)
+
+Is Not Empty
+
+Field Value Mismatch
+
+No Current or Expected, as value is missing and this is an accounting object.
+
+Add a warning note after the rule and reason: “Accounting object fields such as Project Code (WBS) must be corrected in the document coding view. Open the document to edit accounting distributions directly.”
+
+Project Code (WBS)
+
+Matches Regex Pattern
+
+Invalid Field Format
+
+No Current or Expected, as value is missing and this is an accounting object.
+
+Add a warning note after the rule and reason: “Accounting object fields such as Project Code (WBS) must be corrected in the document coding view. Open the document to edit accounting distributions directly.”
+
+Project Code (WBS)
+
+Does Not Match Regex Pattern
+
+Invalid Field Format
+
+No Current or Expected, as value is missing and this is an accounting object.
+
+Add a warning note after the rule and reason: “Accounting object fields such as Project Code (WBS) must be corrected in the document coding view. Open the document to edit accounting distributions directly.”
+
+Project Code (WBS)
+
+Contains
+
+Field Value Mismatch
+
+No Current or Expected, as value is missing and this is an accounting object.
+
+Add a warning note after the rule and reason: “Accounting object fields such as Project Code (WBS) must be corrected in the document coding view. Open the document to edit accounting distributions directly.”
+
+Project Code (WBS)
+
+Does Not Contain
+
+Field Value Mismatch
+
+No Current or Expected, as value is missing and this is an accounting object.
+
+Add a warning note after the rule and reason: “Accounting object fields such as Project Code (WBS) must be corrected in the document coding view. Open the document to edit accounting distributions directly.”
+
+Delivery Note
+
+Is Empty
+
+Missing Required Field
+
+No Current or Expected on top, as value is missing and this is a line-item attribute.
+
+Show a table of line items where Delivery Note is missing with columns:
+
+# (i.e. PO Line-Item Number)
+
+PO #
+
+Description - Line item description
+
+Amount
+
+Delivery Note - Input box to type in delivery note number
+
+Submit button should be enabled when all delivery note fields have a value.
+
+Delivery Note
+
+Is Not Empty
+
+Field Value Mismatch
+
+No Current or Expected on top, as value is missing and this is a line-item attribute.
+
+Show a table of line items where Delivery Note is missing with columns:
+
+# (i.e. PO Line-Item Number)
+
+PO #
+
+Description - Line item description
+
+Amount
+
+Delivery Note - Input box to type in delivery note number
+
+Submit button should be enabled when all delivery note fields have a value.
+
+Delivery Note
+
+Matches Regex Pattern
+
+Invalid Field Format
+
+No Current value on top. As this is a line-item attribute, current values will be shown in table below.
+
+Expected = “Not matching the pattern <RegexPatternFromRuleCondition>.”
+
+Show a table of line items where Delivery Note has matching regex, with columns:
+
+# (i.e. PO Line-Item Number)
+
+PO #
+
+Description - Line item description
+
+Amount
+
+Delivery Note - Editable box to update/correct delivery note number
+
+Submit button should be enabled when all delivery note fields have a value.
+
+Delivery Note
+
+Does Not Match Regex Pattern
+
+Invalid Field Format
+
+No Current value on top. As this is a line-item attribute, current values will be shown in table below.
+
+Expected = “Matching the pattern <RegexPatternFromRuleCondition>.”
+
+Show a table of line items where Delivery Note does not have regex matching, with columns:
+
+# (i.e. PO Line-Item Number)
+
+PO #
+
+Description - Line item description
+
+Amount
+
+Delivery Note - Editable box to update/correct delivery note number
+
+Submit button should be enabled when all delivery note fields have a value.
+
+Delivery Note
+
+Contains
+
+Field Value Mismatch
+
+No Current value on top. As this is a line-item attribute, current values will be shown in table below.
+
+Expected = “Must not contain <valueFromConditionConfig>.”
+
+Show a table of line items where Delivery Note contains substring from condition value, with columns:
+
+# (i.e. PO Line-Item Number)
+
+PO #
+
+Description - Line item description
+
+Amount
+
+Delivery Note - Editable box to update/correct delivery note number
+
+Submit button should be enabled when all delivery note fields have a value.
+
+Delivery Note
+
+Does Not Contain
+
+Field Value Mismatch
+
+No Current value on top. As this is a line-item attribute, current values will be shown in table below.
+
+Expected = “Must contain <valueFromConditionConfig>.”
+
+Show a table of line items where Delivery Note does not contain substring from condition value, with columns:
+
+# (i.e. PO Line-Item Number)
+
+PO #
+
+Description - Line item description
+
+Amount
+
+Delivery Note - Editable box to update/correct delivery note number
+
+Submit button should be enabled when all delivery note fields have a value.
+
+IBAN
+
+Is Empty
+
+Missing Required Field
+
+No Current or Expected, as value is missing.
+
+Show a IBAN search field where user can search for bank accounts by their IBAN number, Bank name or Partner Bank Type.
+
+Submit button is enabled only when user adds an IBAN.
+
+On Submit, the user selected IBAN should be inserted into the invoice header.
+
+IBAN
+
+Is Not Empty
+
+Field Value Mismatch
+
+Current Value= IBAN from document header, Expected value = ‘Empty value expected’.
+
+Options:
+
+Delete IBAN (default): Remove the IBAN from document header.
+
+Submitting should delete IBAN number from document header.
+
+Keep Current Value: The captured value is correct.
+
+Submitting should keep the values in header and lines as is.
+
+IBAN
+
+Matches Regex Pattern
+
+Invalid Field Format
+
+Show Current value = IBAN from document header. Expected value = “Not matching the pattern <RegexPatternFromRuleCondition>.”
+
+Options:
+
+Update IBAN (default)
+
+When selected, show a IBAN edit field where user can search for IBAN by their IBAN number, Bank Name or Partner Bank type.  
+
+Keep Current Value: The captured value is correct.
+
+Submitting should keep the values in header and lines as is.
+
+IBAN
+
+Does Not Match Regex Pattern
+
+Invalid Field Format
+
+Show Current value = IBAN from document header. Expected value = “Matching the pattern <RegexPatternFromRuleCondition>.”
+
+Options: 
+
+Same as condition ‘IBAN Matches Regex Pattern Invalid Field Format’
+
+IBAN
+
+Contains
+
+Field Value Mismatch
+
+Show Current value = IBAN from document header. Expected value = “Must not contain <valueFromRuleCondition>.”
+
+Options:
+
+Same as condition ‘IBAN Matches Regex Pattern Invalid Field Format’.
+
+IBAN
+
+Does Not Contain
+
+Field Value Mismatch
+
+Show Current value = IBAN from document header. Expected value = “Must contain <valueFromRuleCondition>.”
+
+Options:
+
+Same as condition ‘IBAN Matches Regex Pattern’.
