@@ -64,7 +64,8 @@ export interface ResolutionSectionSpec {
     | "alert"
     | "badges"
     | "info"
-    | "dynamicField";
+    | "dynamicField"
+    | "wbsLineTable";
   label?: string;
   placeholder?: string;
   options?: string[];
@@ -77,6 +78,7 @@ export interface ResolutionSectionSpec {
   fieldKind?: "input" | "search" | "select" | "date";
   applyToAllLines?: boolean;
   warningRowIndex?: number;
+  wbsLines?: { lineNo: number; description: string; amount: number }[];
 }
 
 export interface ResolutionActionSpec {
@@ -408,6 +410,25 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
     };
   },
   "Missing Required Field": (exc) => {
+    if ((exc.supportingConditionText || "").includes("Project Code")) {
+      return {
+        sectionTitle: SECTION_LABELS.completeMissingField,
+        fields: [
+          {
+            id: "wbs",
+            type: "wbsLineTable" as const,
+            wbsLines: [
+              { lineNo: 1, description: "Office Furniture", amount: 3100 },
+              { lineNo: 2, description: "Desk Accessories", amount: 1650 },
+              { lineNo: 3, description: "Storage Units", amount: 2500 },
+            ],
+          },
+        ],
+        actions: [
+          { id: "add", title: "Save WBS Codes and Reprocess", description: "Apply the entered WBS codes to the line items and reprocess", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["wbs"] },
+        ],
+      };
+    }
     const dyn = resolveDynamicField(exc.supportingConditionText);
     return {
       sectionTitle: SECTION_LABELS.completeMissingField,

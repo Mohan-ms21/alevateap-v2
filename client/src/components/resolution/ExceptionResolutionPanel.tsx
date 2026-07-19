@@ -59,6 +59,7 @@ import {
   ResolutionMessageCard,
   ResolutionNote,
   SupportingConditionText,
+  WbsLineTable,
 } from "./resolutionShared";
 
 export { CATALOG_EXCEPTION_TYPES };
@@ -301,6 +302,15 @@ export default function ExceptionResolutionPanel({ isOpen, onClose, exception, o
             items={field.items || []}
             checked={checked}
             onToggle={(key, value) => setChecked((prev) => ({ ...prev, [key]: value }))}
+          />
+        );
+      case "wbsLineTable":
+        return (
+          <WbsLineTable
+            key={field.id}
+            id={field.id}
+            lines={field.wbsLines || []}
+            onChange={(v) => setValues((prev) => ({ ...prev, [field.id]: v }))}
           />
         );
       case "kv":

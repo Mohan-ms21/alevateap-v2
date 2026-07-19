@@ -1,4 +1,5 @@
-import { AlertTriangle, Building2, Search, type LucideIcon } from "lucide-react";
+import { useState } from "react";
+import { AlertTriangle, Building2, Search, Info, type LucideIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -318,4 +319,73 @@ export function ResolutionBadgeList({ label, items }: { label?: string; items: s
 
 export function ResolutionHelperText({ text }: { text: string }) {
   return <p className="text-sm text-muted-foreground">{text}</p>;
+}
+
+export interface WbsLineItem {
+  lineNo: number;
+  description: string;
+  amount: number;
+}
+
+export function WbsLineTable({
+  id,
+  lines,
+  onChange,
+}: {
+  id: string;
+  lines: WbsLineItem[];
+  onChange: (value: string) => void;
+}) {
+  const [wbsValues, setWbsValues] = useState<Record<number, string>>({});
+
+  const handleChange = (lineNo: number, val: string) => {
+    const updated = { ...wbsValues, [lineNo]: val };
+    setWbsValues(updated);
+    const allFilled = lines.every((l) => updated[l.lineNo]?.trim());
+    onChange(allFilled ? JSON.stringify(updated) : "");
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="flex gap-2.5 rounded-md border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-3">
+        <Info className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+        <p className="text-sm text-amber-800 dark:text-amber-200">
+          <span className="font-semibold">Multi Account Assignment: </span>
+          If any line needs to be split across multiple WBS elements, open the invoice and make corrections in the line items, then reprocess the document.
+        </p>
+      </div>
+      <div className="rounded-md border border-border overflow-hidden">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-border bg-muted/40">
+              <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground w-10">#</th>
+              <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground">Description</th>
+              <th className="px-3 py-2 text-right text-xs font-medium text-muted-foreground w-24">Amount</th>
+              <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground w-40">WBS Code</th>
+            </tr>
+          </thead>
+          <tbody>
+            {lines.map((line, i) => (
+              <tr key={line.lineNo} className={i < lines.length - 1 ? "border-b border-border" : ""}>
+                <td className="px-3 py-2.5 text-muted-foreground tabular-nums">{line.lineNo}</td>
+                <td className="px-3 py-2.5">{line.description}</td>
+                <td className="px-3 py-2.5 text-right font-mono text-xs text-muted-foreground">
+                  {formatCurrency(line.amount)}
+                </td>
+                <td className="px-3 py-2.5">
+                  <Input
+                    value={wbsValues[line.lineNo] || ""}
+                    onChange={(e) => handleChange(line.lineNo, e.target.value)}
+                    placeholder="e.g. WBS-1100-01"
+                    className="h-7 text-xs"
+                    data-testid={`input-wbs-line-${line.lineNo}`}
+                  />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
 }
