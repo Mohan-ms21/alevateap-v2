@@ -248,10 +248,10 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
       { id: "warn", type: "alert", variant: "warning", text: HELPER_TEXT.supplierBlockRestricted },
     ],
     actions: [
-      { id: "mdm", title: CTA_LABELS.requestMdmReview, description: "Ask Master Data Management to review the supplier block", icon: Send, cta: CTA_LABELS.submit, outcome: "reassign", toastTitle: TOAST_LABELS.requestSent, newOwner: "MDM Specialist" },
       { id: "hold", title: "Convert to Supplier Investigation Hold", description: "Escalate to a blocking investigation and place the document on hold", icon: PauseCircle, cta: CTA_LABELS.submit, outcome: "convert_hold", toastTitle: TOAST_LABELS.placedOnHold },
       { id: "continue", title: "Mark Reviewed and Continue", description: "Block reviewed and acceptable, continue processing", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.markedReviewed, requires: ["note"] },
     ],
+
   }),
   "Supplier Not Found": () => ({
     sectionTitle: SECTION_LABELS.identifySupplier,
@@ -304,7 +304,6 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
     actions: [
       { id: "replace", title: "Replace PO", description: "Link the document to a valid open purchase order", icon: FileSearch, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["po"] },
       { id: "nonpo", title: "Convert to Non-PO Review", description: "Process this document without a purchase order reference", icon: FileText, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolved, toastDescription: "Document routed to non-PO review." },
-      { id: "buyer", title: CTA_LABELS.requestBuyerReview, description: "Ask the buyer to confirm the correct purchase order", icon: Send, cta: CTA_LABELS.updateAndReprocess, outcome: "reassign", toastTitle: TOAST_LABELS.requestSent, newOwner: "Buyer" },
     ],
   }),
   "Missing Header PO Reference": () => ({
@@ -315,7 +314,6 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
     actions: [
       { id: "add", title: "Add PO Reference", description: "Link the document to a purchase order and send for reprocessing.", icon: Link2, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["po"] },
       { id: "nonpo", title: "Mark as Non-PO", description: "This document does not require a purchase order", icon: FileText, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolved, toastDescription: "Document marked as non-PO." },
-      { id: "buyer", title: "Request Buyer Input", description: "Ask the buyer to provide the purchase order reference", icon: Send, cta: CTA_LABELS.updateAndReprocess, outcome: "reassign", toastTitle: TOAST_LABELS.requestSent, newOwner: "Buyer", future: true },
     ],
   }),
   "Missing Goods Receipt": () => ({
@@ -356,7 +354,6 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
     actions: [
       { id: "correct", title: "Correct Document Currency", description: "Update the document to the expected currency", icon: Banknote, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["currency"] },
       { id: "accept", title: "Accept Document Currency", description: "The document currency is correct as captured", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
-      { id: "review", title: "Request AP Review", description: "Route to AP for further review", icon: Send, cta: CTA_LABELS.submit, outcome: "keep_open", toastTitle: TOAST_LABELS.requestSent },
     ],
   }),
   "Calculation / Amount Error": (exc) => {
@@ -412,7 +409,6 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
     actions: [
       { id: "apply", title: "Apply Expected Value", description: "Update the field to the configured expected value", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess },
       { id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
-      { id: "review", title: CTA_LABELS.requestReview, description: "Route to another reviewer", icon: Send, cta: CTA_LABELS.submit, outcome: "keep_open", toastTitle: TOAST_LABELS.requestSent },
     ],
   }),
   "Supplier Identification Issue": (exc) => ({
@@ -427,7 +423,6 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
     actions: [
       { id: "confirm", title: "Confirm Matched Supplier", description: "The matched supplier record is correct", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue },
       { id: "different", title: "Select Different Supplier", description: "Match the document to another supplier record", icon: Search, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["supplier"] },
-      { id: "mdm", title: CTA_LABELS.requestMdmReview, description: "Ask Master Data Management to review the supplier match", icon: Send, cta: CTA_LABELS.updateAndReprocess, outcome: "reassign", toastTitle: TOAST_LABELS.requestSent, newOwner: "MDM Specialist" },
     ],
   }),
   "Document Context Mismatch": () => ({
@@ -442,7 +437,6 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
     actions: [
       { id: "correct", title: "Correct Context", description: "Update the mismatched context field", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["value"] },
       { id: "accept", title: "Accept Current Context", description: "The captured context is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
-      { id: "review", title: "Request AP Review", description: "Route to AP for further review", icon: Send, cta: CTA_LABELS.submit, outcome: "keep_open", toastTitle: TOAST_LABELS.requestSent },
     ],
   }),
   "Date Out of Range": (exception) => ({
@@ -464,7 +458,6 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
     actions: [
       { id: "open", title: CTA_LABELS.openLineItems, description: "Review the line item table on the document detail page", icon: FileSearch, cta: CTA_LABELS.openLineItems, outcome: "open_lines", toastTitle: TOAST_LABELS.openingLineItems },
       { id: "accept", title: "Accept Line Structure", description: "The line structure is correct as captured", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
-      { id: "review", title: "Request AP Review", description: "Route to AP for further review", icon: Send, cta: CTA_LABELS.submit, outcome: "keep_open", toastTitle: TOAST_LABELS.requestSent },
     ],
   }),
   "UOM Mismatch": () => ({
@@ -475,7 +468,6 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
     actions: [
       { id: "applypo", title: "Apply PO UOM", description: "Update the document line to the purchase order unit of measure", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess },
       { id: "acceptdoc", title: "Accept Document UOM", description: "The document unit of measure is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
-      { id: "buyer", title: CTA_LABELS.requestBuyerReview, description: "Ask the buyer to confirm the correct unit of measure", icon: Send, cta: CTA_LABELS.submit, outcome: "reassign", toastTitle: TOAST_LABELS.requestSent, newOwner: "Buyer" },
     ],
   }),
   "Payment Terms Issue": () => ({
