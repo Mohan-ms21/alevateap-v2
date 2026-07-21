@@ -71,6 +71,7 @@ import PaymentMethods from "@/pages/settings/master-data/PaymentMethods";
 import PaymentTerms from "@/pages/settings/master-data/PaymentTerms";
 import { SettingsProvider } from "@/context/SettingsContext";
 import { VersionProvider } from "@/context/VersionContext";
+import { ApprovalStoreProvider } from "@/context/ApprovalStoreContext";
 import VersionBanner from "@/components/VersionBanner";
 import VersionHistory from "@/pages/VersionHistory";
 import ChangeTracker from "@/components/ChangeTracker";
@@ -165,6 +166,7 @@ export default function App() {
       <RoleImpersonationProvider>
       <SettingsProvider>
       <VersionProvider>
+      <ApprovalStoreProvider>
       <TooltipProvider>
         <PageLoaderProvider>
           <GuideManagerProvider>
@@ -187,6 +189,7 @@ export default function App() {
           </GuideManagerProvider>
         </PageLoaderProvider>
       </TooltipProvider>
+      </ApprovalStoreProvider>
       </VersionProvider>
       </SettingsProvider>
       </RoleImpersonationProvider>
