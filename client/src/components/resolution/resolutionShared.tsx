@@ -624,8 +624,10 @@ export function buildIssueSummary(exception: Exception): { conditionSentence: st
     else if (sc.includes("Supplier Not Found")) conditionSentence = "Supplier Not Found";
   }
 
-  // Append "days" when sentence ends with a bare number (e.g. "Is Older Than 90")
-  if (/\d+$/.test(conditionSentence)) {
+  // Append "days" only when the trailing number is a duration in days —
+  // i.e. the sentence ends with a bare number, doesn't already contain
+  // "days" (e.g. "configured days 30"), and isn't a percentage ("% … 15").
+  if (/\d+$/.test(conditionSentence) && !conditionSentence.includes("days") && !conditionSentence.includes("%")) {
     conditionSentence = conditionSentence + " days";
   }
 
