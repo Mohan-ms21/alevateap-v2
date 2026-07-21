@@ -382,6 +382,13 @@ interface ApprovalLevelConfig {
   minApprovals: number;
 }
 
+interface LineSplitLevel {
+  id: string;
+  groupBy: LineSplitGroupBy;
+  approvers: ApprovalLevelApprover[];
+  minApprovals: number;
+}
+
 // Line-Item Split configuration types
 type LineSplitGroupBy = "cost_center" | "project_code" | "gl_account" | "department" | "line_type";
 type LineSplitRouteTo = "dynamic_owner" | "specific_user" | "specific_role";
@@ -4729,6 +4736,10 @@ export default function BusinessRules() {
     { id: "level-1", approvers: [{ id: "a-1-1", approverType: "", approverValue: "", required: false }], minApprovals: 1 },
   ]);
   const [approvalLevelFilters, setApprovalLevelFilters] = useState<Record<string, string>>({});
+  const [lineSplitLevels, setLineSplitLevels] = useState<LineSplitLevel[]>([
+    { id: "ls-level-1", groupBy: "cost_center", approvers: [{ id: "ls-a-1", approverType: "", approverValue: "", required: false }], minApprovals: 1 },
+  ]);
+  const [lineSplitLevelFilters, setLineSplitLevelFilters] = useState<Record<string, string>>({});
   const [slaEnabled, setSlaEnabled] = useState(false);
   const [slaDays, setSlaDays] = useState("3");
   const [slaAction, setSlaAction] = useState<"escalate" | "reassign">("reassign");
@@ -5432,6 +5443,30 @@ export default function BusinessRules() {
   };
   const updateApprovalLevelMinApprovals = (levelId: string, val: number) => {
     setApprovalLevelConfigs(prev => prev.map(l => l.id !== levelId ? l : { ...l, minApprovals: Math.max(1, Math.min(val, l.approvers.length)) }));
+  };
+
+  const addLineSplitLevel = () => {
+    const newId = `ls-level-${Date.now()}`;
+    setLineSplitLevels(prev => [...prev, { id: newId, groupBy: "cost_center", approvers: [{ id: `ls-a-${Date.now()}`, approverType: "", approverValue: "", required: false }], minApprovals: 1 }]);
+  };
+  const removeLineSplitLevel = (levelId: string) => {
+    setLineSplitLevels(prev => prev.filter(l => l.id !== levelId));
+  };
+  const addLineSplitLevelApprover = (levelId: string) => {
+    const newId = `ls-a-${Date.now()}`;
+    setLineSplitLevels(prev => prev.map(l => l.id !== levelId ? l : { ...l, approvers: [...l.approvers, { id: newId, approverType: "", approverValue: "", required: false }] }));
+  };
+  const removeLineSplitLevelApprover = (levelId: string, approverId: string) => {
+    setLineSplitLevels(prev => prev.map(l => l.id !== levelId ? l : { ...l, approvers: l.approvers.filter(a => a.id !== approverId) }));
+  };
+  const updateLineSplitLevelApprover = (levelId: string, approverId: string, field: keyof ApprovalLevelApprover, value: string | boolean) => {
+    setLineSplitLevels(prev => prev.map(l => l.id !== levelId ? l : { ...l, approvers: l.approvers.map(a => a.id !== approverId ? a : { ...a, [field]: value }) }));
+  };
+  const updateLineSplitLevelGroupBy = (levelId: string, val: LineSplitGroupBy) => {
+    setLineSplitLevels(prev => prev.map(l => l.id !== levelId ? l : { ...l, groupBy: val }));
+  };
+  const updateLineSplitLevelMinApprovals = (levelId: string, val: number) => {
+    setLineSplitLevels(prev => prev.map(l => l.id !== levelId ? l : { ...l, minApprovals: Math.max(1, Math.min(val, l.approvers.length)) }));
   };
 
   const updateAction = (id: string, field: keyof Action, value: string) => {
@@ -8314,131 +8349,202 @@ export default function BusinessRules() {
                         {/* Section A: Split Strategy (Line Level) */}
                         <Card className="border-2 border-dashed">
                           <CardHeader className="pb-3">
-                            <div className="flex items-center gap-2">
-                              <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center">
-                                <span className="text-xs font-semibold text-primary">A</span>
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2">
+                                <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center">
+                                  <span className="text-xs font-semibold text-primary">A</span>
+                                </div>
+                                <div>
+                                  <CardTitle className="text-sm">Split Strategy (Line level)</CardTitle>
+                                  <CardDescription className="text-xs">Define how document lines are grouped and routed</CardDescription>
+                                </div>
                               </div>
-                              <div>
-                                <CardTitle className="text-sm">Split Strategy (Line Level)</CardTitle>
-                                <CardDescription className="text-xs">Define how document lines are grouped and routed</CardDescription>
-                              </div>
+                              <Button variant="ghost" size="sm" onClick={addLineSplitLevel} data-testid="button-add-ls-level">
+                                <Plus className="h-4 w-4 mr-1" />
+                                Add Level
+                              </Button>
                             </div>
                           </CardHeader>
                           <CardContent className="space-y-4">
-                            {/* Group Lines By */}
-                            <div className="space-y-2">
-                              <Label className="text-sm">Group Lines By</Label>
-                              <Select 
-                                value={lineSplitConfig.groupBy} 
-                                onValueChange={(v) => setLineSplitConfig(prev => ({ ...prev, groupBy: v as LineSplitGroupBy }))}
-                              >
-                                <SelectTrigger data-testid="select-line-split-group-by">
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  {lineSplitGroupByOptions.map(opt => (
-                                    <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                            </div>
-
-                            {/* Route Each Group To */}
-                            <div className="space-y-2">
-                              <Label className="text-sm">Route Each Group To</Label>
-                              <div className="grid grid-cols-2 gap-2">
-                                <div>
-                                  <Label className="text-xs text-muted-foreground">Approver Type</Label>
-                                  <Select 
-                                    value={lineSplitConfig.routeTo} 
-                                    onValueChange={(v) => {
-                                      setLineSplitConfig(prev => ({ ...prev, routeTo: v as LineSplitRouteTo, routeToValue: "" }));
-                                      setLineSplitRouteFilter("");
-                                    }}
+                            {lineSplitLevels.map((level, levelIndex) => (
+                              <div key={level.id} className="border rounded-lg" data-testid={`ls-level-${level.id}`}>
+                                <div className="flex items-center justify-between px-3 py-2 bg-muted/20 border-b">
+                                  <Badge variant="outline" className="text-xs font-medium">Level {levelIndex + 1}</Badge>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-6 w-6"
+                                    disabled={lineSplitLevels.length === 1}
+                                    onClick={() => removeLineSplitLevel(level.id)}
+                                    data-testid={`button-remove-ls-level-${level.id}`}
                                   >
-                                    <SelectTrigger className="mt-1" data-testid="select-line-split-route-to">
-                                      <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                      {lineSplitRouteToOptions.map(opt => (
-                                        <SelectItem key={opt.value} value={opt.value}>
-                                          <div>
-                                            <p className="font-medium">{opt.label}</p>
-                                            <p className="text-xs text-muted-foreground">{opt.description}</p>
-                                          </div>
-                                        </SelectItem>
-                                      ))}
-                                    </SelectContent>
-                                  </Select>
+                                    <Trash2 className="h-3 w-3" />
+                                  </Button>
                                 </div>
-                                <div className="relative">
-                                  <Label className="text-xs text-muted-foreground">
-                                    {lineSplitConfig.routeTo === "specific_user" && "Search User"}
-                                    {lineSplitConfig.routeTo === "specific_role" && "Select Role"}
-                                    {lineSplitConfig.routeTo === "dynamic_owner" && "Auto-mapped"}
-                                  </Label>
-                                  {lineSplitConfig.routeTo === "dynamic_owner" ? (
-                                    <div className="mt-1 h-9 px-3 py-2 bg-muted/50 border border-dashed rounded-md flex items-center text-sm text-muted-foreground">
-                                      Based on {lineSplitGroupByOptions.find(o => o.value === lineSplitConfig.groupBy)?.label || "Group"} owner
+                                <div className="p-4 space-y-4">
+                                  <div className="space-y-1.5">
+                                    <Label className="text-sm">Group Lines By</Label>
+                                    <Select
+                                      value={level.groupBy}
+                                      onValueChange={(v) => updateLineSplitLevelGroupBy(level.id, v as LineSplitGroupBy)}
+                                    >
+                                      <SelectTrigger data-testid={`select-ls-group-by-${level.id}`}>
+                                        <SelectValue />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        {lineSplitGroupByOptions.map(opt => (
+                                          <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                                        ))}
+                                      </SelectContent>
+                                    </Select>
+                                  </div>
+
+                                  <div className="space-y-3">
+                                    <div className="flex items-center justify-between">
+                                      <Label className="text-sm font-medium">Approvers</Label>
+                                      <button
+                                        type="button"
+                                        onClick={() => addLineSplitLevelApprover(level.id)}
+                                        className="flex items-center gap-1 text-sm text-primary hover:underline"
+                                        data-testid={`button-add-ls-approver-${level.id}`}
+                                      >
+                                        <Plus className="h-3.5 w-3.5" />
+                                        Add Approver
+                                      </button>
                                     </div>
-                                  ) : (
-                                    <div className="relative">
-                                      <Input
-                                        placeholder="Type to search..."
-                                        value={lineSplitConfig.routeToValue || lineSplitRouteFilter}
-                                        onChange={(e) => {
-                                          setLineSplitRouteFilter(e.target.value);
-                                          if (lineSplitConfig.routeToValue) {
-                                            setLineSplitConfig(prev => ({ ...prev, routeToValue: "" }));
-                                          }
-                                        }}
-                                        onFocus={() => {
-                                          if (lineSplitConfig.routeToValue) {
-                                            setLineSplitRouteFilter(lineSplitConfig.routeToValue);
-                                            setLineSplitConfig(prev => ({ ...prev, routeToValue: "" }));
-                                          }
-                                        }}
-                                        className="mt-1"
-                                        data-testid="input-line-split-route-to-value"
-                                      />
-                                      {!lineSplitConfig.routeToValue && (() => {
-                                        const suggestions = lineSplitConfig.routeTo === "specific_user" 
-                                          ? specificUserSuggestions 
-                                          : lineSplitConfig.routeTo === "specific_role" 
-                                            ? userRoleSuggestions 
-                                            : [];
-                                        const filtered = lineSplitRouteFilter 
-                                          ? suggestions.filter(s => s.toLowerCase().includes(lineSplitRouteFilter.toLowerCase()))
-                                          : suggestions;
-                                        return filtered.length > 0 ? (
-                                          <div className="absolute z-50 w-full mt-1 bg-popover border rounded-md shadow-lg max-h-40 overflow-auto">
-                                            {filtered.map((suggestion, i) => (
-                                              <div
-                                                key={i}
-                                                className="px-3 py-2 text-sm cursor-pointer hover-elevate"
-                                                onClick={() => {
-                                                  setLineSplitConfig(prev => ({ ...prev, routeToValue: suggestion }));
-                                                  setLineSplitRouteFilter("");
+
+                                    {level.approvers.every(a => !a.approverType) && (
+                                      <p className="text-xs text-destructive">Add at least one approver to this level.</p>
+                                    )}
+
+                                    {level.approvers.map((approver) => {
+                                      const lsSugs =
+                                        approver.approverType === "user_role" ? userRoleSuggestions
+                                        : approver.approverType === "hierarchy_relative" ? hierarchyRelativeSuggestions
+                                        : approver.approverType === "specific_user" ? specificUserSuggestions
+                                        : approver.approverType === "user_group" ? userGroupSuggestions
+                                        : [];
+                                      const lsFilter = lineSplitLevelFilters[approver.id] ?? "";
+                                      const lsFiltered = lsFilter ? lsSugs.filter(s => s.toLowerCase().includes(lsFilter.toLowerCase())) : lsSugs;
+                                      const lsShowDropdown = !!approver.approverType && !approver.approverValue && lsFiltered.length > 0;
+                                      return (
+                                        <div key={approver.id} className="space-y-2" data-testid={`ls-approver-row-${approver.id}`}>
+                                          <div className="grid grid-cols-2 gap-3">
+                                            <div className="space-y-1">
+                                              <Label className="text-xs text-muted-foreground">Approver Type</Label>
+                                              <Select
+                                                value={approver.approverType}
+                                                onValueChange={(v) => {
+                                                  updateLineSplitLevelApprover(level.id, approver.id, "approverType", v);
+                                                  updateLineSplitLevelApprover(level.id, approver.id, "approverValue", "");
+                                                  setLineSplitLevelFilters(prev => ({ ...prev, [approver.id]: "" }));
                                                 }}
-                                                data-testid={`line-split-route-suggestion-${i}`}
                                               >
-                                                {suggestion}
+                                                <SelectTrigger data-testid={`select-ls-approver-type-${approver.id}`}>
+                                                  <SelectValue placeholder="Select type" />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                  {roleTypeOptions.map(opt => (
+                                                    <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                                                  ))}
+                                                </SelectContent>
+                                              </Select>
+                                            </div>
+                                            <div className="space-y-1">
+                                              <Label className="text-xs text-muted-foreground">Select Approver</Label>
+                                              <div className="relative">
+                                                <Input
+                                                  placeholder={
+                                                    approver.approverType === "specific_user" ? "Select User..."
+                                                    : approver.approverType === "user_group" ? "Select Group..."
+                                                    : approver.approverType === "user_role" ? "Select Role..."
+                                                    : approver.approverType === "hierarchy_relative" ? "Select Relationship..."
+                                                    : "Select type first"
+                                                  }
+                                                  disabled={!approver.approverType}
+                                                  value={approver.approverValue || lsFilter}
+                                                  onChange={(e) => {
+                                                    setLineSplitLevelFilters(prev => ({ ...prev, [approver.id]: e.target.value }));
+                                                    if (approver.approverValue) updateLineSplitLevelApprover(level.id, approver.id, "approverValue", "");
+                                                  }}
+                                                  onFocus={() => {
+                                                    if (approver.approverValue) {
+                                                      setLineSplitLevelFilters(prev => ({ ...prev, [approver.id]: approver.approverValue }));
+                                                      updateLineSplitLevelApprover(level.id, approver.id, "approverValue", "");
+                                                    }
+                                                  }}
+                                                  data-testid={`input-ls-approver-value-${approver.id}`}
+                                                />
+                                                {lsShowDropdown && (
+                                                  <div className="absolute z-50 w-full mt-1 bg-popover border rounded-md shadow-lg max-h-36 overflow-auto">
+                                                    {lsFiltered.map((s, i) => (
+                                                      <div
+                                                        key={i}
+                                                        className="px-3 py-1.5 text-xs cursor-pointer hover-elevate"
+                                                        onClick={() => {
+                                                          updateLineSplitLevelApprover(level.id, approver.id, "approverValue", s);
+                                                          setLineSplitLevelFilters(prev => ({ ...prev, [approver.id]: "" }));
+                                                        }}
+                                                        data-testid={`ls-suggestion-${approver.id}-${i}`}
+                                                      >
+                                                        {s}
+                                                      </div>
+                                                    ))}
+                                                  </div>
+                                                )}
                                               </div>
-                                            ))}
+                                            </div>
                                           </div>
-                                        ) : null;
-                                      })()}
+                                          <div className="flex items-center justify-between">
+                                            <label className="flex items-center gap-1.5 cursor-pointer select-none">
+                                              <Checkbox
+                                                checked={approver.required}
+                                                onCheckedChange={(checked) => updateLineSplitLevelApprover(level.id, approver.id, "required", !!checked)}
+                                                id={`ls-req-${approver.id}`}
+                                                data-testid={`checkbox-ls-required-${approver.id}`}
+                                              />
+                                              <span className="text-xs text-muted-foreground">Required</span>
+                                            </label>
+                                            <Button
+                                              variant="ghost"
+                                              size="icon"
+                                              className="h-6 w-6"
+                                              disabled={level.approvers.length === 1}
+                                              onClick={() => removeLineSplitLevelApprover(level.id, approver.id)}
+                                              data-testid={`button-remove-ls-approver-${approver.id}`}
+                                            >
+                                              <Trash2 className="h-3 w-3" />
+                                            </Button>
+                                          </div>
+                                        </div>
+                                      );
+                                    })}
+
+                                    <div className="space-y-1.5 pt-3 border-t">
+                                      <Label className="text-sm text-muted-foreground">Minimum approvals required</Label>
+                                      <input
+                                        type="number"
+                                        min={1}
+                                        max={level.approvers.length}
+                                        value={level.minApprovals}
+                                        onChange={(e) => updateLineSplitLevelMinApprovals(level.id, parseInt(e.target.value) || 1)}
+                                        className="w-full h-9 px-3 text-sm rounded-md border border-border bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+                                        data-testid={`input-ls-min-approvals-${level.id}`}
+                                      />
+                                      <p className="text-xs text-muted-foreground">
+                                        This level completes once at least this many of the {level.approvers.length} approver{level.approvers.length !== 1 ? "s have" : " has"} approved.
+                                      </p>
                                     </div>
-                                  )}
+                                  </div>
                                 </div>
                               </div>
-                            </div>
+                            ))}
 
                             {/* Fallback Approver */}
-                            <div className="space-y-2">
+                            <div className="space-y-2 pt-2 border-t">
                               <Label className="text-sm">If no owner found for a group:</Label>
-                              <Select 
-                                value={lineSplitConfig.fallback} 
+                              <Select
+                                value={lineSplitConfig.fallback}
                                 onValueChange={(v) => setLineSplitConfig(prev => ({ ...prev, fallback: v as LineSplitFallback }))}
                               >
                                 <SelectTrigger data-testid="select-line-split-fallback">
@@ -8465,8 +8571,8 @@ export default function BusinessRules() {
                                   </TooltipContent>
                                 </Tooltip>
                               </div>
-                              <RadioGroup 
-                                value={lineSplitConfig.headerChargesApproval} 
+                              <RadioGroup
+                                value={lineSplitConfig.headerChargesApproval}
                                 onValueChange={(v) => setLineSplitConfig(prev => ({ ...prev, headerChargesApproval: v as HeaderChargesApproval }))}
                                 className="flex flex-col gap-2"
                               >
@@ -8479,14 +8585,12 @@ export default function BusinessRules() {
                                   <Label htmlFor="header-charges-separate" className="text-sm cursor-pointer">Require Separate Approval</Label>
                                 </div>
                               </RadioGroup>
-
-                              {/* Conditional: Route Freight To dropdown when separate_approval selected */}
                               {lineSplitConfig.headerChargesApproval === "separate_approval" && (
                                 <div className="mt-3 pl-6 space-y-2">
                                   <Label className="text-sm text-muted-foreground">Route Freight To</Label>
                                   <div className="flex gap-2">
-                                    <Select 
-                                      value={lineSplitConfig.freightRouteTo || "specific_user"} 
+                                    <Select
+                                      value={lineSplitConfig.freightRouteTo || "specific_user"}
                                       onValueChange={(v) => setLineSplitConfig(prev => ({ ...prev, freightRouteTo: v, freightRouteToValue: "" }))}
                                     >
                                       <SelectTrigger className="w-[180px]" data-testid="select-freight-route-to">
@@ -8499,10 +8603,10 @@ export default function BusinessRules() {
                                       </SelectContent>
                                     </Select>
                                     {(lineSplitConfig.freightRouteTo === "specific_user" || lineSplitConfig.freightRouteTo === "specific_role" || !lineSplitConfig.freightRouteTo) && (
-                                      <Input 
+                                      <Input
                                         placeholder={
-                                          lineSplitConfig.freightRouteTo === "specific_role" 
-                                            ? "Enter role name..." 
+                                          lineSplitConfig.freightRouteTo === "specific_role"
+                                            ? "Enter role name..."
                                             : lineSplitConfig.freightRouteTo === "specific_user"
                                             ? "Enter user name or email..."
                                             : "Select type first"
@@ -8989,32 +9093,10 @@ export default function BusinessRules() {
                     {selectedType === "routing" ? (
                       /* Multi-approver level cards */
                       approvalLevelConfigs.map((level, levelIndex) => (
-                        <div key={level.id} className="rounded-lg border overflow-hidden" data-testid={`approval-level-${level.id}`}>
-                          {/* Level header row */}
-                          <div className="flex items-center justify-between px-3 py-2 bg-muted/30 border-b">
-                            <div className="flex items-center gap-1.5">
-                              <Badge variant="outline" className="text-xs">Level {levelIndex + 1}</Badge>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-6 w-6"
-                                disabled={levelIndex === 0}
-                                onClick={() => moveApprovalLevel(level.id, "up")}
-                                data-testid={`button-level-up-${level.id}`}
-                              >
-                                <ArrowUp className="h-3 w-3" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-6 w-6"
-                                disabled={levelIndex === approvalLevelConfigs.length - 1}
-                                onClick={() => moveApprovalLevel(level.id, "down")}
-                                data-testid={`button-level-down-${level.id}`}
-                              >
-                                <ArrowDown className="h-3 w-3" />
-                              </Button>
-                            </div>
+                        <div key={level.id} className="rounded-lg border" data-testid={`approval-level-${level.id}`}>
+                          {/* Level header */}
+                          <div className="flex items-center justify-between px-3 py-2 bg-muted/20 border-b">
+                            <Badge variant="secondary" className="text-xs font-medium">Level {levelIndex + 1}</Badge>
                             <Button
                               variant="ghost"
                               size="icon"
@@ -9027,8 +9109,7 @@ export default function BusinessRules() {
                             </Button>
                           </div>
 
-                          {/* Approver rows */}
-                          <div className="p-3 space-y-2">
+                          <div className="p-4 space-y-4">
                             {level.approvers.map((approver) => {
                               const suggestions =
                                 approver.approverType === "user_role" ? userRoleSuggestions
@@ -9043,94 +9124,100 @@ export default function BusinessRules() {
                               const showDropdown = !!approver.approverType && !approver.approverValue && filteredSugs.length > 0;
 
                               return (
-                                <div key={approver.id} className="flex items-center gap-2" data-testid={`approver-row-${approver.id}`}>
-                                  {/* Approver Type */}
-                                  <Select
-                                    value={approver.approverType}
-                                    onValueChange={(v) => {
-                                      updateApprovalLevelApprover(level.id, approver.id, "approverType", v);
-                                      updateApprovalLevelApprover(level.id, approver.id, "approverValue", "");
-                                      setApprovalLevelFilters(prev => ({ ...prev, [approver.id]: "" }));
-                                    }}
-                                  >
-                                    <SelectTrigger className="w-[160px] text-xs h-8" data-testid={`select-approver-type-${approver.id}`}>
-                                      <SelectValue placeholder="Approver Type..." />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                      {roleTypeOptions.map(opt => (
-                                        <SelectItem key={opt.value} value={opt.value}>
-                                          {opt.label}
-                                        </SelectItem>
-                                      ))}
-                                    </SelectContent>
-                                  </Select>
-
-                                  {/* Approver value search */}
-                                  <div className="relative flex-1">
-                                    <Input
-                                      className="h-8 text-xs"
-                                      placeholder={
-                                        approver.approverType === "specific_user" ? "Select User..."
-                                        : approver.approverType === "user_group" ? "Select Group..."
-                                        : approver.approverType === "user_role" ? "Select Role..."
-                                        : approver.approverType === "hierarchy_relative" ? "Select Relationship..."
-                                        : "Select type first"
-                                      }
-                                      disabled={!approver.approverType}
-                                      value={approver.approverValue || currentFilter}
-                                      onChange={(e) => {
-                                        setApprovalLevelFilters(prev => ({ ...prev, [approver.id]: e.target.value }));
-                                        if (approver.approverValue) updateApprovalLevelApprover(level.id, approver.id, "approverValue", "");
-                                      }}
-                                      onFocus={() => {
-                                        if (approver.approverValue) {
-                                          setApprovalLevelFilters(prev => ({ ...prev, [approver.id]: approver.approverValue }));
+                                <div key={approver.id} className="space-y-2" data-testid={`approver-row-${approver.id}`}>
+                                  <div className="grid grid-cols-2 gap-3">
+                                    <div className="space-y-1">
+                                      <Label className="text-xs text-muted-foreground">Approver Type</Label>
+                                      <Select
+                                        value={approver.approverType}
+                                        onValueChange={(v) => {
+                                          updateApprovalLevelApprover(level.id, approver.id, "approverType", v);
                                           updateApprovalLevelApprover(level.id, approver.id, "approverValue", "");
-                                        }
-                                      }}
-                                      data-testid={`input-approver-value-${approver.id}`}
-                                    />
-                                    {showDropdown && (
-                                      <div className="absolute z-50 w-full mt-1 bg-popover border rounded-md shadow-lg max-h-36 overflow-auto">
-                                        {filteredSugs.map((s, i) => (
-                                          <div
-                                            key={i}
-                                            className="px-3 py-1.5 text-xs cursor-pointer hover-elevate"
-                                            onClick={() => {
-                                              updateApprovalLevelApprover(level.id, approver.id, "approverValue", s);
-                                              setApprovalLevelFilters(prev => ({ ...prev, [approver.id]: "" }));
-                                            }}
-                                            data-testid={`level-suggestion-${approver.id}-${i}`}
-                                          >
-                                            {s}
+                                          setApprovalLevelFilters(prev => ({ ...prev, [approver.id]: "" }));
+                                        }}
+                                      >
+                                        <SelectTrigger data-testid={`select-approver-type-${approver.id}`}>
+                                          <SelectValue placeholder="Select type" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          {roleTypeOptions.map(opt => (
+                                            <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                                          ))}
+                                        </SelectContent>
+                                      </Select>
+                                    </div>
+                                    <div className="space-y-1">
+                                      <Label className="text-xs text-muted-foreground">
+                                        {approver.approverType === "specific_user" ? "Select User"
+                                          : approver.approverType === "user_group" ? "Select Group"
+                                          : approver.approverType === "user_role" ? "Select Role"
+                                          : approver.approverType === "hierarchy_relative" ? "Select Relationship"
+                                          : "Select Approver"}
+                                      </Label>
+                                      <div className="relative">
+                                        <Input
+                                          placeholder={
+                                            approver.approverType === "specific_user" ? "Search user..."
+                                            : approver.approverType === "user_group" ? "Search group..."
+                                            : approver.approverType === "user_role" ? "Search role..."
+                                            : approver.approverType === "hierarchy_relative" ? "Search relationship..."
+                                            : "Select type first"
+                                          }
+                                          disabled={!approver.approverType}
+                                          value={approver.approverValue || currentFilter}
+                                          onChange={(e) => {
+                                            setApprovalLevelFilters(prev => ({ ...prev, [approver.id]: e.target.value }));
+                                            if (approver.approverValue) updateApprovalLevelApprover(level.id, approver.id, "approverValue", "");
+                                          }}
+                                          onFocus={() => {
+                                            if (approver.approverValue) {
+                                              setApprovalLevelFilters(prev => ({ ...prev, [approver.id]: approver.approverValue }));
+                                              updateApprovalLevelApprover(level.id, approver.id, "approverValue", "");
+                                            }
+                                          }}
+                                          data-testid={`input-approver-value-${approver.id}`}
+                                        />
+                                        {showDropdown && (
+                                          <div className="absolute z-50 w-full mt-1 bg-popover border rounded-md shadow-lg max-h-36 overflow-auto">
+                                            {filteredSugs.map((s, i) => (
+                                              <div
+                                                key={i}
+                                                className="px-3 py-1.5 text-xs cursor-pointer hover-elevate"
+                                                onClick={() => {
+                                                  updateApprovalLevelApprover(level.id, approver.id, "approverValue", s);
+                                                  setApprovalLevelFilters(prev => ({ ...prev, [approver.id]: "" }));
+                                                }}
+                                                data-testid={`level-suggestion-${approver.id}-${i}`}
+                                              >
+                                                {s}
+                                              </div>
+                                            ))}
                                           </div>
-                                        ))}
+                                        )}
                                       </div>
-                                    )}
+                                    </div>
                                   </div>
-
-                                  {/* Required checkbox */}
-                                  <label className="flex items-center gap-1.5 flex-shrink-0 cursor-pointer select-none">
-                                    <Checkbox
-                                      checked={approver.required}
-                                      onCheckedChange={(checked) => updateApprovalLevelApprover(level.id, approver.id, "required", !!checked)}
-                                      id={`req-${approver.id}`}
-                                      data-testid={`checkbox-required-${approver.id}`}
-                                    />
-                                    <span className="text-xs text-muted-foreground">Required</span>
-                                  </label>
-
-                                  {/* Delete approver row */}
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-6 w-6 flex-shrink-0"
-                                    disabled={level.approvers.length === 1}
-                                    onClick={() => removeApprovalLevelApprover(level.id, approver.id)}
-                                    data-testid={`button-remove-approver-${approver.id}`}
-                                  >
-                                    <Trash2 className="h-3 w-3" />
-                                  </Button>
+                                  <div className="flex items-center justify-between">
+                                    <label className="flex items-center gap-1.5 cursor-pointer select-none">
+                                      <Checkbox
+                                        checked={approver.required}
+                                        onCheckedChange={(checked) => updateApprovalLevelApprover(level.id, approver.id, "required", !!checked)}
+                                        id={`req-${approver.id}`}
+                                        data-testid={`checkbox-required-${approver.id}`}
+                                      />
+                                      <span className="text-xs text-muted-foreground">Required</span>
+                                    </label>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      className="h-6 w-6"
+                                      disabled={level.approvers.length === 1}
+                                      onClick={() => removeApprovalLevelApprover(level.id, approver.id)}
+                                      data-testid={`button-remove-approver-${approver.id}`}
+                                    >
+                                      <Trash2 className="h-3 w-3" />
+                                    </Button>
+                                  </div>
                                 </div>
                               );
                             })}
@@ -9139,25 +9226,23 @@ export default function BusinessRules() {
                             <button
                               type="button"
                               onClick={() => addApprovalLevelApprover(level.id)}
-                              className="text-xs text-primary flex items-center gap-1 mt-1 hover:underline"
+                              className="flex items-center gap-1.5 text-sm text-primary hover:underline"
                               data-testid={`button-add-approver-${level.id}`}
                             >
-                              <Plus className="h-3 w-3" />
+                              <Plus className="h-4 w-4" />
                               Add approver
                             </button>
 
                             {/* Min approvals */}
-                            <div className="flex items-center gap-2 pt-2 mt-1 border-t">
-                              <Label className="text-xs text-muted-foreground whitespace-nowrap flex-shrink-0">
-                                Minimum approvals required
-                              </Label>
+                            <div className="space-y-1.5 pt-3 border-t">
+                              <Label className="text-sm text-muted-foreground">Minimum approvals required</Label>
                               <input
                                 type="number"
                                 min={1}
                                 max={level.approvers.length}
                                 value={level.minApprovals}
                                 onChange={(e) => updateApprovalLevelMinApprovals(level.id, parseInt(e.target.value) || 1)}
-                                className="w-14 h-7 px-2 text-xs rounded-md border border-border bg-background text-center focus:outline-none focus:ring-1 focus:ring-ring"
+                                className="w-full h-9 px-3 text-sm rounded-md border border-border bg-background focus:outline-none focus:ring-1 focus:ring-ring"
                                 data-testid={`input-min-approvals-${level.id}`}
                               />
                               <p className="text-xs text-muted-foreground">
@@ -9169,7 +9254,7 @@ export default function BusinessRules() {
                                     )}.
                                   </>
                                 ) : (
-                                  <>This level completes once at least this many of the {level.approvers.length} approver{level.approvers.length > 1 ? "s have" : " has"} approved.</>
+                                  <>This Level completes once at least this many of the {level.approvers.length} approver{level.approvers.length > 1 ? "s have" : " has"} approved.</>
                                 )}
                               </p>
                             </div>
