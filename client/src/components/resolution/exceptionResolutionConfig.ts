@@ -524,10 +524,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
     const expectedLabel = comparator === "Matches Regex Pattern"
       ? `Not matching the pattern ${value}`
       : `Matching the pattern ${value}`;
-    const updateTitle = isPO ? "Update PO Reference"
-      : field === "Supplier Tax ID" ? "Update Tax ID"
-      : field === "Document Number" ? "Update Document Number"
-      : "Correct Value";
+    const updateTitle = isPO ? "Update PO Reference" : "Correct Value";
     const correctionSpec: ResolutionSectionSpec = isPO
       ? { id: "po", type: "search", label: FIELD_LABELS.correctedValue, placeholder: "Search open purchase orders...", showFor: ["update"] }
       : { id: "value", type: "input", label: FIELD_LABELS.correctedValue, placeholder: `Enter ${field}...`, showFor: ["update"] };
@@ -635,7 +632,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
         actions.push({ id: "delete", title: "Delete from Document", description: "Remove the captured value from the document header", icon: Ban, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess });
       } else {
         sectionFields.push({ id: "value", type: "input", label: FIELD_LABELS.correctedValue, placeholder: `Enter ${fieldLabel}...`, showFor: ["update"] });
-        actions.push({ id: "update", title: `Update ${fieldLabel}`, description: `Enter a corrected ${fieldLabel} value`, icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["value"] });
+        actions.push({ id: "update", title: "Correct Value", description: "Enter a corrected value and reprocess", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["value"] });
       }
     }
 
