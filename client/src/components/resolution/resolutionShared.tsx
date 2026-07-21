@@ -624,6 +624,11 @@ export function buildIssueSummary(exception: Exception): { conditionSentence: st
     else if (sc.includes("Supplier Not Found")) conditionSentence = "Supplier Not Found";
   }
 
+  // Append "days" when sentence ends with a bare number (e.g. "Is Older Than 90")
+  if (/\d+$/.test(conditionSentence)) {
+    conditionSentence = conditionSentence + " days";
+  }
+
   // Document value: dateMatchingRows[0] → problematicValue → invoiceDate (dates) → per-type fallbacks
   let documentValue = "No value found";
   if (exception.dateMatchingRows?.[0]?.[1]) {
