@@ -522,7 +522,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
     ];
     return {
       sectionTitle: SECTION_LABELS.correctFieldFormat,
-      fields: [correctionSpec],
+      fields: [correctionSpec, { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote, showFor: ["keepval"] }],
       actions,
     };
   },
@@ -624,6 +624,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
       }
     }
 
+    sectionFields.push({ id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote, showFor: ["keepval"] });
     actions.push({ id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] });
     return { sectionTitle: SECTION_LABELS.resolveFieldMismatch, fields: sectionFields, actions };
   },
