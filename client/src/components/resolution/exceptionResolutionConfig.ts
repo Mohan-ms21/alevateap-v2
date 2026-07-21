@@ -482,7 +482,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
     return {
       sectionTitle: SECTION_LABELS.completeMissingField,
       fields: [
-        { id: "value", type: "dynamicField", label: dyn.label, placeholder: dyn.placeholder, options: dyn.options, fieldKind: dyn.kind, showFor: ["add"] },
+        { id: "value", type: "dynamicField", label: FIELD_LABELS.correctedValue, placeholder: dyn.placeholder, options: dyn.options, fieldKind: dyn.kind, showFor: ["add"] },
         { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote, showFor: ["keepval"] },
       ],
       actions: [
