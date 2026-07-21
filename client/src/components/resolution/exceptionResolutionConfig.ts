@@ -376,11 +376,10 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
   "Missing Header PO Reference": () => ({
     sectionTitle: SECTION_LABELS.addPoReference,
     fields: [
-      { id: "po", type: "search", label: "PO search", placeholder: "Search open purchase orders...", showFor: ["add"], applyToAllLines: true },
+      { id: "po", type: "search", label: "PO search", placeholder: "Search open purchase orders...", showFor: ["add"] },
     ],
     actions: [
       { id: "add", title: "Update PO Reference", description: "Link the document to a purchase order and send for reprocessing.", icon: Link2, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["po"] },
-      { id: "nonpo", title: "Mark as Non-PO", description: "This document does not require a purchase order", icon: FileText, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolved, toastDescription: "Document marked as non-PO." },
     ],
   }),
   "Missing Goods Receipt": () => ({
