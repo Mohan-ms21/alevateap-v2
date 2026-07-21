@@ -443,6 +443,19 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
   "Missing Required Field": (exc) => {
     const sc = exc.supportingConditionText || "";
     if (sc.includes("Project Code")) return acctObjectWarning(SECTION_LABELS.completeMissingField);
+    if (sc.includes("PO Number")) {
+      return {
+        sectionTitle: SECTION_LABELS.addPoReference,
+        fields: [
+          { id: "po", type: "search", label: FIELD_LABELS.correctedValue, placeholder: "Search open purchase orders...", showFor: ["add"] },
+          { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote, showFor: ["keepval"] },
+        ],
+        actions: [
+          { id: "add", title: "Add PO Reference", description: "Link the document to a purchase order and send for reprocessing.", icon: Link2, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["po"] },
+          { id: "keepval", title: "Keep Current Value", description: "No PO reference is required for this document", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+        ],
+      };
+    }
     if (sc.includes("Delivery Note")) {
       return {
         sectionTitle: SECTION_LABELS.completeMissingField,
@@ -472,7 +485,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
         { id: "value", type: "dynamicField", label: dyn.label, placeholder: dyn.placeholder, options: dyn.options, fieldKind: dyn.kind, showFor: ["add"] },
       ],
       actions: [
-        { id: "add", title: "Add Missing Value", description: `Provide the missing ${dyn.label} and reprocess`, icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["value"] },
+        { id: "add", title: "Add Missing Value", description: "Provide the missing value and reprocess", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["value"] },
       ],
     };
   },
