@@ -7,7 +7,6 @@ import {
   ClipboardCheck,
   Copy,
   FileSearch,
-  FileText,
   Landmark,
   Link2,
   ListChecks,
@@ -78,7 +77,6 @@ export interface ResolutionSectionSpec {
   text?: string;
   showFor?: string[];
   fieldKind?: "input" | "search" | "select" | "date";
-  applyToAllLines?: boolean;
   warningRowIndex?: number;
   wbsLines?: { lineNo: number; description: string; amount: number; hasMultipleAssignments?: boolean }[];
   deliveryLines?: { lineNo: number; poNumber: string; description: string; amount: number; currentDeliveryNote?: string }[];
@@ -370,7 +368,6 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
     ],
     actions: [
       { id: "replace", title: "Replace PO", description: "Link the document to a valid open purchase order", icon: FileSearch, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["po"] },
-      { id: "nonpo", title: "Convert to Non-PO Review", description: "Process this document without a purchase order reference", icon: FileText, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolved, toastDescription: "Document routed to non-PO review." },
     ],
   }),
   "Missing Header PO Reference": () => ({
@@ -515,11 +512,10 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
       : field === "Document Number" ? "Update Document Number"
       : "Correct Value";
     const correctionSpec: ResolutionSectionSpec = isPO
-      ? { id: "po", type: "search", label: "Replacement PO", placeholder: "Search open purchase orders...", showFor: ["update"], applyToAllLines: true }
+      ? { id: "po", type: "search", label: "Replacement PO", placeholder: "Search open purchase orders...", showFor: ["update"] }
       : { id: "value", type: "input", label: `Corrected ${field}`, placeholder: `Enter ${field}...`, showFor: ["update"] };
     const actions: ResolutionActionSpec[] = [
       { id: "update", title: updateTitle, description: "Enter a corrected value and reprocess", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: [isPO ? "po" : "value"] },
-      ...(isPO ? [{ id: "nonpo", title: "Mark as Non-PO", description: "Remove PO reference and change to Non-PO invoice", icon: FileText, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolved, toastDescription: "Document marked as non-PO." }] : []),
       { id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
     ];
     return {
@@ -610,9 +606,8 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
           ],
         };
       } else {
-        sectionFields.push({ id: "po", type: "search", label: "Replacement PO", placeholder: "Search open purchase orders...", showFor: ["update"], applyToAllLines: true });
+        sectionFields.push({ id: "po", type: "search", label: "Replacement PO", placeholder: "Search open purchase orders...", showFor: ["update"] });
         actions.push({ id: "update", title: "Update PO Reference", description: "Replace the PO reference with a valid one", icon: Link2, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["po"] });
-        actions.push({ id: "nonpo", title: "Mark as Non-PO", description: "Remove PO reference and change to Non-PO invoice", icon: FileText, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolved, toastDescription: "Document marked as non-PO." });
       }
     } else {
       const fieldLabel = isTaxID ? "Tax ID" : "Document Number";
