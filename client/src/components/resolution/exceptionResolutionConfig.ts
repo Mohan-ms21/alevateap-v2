@@ -374,9 +374,11 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
     sectionTitle: SECTION_LABELS.addPoReference,
     fields: [
       { id: "po", type: "search", label: "PO search", placeholder: "Search open purchase orders...", showFor: ["add"] },
+      { id: "note", type: "note", label: FIELD_LABELS.resolutionNote, showFor: ["keepval"] },
     ],
     actions: [
       { id: "add", title: "Update PO Reference", description: "Link the document to a purchase order and send for reprocessing.", icon: Link2, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["po"] },
+      { id: "keepval", title: "Keep Current Value", description: "The captured value is correct — no PO reference needed", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
     ],
   }),
   "Missing Goods Receipt": () => ({
@@ -600,9 +602,12 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
       if (comparator === "Is Not Empty") {
         return {
           sectionTitle: SECTION_LABELS.resolveFieldMismatch,
-          fields: [],
+          fields: [
+            { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote, showFor: ["keepval"] },
+          ],
           actions: [
             { id: "delete_po", title: "Delete PO Number from Document", description: "Remove the PO number from the invoice header", icon: Ban, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess },
+            { id: "keepval", title: "Keep Current Value", description: "The captured PO number is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
           ],
         };
       } else {
