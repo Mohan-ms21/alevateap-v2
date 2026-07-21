@@ -483,9 +483,11 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
       sectionTitle: SECTION_LABELS.completeMissingField,
       fields: [
         { id: "value", type: "dynamicField", label: dyn.label, placeholder: dyn.placeholder, options: dyn.options, fieldKind: dyn.kind, showFor: ["add"] },
+        { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote, showFor: ["keepval"] },
       ],
       actions: [
         { id: "add", title: "Add Missing Value", description: "Provide the missing value and reprocess", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["value"] },
+        { id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
       ],
     };
   },
