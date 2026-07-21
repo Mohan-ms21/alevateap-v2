@@ -602,7 +602,13 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
 
     if (isPO) {
       if (comparator === "Is Not Empty") {
-        actions.push({ id: "mark_non_po", title: "Mark as Non-PO", description: "Remove the PO reference from document header and line items", icon: Ban, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess });
+        return {
+          sectionTitle: SECTION_LABELS.resolveFieldMismatch,
+          fields: [],
+          actions: [
+            { id: "delete_po", title: "Delete PO Number from Document", description: "Remove the PO number from the invoice header", icon: Ban, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess },
+          ],
+        };
       } else {
         sectionFields.push({ id: "po", type: "search", label: "Replacement PO", placeholder: "Search open purchase orders...", showFor: ["update"], applyToAllLines: true });
         actions.push({ id: "update", title: "Update PO Reference", description: "Replace the PO reference with a valid one", icon: Link2, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["po"] });
