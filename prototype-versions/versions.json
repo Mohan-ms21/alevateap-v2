@@ -1,4 +1,20 @@
 {
   "currentDevReference": null,
-  "versions": []
+  "versions": [
+    {
+      "versionId": "v1.0.1",
+      "versionName": "First_Baseline_July26",
+      "status": "Draft",
+      "gitRef": "29c41d983937d04b50606679a294c6b8bf123713",
+      "gitTag": "prototype-v1.0.1",
+      "url": "/versions/v1.0.1/",
+      "createdAt": "2026-07-21T13:26:25.726Z",
+      "createdBy": "Product",
+      "readyForDev": false,
+      "currentDevReference": false,
+      "description": "",
+      "changeSummary": [],
+      "snapshotBuilt": false
+    }
+  ]
 }

@@ -9,7 +9,7 @@
  * Make sure you are on the correct Git commit before running this.
  */
 
-import { readFileSync, writeFileSync, existsSync, mkdirSync, cpSync } from "fs";
+import { readFileSync, writeFileSync, existsSync, mkdirSync, cpSync, rmSync } from "fs";
 import { execSync } from "child_process";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
@@ -49,28 +49,41 @@ if (target.snapshotBuilt) {
   );
 }
 
-const outDir = resolve(ROOT, `public/versions/${versionId}`);
+// Final destination inside client/public so it gets served statically
+const outDir = resolve(ROOT, `client/public/versions/${versionId}`);
+// Temp build dir outside client/public — avoids Vite's recursive publicDir copy bug
+const tempDir = resolve(ROOT, `dist/versions/${versionId}`);
 
 if (existsSync(outDir)) {
-  fail(`Output directory already exists: public/versions/${versionId}/. Refusing to overwrite a frozen snapshot.`);
+  fail(`Output directory already exists: client/public/versions/${versionId}/. Refusing to overwrite a frozen snapshot.`);
 }
 
 console.log(`\n  Building prototype snapshot for ${versionId}...`);
 console.log(`  This will take a moment.\n`);
 
 try {
-  // Build the Vite frontend only (not the server bundle, since the snapshot is static)
-  execSync(`npx vite build --outDir public/versions/${versionId} --base /versions/${versionId}/`, {
+  // Build into a temp dir that is NOT inside client/public.
+  // Passing an absolute path prevents Vite from resolving it relative to
+  // the vite root (client/) and placing it inside publicDir, which would
+  // cause an infinite recursive copy of the public directory.
+  execSync(`npx vite build --outDir ${tempDir} --base /versions/${versionId}/`, {
     cwd: ROOT,
     stdio: "inherit",
   });
 } catch (e) {
+  // Clean up partial temp dir on failure
+  if (existsSync(tempDir)) rmSync(tempDir, { recursive: true, force: true });
   fail(`Build failed. Check output above for errors.`);
 }
 
-if (!existsSync(outDir)) {
-  fail(`Build completed but output directory not found: ${outDir}`);
+if (!existsSync(tempDir)) {
+  fail(`Build completed but temp output directory not found: ${tempDir}`);
 }
+
+// Move result from temp dir to the public/versions location for static serving
+mkdirSync(resolve(ROOT, `client/public/versions`), { recursive: true });
+cpSync(tempDir, outDir, { recursive: true });
+rmSync(tempDir, { recursive: true, force: true });
 
 // Mark snapshot as built in registry
 const t = registry.versions.find((v) => v.versionId === versionId);
@@ -78,10 +91,10 @@ t.snapshotBuilt = true;
 t.snapshotBuiltAt = new Date().toISOString();
 writeRegistry(registry);
 
-console.log(`\n  ✓ Snapshot built: public/versions/${versionId}/`);
+console.log(`\n  ✓ Snapshot built: client/public/versions/${versionId}/`);
 console.log(`    Access at: /versions/${versionId}/`);
 if (registry.currentDevReference === versionId) {
   console.log(`    Also at:   /versions/current-dev/`);
 }
-console.log(`\n  Note: Add public/versions/${versionId}/ to .gitignore if you do not want`);
+console.log(`\n  Note: Add client/public/versions/${versionId}/ to .gitignore if you do not want`);
 console.log(`        to commit frozen builds to source control.\n`);

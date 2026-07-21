@@ -1,0 +1,112 @@
+{
+  "entries": [
+    {
+      "id": 1,
+      "text": "Removed Superseded status \u2014 all prior versions migrated to Deprecated"
+    },
+    {
+      "id": 2,
+      "text": "Added Archive option in version status dropdown with confirmation dialog"
+    },
+    {
+      "id": 3,
+      "text": "Auto-changelog enabled \u2014 AI agent changes now sync to active draft change log"
+    },
+    {
+      "id": 4,
+      "text": "Version numbers auto-increment from highest existing version when creating a draft"
+    },
+    {
+      "id": 5,
+      "text": "Storage migrates legacy Superseded values to Deprecated on load"
+    },
+    {
+      "id": 6,
+      "text": "Reject & Return to Vendor action: read-only Email Subject field, AR Clerk supplier-contact warning, preview shows subject/message/warnings, seeded return-to-vendor audit entry on INV-2024-0871"
+    },
+    {
+      "id": 7,
+      "text": "Reject & Return to Vendor: variables renamed to {Document_Number}/{Document_Date} for credit note support, shortened supplier-contact warning text, return-to-vendor audit entry moved to end of timeline"
+    },
+    {
+      "id": 8,
+      "text": "Reject & Return to Vendor: subject and rejection message now say Document instead of Invoice; removed Payment Recorded audit entry from returned-to-vendor invoice INV-2024-0871"
+    },
+    {
+      "id": 9,
+      "text": "Data Quality THEN actions: Payment Block renamed to AP Payment Hold; Block Invoice Processing and Flag for Review now use a two-step Assign To (Specific User / User Group with search); assignment required before Preview or Save; preview shows block reason and assignee; Supplier Contact Required title capitalization"
+    },
+    {
+      "id": 10,
+      "text": "New sample invoice INV-2024-0917 (Apex Industrial Supply, $23,750) demonstrating Block Invoice Processing: On Hold with reason Vendor Investigation, assigned to Sarah Johnson; visible in Invoices list and Resolution Center (Business Issues); detail page shows hold banner and audit timeline with Business Rule validation failed and Invoice placed on hold by Business Rule events"
+    },
+    {
+      "id": 11,
+      "text": "New sample invoice INV-2024-0918 (Meridian Office Systems, $9,840) demonstrating Flag for Review: Needs Review with sub-status Data Quality Review, assigned to AP Specialist group via rule Validate Invoice Date Age; visible in Invoices list and Resolution Center (Data Issues); detail page shows review banner, status timeline stopping at Needs Review after Validation, and Full Audit events Data Quality validation failed and Invoice flagged for review by Business Rule"
+    },
+    {
+      "id": 12,
+      "text": "New sample invoice INV-2024-0919 (Northwind Print Solutions, $6,275) demonstrating non-blocking Add Warning Note: rule Validate Invoice Date Age adds a warning note with no status change; invoice stays Pending Approval, does not appear in Resolution Center; detail page shows amber warning banner; status timeline continues through Matching & Coding to Pending Approval; Full Audit shows Data Quality warning triggered and Warning note added by Business Rule"
+    },
+    {
+      "id": 13,
+      "text": "Trigger Notification THEN action now uses the same two-step recipient selection as Flag for Review and Block Invoice Processing: Notify section with Recipient Type dropdown (Specific User / User Group, default User Group) and Search User / Search Group field using Platform search; recipient is required before Preview or Save; Review & Save summary shows the selected recipient name"
+    },
+    {
+      "id": 14,
+      "text": "Terminology update: user-facing Invoice labels renamed to Document across Business Rules, Document Detail, worklist, Resolution Center, timelines, and email templates (routes, data keys, and document type values unchanged)"
+    },
+    {
+      "id": 15,
+      "text": "Document detail right sidebar is now a two-section accordion: new Active exceptions section (expanded by default, shows count, unresolved exceptions sorted with blocking items first, empty state when none) above the existing Rules Applied / AI Analysis section (collapsed by default); clicking an exception jumps to and highlights its row in the Summary tab Exception Ownership table; Quick Actions unchanged"
+    },
+    {
+      "id": 16,
+      "text": "Terminology update: user-facing Vendor labels renamed to Supplier across all pages (statuses like Supplier Investigation and Returned to Supplier, table headers, filters, agent guardrails, business rule labels, tooltips, and email text); internal data keys and mock company names unchanged"
+    },
+    {
+      "id": 17,
+      "text": "Business Rules: in the data quality rule dialog, the Block Reason / Sub-Status dropdown (shown when Block Document Processing is selected) was reordered to Compliance Hold, Legal Hold, AP Processing Hold, Supplier Investigation, Disputed, Variance Hold, Quality Hold, Internal Inquiry; AP Payment Hold was renamed to AP Processing Hold"
+    },
+    {
+      "id": 18,
+      "text": "Data Quality Flag for Review: updated exception catalogue to 20 reasons (added Supplier Not Found, Supplier Bank Details Changed, Bank Account Data Issue, Supplier Identification Issue, Document Context Mismatch, Line Item Structure Issue, UOM Mismatch); Auto-Detect now available only for single-condition rules with helper text otherwise; custom reason selection is required and validated; preview shows the resolved exception reason; hidden priority stored with the rule"
+    },
+    {
+      "id": 19,
+      "text": "Flag for Review exception catalogue: added Project Code Mismatch (between Document Context Mismatch and Invalid Document Format); Auto-Detect now maps Project Code conditions (Is Empty, Is Not Empty, regex and contains checks) to this reason"
+    },
+    {
+      "id": 20,
+      "text": "AP 2.0 Data Quality exception model: priority bands introduced (1000-4999 blocking/hold, 5000-9999 review, 50-point steps, never shown in UI); Block Document Processing options now carry priorities 1000-1350 with descriptions; Flag for Review catalogue replaced with 20 reasons at 5000-5950 (removed Bank Account Data Issue, Invalid/Missing Tax ID, Project Code Mismatch, Invalid Document Format; added Missing Required Field, Invalid Field Format, Field Value Mismatch); Auto-Detect now maps field + comparator exactly per the AP 2.0 table (Is Empty to Missing Required Field, regex checks to Invalid Field Format, Is Not Empty/Contains to Field Value Mismatch, PO Number Is Empty to Missing PO Reference); open exceptions now show muted supporting condition text (e.g. Project Code Is Empty) in the document sidebar, Exception Ownership table, and Resolution Center; sample INV-2024-0918 updated from Data Quality Review to Missing Required Field via rule Validate Project Code"
+    },
+    {
+      "id": 21,
+      "text": "Exception click-to-focus on document detail: clicking an Active exceptions card now switches to the tab containing the field that triggered the exception (per its supporting IF condition), scrolls it into view, and applies a temporary ~2.5s amber highlight; fields carry stable data-field-key attributes (poNumber, supplierTaxId, documentNumber, documentDate, dueDate, receivedDate, totalAmount, taxAmount, currency, supplierName, supplierNumber, source, documentType, erpProfile, lineItemsTable); if the exact field is missing the closest section card is highlighted instead, and exceptions without a mappable condition fall back to the Exception Ownership row jump; remaining sample exceptions (Missing GR, Quantity Variance, Missing Cost Center, Tax Variance on INV-789) now show supporting condition text"
+    },
+    {
+      "id": 22,
+      "text": "Exception click-to-focus extended to all sample invoices: every open exception across the document set now carries supporting condition text and jumps to its source field or section when clicked - Price Variance (Unit Price Does Not Match PO Unit Price, Line Items), Quantity Variance (Line Item Count, Line Items), Missing Mandatory Data (Delivery Note Number Is Empty, Line Items), Missing Tax Code (Tax Code Is Empty, Tax Summary), Tax Variance (Tax Amount, Tax Summary), Disputed (Supplier Dispute Raised on Invoice Amount, Summary), Low Confidence Prediction (Field Extraction Confidence Below Threshold, Document Details), Duplicate Detected (Suspected Duplicate of Existing Document Number, Supplier Invoice Num), Awaiting GR (Missing Goods Receipt, Line Items), Payment Block (Payment Blocked Pending Credit Review, Summary), Vendor Investigation (Supplier Blocked Pending Investigation, Supplier Name), Bank Detail Mismatch (Bank Details Changed Since Last Invoice, Document Details)"
+    },
+    {
+      "id": 23,
+      "text": "Resolution Center now offers exception-specific resolution modals: 28 new sample documents were added (8 blocking holds INV-2024-1300 to 1307 and 20 review items INV-2024-1400 to 1419) and clicking Resolve on any of these exception types opens a tailored modal - Compliance and Legal holds gate release behind a checklist and note, Variance Hold requires a justification note to accept, Suspected Duplicate shows a side-by-side document comparison with a confirm-duplicate warning, Missing Required Field asks for the missing value before reprocessing, Supplier Blocked can request MDM review while keeping the exception open, and Supplier Bank Details Changed can convert the document to a Supplier Investigation hold; resolving items updates the Resolved Today metric live"
+    },
+    {
+      "id": 24,
+      "text": "Exception resolution UI changed from a centered dialog to a right-side slide-in panel: clicking Resolve in the Resolution Center now opens the resolution form in a panel that slides in from the right edge of the screen, with a fixed header and footer and a scrollable body, keeping the exceptions table partially visible behind it"
+    },
+    {
+      "id": 25,
+      "text": "Exception resolution panels refactored into a reusable framework: a single shared slide-in shell now drives all 28 catalogue exception types from a central configuration, with shared components for the document summary, supporting condition text, action cards, warning and info messages, comparison cards, field correction inputs, selects, date pickers, search fields and resolution notes, plus shared label constants, shared validation rules and one shared submit handler; Missing Required Field now picks its input type (text, search, dropdown or date picker) dynamically from the supporting condition, and all resolution behavior and layouts remain unchanged"
+    },
+    {
+      "id": 26,
+      "text": "Fixed Resolution Center grouped view showing invoice groups with an exception count but no rows when expanded: grouped rows were only rendered if they fell on the current pagination page, so groups beyond the first 25 rows appeared empty; grouping now renders every exception in each group and the pagination controls are hidden while grouping is active since all groups are shown at once"
+    },
+    {
+      "id": 27,
+      "text": "Fixed Resolution Center grouped view showing invoice group rows that had no matching exceptions when a search or filter was active: groups are now built from the filtered result set, so invoices with no matching exceptions no longer appear and group counts reflect only the matching exceptions"
+    }
+  ]
+}
