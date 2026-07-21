@@ -1,0 +1,349 @@
+Update the exception resolution slide-in issue summary UI across all exceptions.
+
+Context
+
+In the exception resolution slide-in panel, we currently show:
+
+1. Matched rule name
+2. Supporting reason text under the rule name
+3. Match detail cards/rows such as:
+   - Document Date
+   - Allowed range
+
+These match detail labels vary across different exception scenarios.
+
+We need to simplify and standardize this UI.
+
+Goal
+
+Keep the Matched rule name.
+
+Remove the supporting reason text currently shown directly under the Matched rule name.
+
+Remove the current match details section/rows/cards, including labels such as:
+- Document Date
+- Allowed range
+- Current value
+- Expected value
+- Any other scenario-specific match detail labels used in the same area
+
+Replace that area with one reusable issue summary pattern for all exceptions.
+
+New reusable pattern
+
+After the Matched rule name, show:
+
+<IF condition label> <Comparator label> <Value, if it exists - comma separated if multiple>
+
+Found in document
+<Field value from document>
+
+Examples:
+
+Matched rule: Date Review
+
+Document Date Is Older Than 90
+
+Found in document
+2026-03-28
+
+Example for missing value:
+
+Matched rule: Missing coding check
+
+Project Code Is Empty
+
+Found in document
+No value found
+
+Example for regex:
+
+Matched rule: Supplier tax ID format check
+
+Supplier Tax ID Does Not Match Regex Pattern ^[A-Z0-9]{10}$
+
+Found in document
+DE123
+
+Example for country/list:
+
+Matched rule: Supplier country validation
+
+Supplier Country Is None Of DE, FR, ES
+
+Found in document
+IN
+
+Example for amount:
+
+Matched rule: Amount validation
+
+Total Amount Does Not Equal Sum of Lines
+
+Found in document
+4,850.00 EUR
+
+Example for line count:
+
+Matched rule: Line structure check
+
+Line Item Count Greater Than 5
+
+Found in document
+7 line items
+
+Reusable component
+
+Create or update one shared reusable component for this display.
+
+Suggested component name:
+IssueSummaryStatement
+
+The component must render:
+
+1. The condition sentence:
+   <IF condition label> <Comparator label> <Value, if it exists - comma separated if multiple>
+
+2. The document value block:
+   Found in document
+   <Field value from document>
+
+Use this component in every exception resolution slide-in panel.
+
+Do not create custom layouts per exception.
+
+Do not keep the old match detail rows/cards.
+
+Do not use labels like:
+- Reason
+- Reason metadata
+- Problem
+- Checked value
+- Condition matched
+- Allowed range
+- Expected value
+
+Matched rule behavior
+
+Keep the Matched rule name exactly where it currently appears.
+
+Only remove the reason/supporting condition text currently shown under the rule name.
+
+The new IssueSummaryStatement should appear below the Matched rule name.
+
+Required format for condition sentence
+
+Use this format:
+
+<IF condition label> <Comparator label> <Value, if it exists - comma separated if multiple>
+
+Rules:
+1. Use the IF condition label from the rule configuration.
+2. Use the comparator label from the rule configuration.
+3. If the comparator has one configured value, append that value.
+4. If the comparator has multiple configured values, append them comma-separated.
+5. If the comparator has no configured value, show only the IF condition label and comparator label.
+6. Do not rewrite comparator labels into custom friendly messages.
+7. Do not insert a hyphen between condition and comparator.
+
+Examples of valid condition sentences:
+- Project Code Is Empty
+- PO Number Is Not Empty
+- Supplier Tax ID Does Not Match Regex Pattern ^[A-Z0-9]{10}$
+- Supplier Country Is One Of DE, FR, ES
+- Total Amount Exceeds % of Net Amount 20
+- Line Item Count Greater Than 5
+- Total Amount Does Not Equal Sum of Lines
+- Tax Amount Is Negative
+- Currency Mismatch
+- UOM Mismatch
+
+Document value display rules
+
+Under the condition sentence, show:
+
+Found in document
+<Field value from document>
+
+Rules:
+1. If a field value exists, show the value.
+2. If the field is empty, null, blank, or undefined, show:
+   No value found
+3. If the issue affects multiple line items, show:
+   Multiple line items
+4. If multiple current values exist, show them comma-separated.
+5. If the issue is amount-based, show the amount with currency where available.
+6. If the issue is line-count based, show the number with “line items”.
+7. If the issue is a system-detected check, do not show “System-detected” as the document value. Show the most relevant document value instead.
+
+System-detected display mapping
+
+For system-detected exceptions, create a business-readable condition sentence and show the relevant document value.
+
+Use these mappings:
+
+1. Missing Header PO Number
+
+Condition sentence:
+PO Number Is Empty
+
+Found in document:
+No value found
+
+2. PO Invalid / Closed
+
+Condition sentence:
+PO Number Is Invalid / Closed
+
+Found in document:
+<PO number from document>
+
+3. Supplier Not Found
+
+Condition sentence:
+Supplier Not Found
+
+Found in document:
+<Captured supplier name or supplier number, if available>
+
+If no supplier value is available, show:
+No value found
+
+4. Supplier Blocked
+
+Condition sentence:
+Supplier Is Blocked
+
+Found in document:
+<Supplier name or supplier number>
+
+5. Bank Details Changed
+
+Condition sentence:
+Supplier Bank Details Changed Within configured days <days>
+
+Found in document:
+<IBAN / bank account / supplier bank value, if available>
+
+6. Suspected Duplicate
+
+Condition sentence:
+Document Is Suspected Duplicate
+
+Found in document:
+<Document number>
+
+7. UOM Mismatch
+
+Condition sentence:
+UOM Does Not Match PO UOM
+
+Found in document:
+<Document UOM>
+
+8. Currency Mismatch
+
+Condition sentence:
+Currency Does Not Match Expected Currency <expected currency, if available>
+
+Found in document:
+<Document currency>
+
+9. Zero Value Document
+
+Condition sentence:
+Total Amount Is Zero
+
+Found in document:
+0 <currency, if available>
+
+Visual behavior
+
+Keep the design simple and compact.
+
+Suggested visual layout:
+
+Matched rule: Date Review
+
+[Issue summary card]
+Document Date Is Older Than 90
+
+Found in document
+2026-03-28
+
+Visual guidance:
+1. Show the condition sentence as the main line in the issue summary card.
+2. Show “Found in document” as a small muted label.
+3. Show the document value below it.
+4. Use a warning icon or subtle warning accent if consistent with the existing UI.
+5. Do not make the card too large.
+6. Do not add new sections that make the slide-in longer than needed.
+
+Apply to all exceptions
+
+Apply this reusable issue summary UI to all exception resolution slide-in panels, including:
+
+- Supplier Blocked
+- Supplier Not Found
+- Supplier Bank Details Changed
+- Suspected Duplicate
+- Closed / Invalid PO
+- Missing PO Reference
+- Missing Goods Receipt
+- Inactive GL Account
+- Currency Mismatch
+- Calculation / Amount Error
+- Missing Required Field
+- Invalid Field Format
+- Field Value Mismatch
+- Supplier Identification Issue
+- Document Context Mismatch
+- Date Out of Range
+- Line Item Structure Issue
+- UOM Mismatch
+- Payment Terms Issue
+- Data Quality Review
+- All Block Document Processing exceptions
+
+Also apply this to the amount, tax, line item count, PO Number, Supplier Tax ID, Document Number, Project Code, Delivery Note, and IBAN prototype cases.
+
+Do not remove useful comparison/action sections
+
+This change applies only to the issue summary area near Matched rule.
+
+Do not remove exception-specific resolution sections that are needed for action, such as:
+- Duplicate comparison cards
+- Amount comparison cards
+- Tax comparison cards
+- Line item correction tables
+- PO search fields
+- Supplier search fields
+- Bank detail verification cards
+- Action radio cards
+- Notes
+- Submit buttons
+
+Only remove the old generic match detail rows/cards that duplicated the issue summary, such as Document Date / Allowed range.
+
+Validation checklist
+
+After implementation, verify:
+
+1. Matched rule name is still displayed.
+2. Reason/supporting text directly under Matched rule is removed.
+3. Old match details such as Document Date and Allowed range are removed.
+4. Every exception resolution slide-in shows the new issue summary statement.
+5. Date Out of Range shows:
+   Document Date Is Older Than 90
+   Found in document
+   2026-03-28
+6. Missing Project Code shows:
+   Project Code Is Empty
+   Found in document
+   No value found
+7. Supplier Tax ID regex issue shows the regex pattern in the condition sentence.
+8. Multi-value comparators show values comma-separated.
+9. Line-level issues show Multiple line items where relevant.
+10. System-detected checks do not show System-detected as the document value.
+11. Existing resolution actions and submit behavior are unchanged.
+12. The same reusable component is used across all exception resolution panels.

@@ -386,7 +386,6 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
   "Missing Goods Receipt": () => ({
     sectionTitle: SECTION_LABELS.goodsReceiptReview,
     fields: [
-      { id: "gr", type: "kv", rows: [["PO Number", "PO-2026-1104"], ["Expected GR / SES", "Not recorded"]] },
       { id: "msg", type: "info", text: HELPER_TEXT.missingGoodsReceipt },
       { id: "note", type: "note", label: FIELD_LABELS.resolutionNote, showFor: ["proceed"] },
     ],
@@ -399,7 +398,6 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
   "Inactive GL Account": () => ({
     sectionTitle: SECTION_LABELS.correctGlAccount,
     fields: [
-      { id: "current", type: "kv", rows: [["Current GL Account", "6900-900 - Discontinued Services (Inactive)"]] },
       { id: "gl", type: "select", label: "Replacement GL account", options: ["6100-100 - Office Supplies", "6200-200 - IT Equipment", "6300-300 - Professional Services", "6400-400 - Marketing Expenses", "6500-500 - Travel & Entertainment", "6600-600 - Utilities"], showFor: ["replace"] },
     ],
     actions: [
@@ -488,13 +486,9 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
     const isPO = field === "PO Number";
 
     if (field === "Delivery Note") {
-      const expectedLabel = comparator === "Matches Regex Pattern"
-        ? `Not matching the pattern ${value}`
-        : `Matching the pattern ${value}`;
       return {
         sectionTitle: SECTION_LABELS.correctFieldFormat,
         fields: [
-          { id: "expected", type: "kv", rows: [["Expected value", expectedLabel]] as [string, string][] },
           { id: "deliveryNotes", type: "deliveryLineTable" as const, deliveryLines: DELIVERY_LINES_BAD },
         ],
         actions: [],
@@ -502,13 +496,9 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
     }
 
     if (field === "IBAN") {
-      const ibanExpected = comparator === "Matches Regex Pattern"
-        ? `Not matching the pattern ${value}`
-        : `Matching the pattern ${value}`;
       return {
         sectionTitle: SECTION_LABELS.correctFieldFormat,
         fields: [
-          { id: "current", type: "kv", rows: [["IBAN", current], ["Expected value", ibanExpected]] as [string, string][] },
           { id: "iban", type: "ibanSearch" as const, showFor: ["update"] },
         ],
         actions: [
@@ -521,11 +511,6 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
     const expectedLabel = comparator === "Matches Regex Pattern"
       ? `Not matching the pattern ${value}`
       : `Matching the pattern ${value}`;
-    const rowLabel = isPO ? "Header PO number"
-      : field === "Supplier Tax ID" ? "Supplier Tax ID"
-      : field === "Document Number" ? "Document Number"
-      : "Current value";
-    const kvRows: [string, string][] = [[rowLabel, current], ["Expected value", expectedLabel]];
     const updateTitle = isPO ? "Update PO Reference"
       : field === "Supplier Tax ID" ? "Update Tax ID"
       : field === "Document Number" ? "Update Document Number"
@@ -540,7 +525,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
     ];
     return {
       sectionTitle: SECTION_LABELS.correctFieldFormat,
-      fields: [{ id: "current", type: "kv", rows: kvRows }, correctionSpec],
+      fields: [correctionSpec],
       actions,
     };
   },
@@ -553,10 +538,6 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
 
     if (field === "Delivery Note") {
       const sectionFields: ResolutionSectionSpec[] = [];
-      if (comparator === "Contains" || comparator === "Does Not Contain") {
-        const expectedLabel = comparator === "Contains" ? `Must not contain ${value}` : `Must contain ${value}`;
-        sectionFields.push({ id: "expected", type: "kv", rows: [["Expected value", expectedLabel]] as [string, string][] });
-      }
       const useExisting = comparator === "Is Not Empty";
       sectionFields.push({
         id: "deliveryNotes", type: "deliveryLineTable" as const,
@@ -573,20 +554,16 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
       if (comparator === "Is Not Empty") {
         return {
           sectionTitle: SECTION_LABELS.resolveFieldMismatch,
-          fields: [
-            { id: "current", type: "kv", rows: [["IBAN", current], ["Expected value", "Empty value expected"]] as [string, string][] },
-          ],
+          fields: [],
           actions: [
             { id: "delete", title: "Delete IBAN from Document", description: "Remove the IBAN from the document header", icon: Ban, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess },
             { id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
           ],
         };
       }
-      const ibanExpected = comparator === "Contains" ? `Must not contain ${value}` : `Must contain ${value}`;
       return {
         sectionTitle: SECTION_LABELS.resolveFieldMismatch,
         fields: [
-          { id: "current", type: "kv", rows: [["IBAN", current], ["Expected value", ibanExpected]] as [string, string][] },
           { id: "iban", type: "ibanSearch" as const, showFor: ["update"] },
         ],
         actions: [
@@ -608,9 +585,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
         : "Expected value";
       return {
         sectionTitle: SECTION_LABELS.resolveFieldMismatch,
-        fields: [
-          { id: "current", type: "kv", rows: [[field || "Current value", current], ["Expected value", expectedLabel]] as [string, string][] },
-        ],
+        fields: [],
         actions: [
           { id: "apply", title: "Apply Expected Value", description: "Update the field to the configured expected value", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess },
           { id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
@@ -623,8 +598,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
       : comparator === "Does Not Contain" ? `Must contain ${value}`
       : "Expected value";
     const rowLabel = isPO ? "Header PO number" : isTaxID ? "Supplier Tax ID" : "Document Number";
-    const kvRows: [string, string][] = [[rowLabel, current], ["Expected value", expectedLabel]];
-    const sectionFields: ResolutionSectionSpec[] = [{ id: "current", type: "kv", rows: kvRows }];
+    const sectionFields: ResolutionSectionSpec[] = [];
     const actions: ResolutionActionSpec[] = [];
 
     if (isPO) {
@@ -676,10 +650,9 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
       { id: "accept", title: "Accept Current Context", description: "The captured context is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
     ],
   }),
-  "Date Out of Range": (exception) => ({
+  "Date Out of Range": () => ({
     sectionTitle: SECTION_LABELS.dateReview,
     fields: [
-      { id: "current", type: "kv", rows: exception.dateMatchingRows || [["Document date", "2026-03-28"], ["Allowed range", "Within last 90 days"]], warningRowIndex: 0 },
       { id: "date", type: "date", label: "Corrected date", showFor: ["correct"] },
     ],
     actions: [
@@ -689,9 +662,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
   }),
   "Line Item Structure Issue": () => ({
     sectionTitle: SECTION_LABELS.lineItemStructureReview,
-    fields: [
-      { id: "counts", type: "kv", rows: [["Document line count", "7"], ["PO line count", "5"]] },
-    ],
+    fields: [],
     actions: [
       { id: "open", title: CTA_LABELS.openLineItems, description: "Review the line item table on the document detail page", icon: FileSearch, cta: CTA_LABELS.openLineItems, outcome: "open_lines", toastTitle: TOAST_LABELS.openingLineItems },
       { id: "accept", title: "Accept Line Structure", description: "The line structure is correct as captured", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
@@ -699,9 +670,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
   }),
   "UOM Mismatch": () => ({
     sectionTitle: SECTION_LABELS.uomReview,
-    fields: [
-      { id: "uom", type: "kv", rows: [["Document UOM", "EA (Each)"], ["PO UOM", "BX (Box of 12)"], ["Affected line", "Line 3 - Industrial Fasteners"]] },
-    ],
+    fields: [],
     actions: [
       { id: "applypo", title: "Apply PO UOM", description: "Update the document line to the purchase order unit of measure", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess },
       { id: "acceptdoc", title: "Accept Document UOM", description: "The document unit of measure is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
@@ -710,7 +679,6 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
   "Payment Terms Issue": () => ({
     sectionTitle: SECTION_LABELS.paymentTermsReview,
     fields: [
-      { id: "terms_info", type: "kv", rows: [["Document payment terms", "Net 60"], ["Supplier default terms", "Net 30"]] },
       { id: "terms", type: "select", label: "Payment terms", options: ["Net 15", "Net 30", "Net 45", "Net 60", "2/10 Net 30"], showFor: ["different"] },
     ],
     actions: [

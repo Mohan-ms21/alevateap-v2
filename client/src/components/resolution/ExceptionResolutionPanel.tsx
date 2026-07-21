@@ -54,13 +54,13 @@ import {
   FieldCorrectionSearch,
   FieldCorrectionSelect,
   IbanSearch,
+  IssueSummaryStatement,
   ResolutionActionCard,
   ResolutionBadgeList,
   ResolutionChecklist,
   ResolutionHelperText,
   ResolutionMessageCard,
   ResolutionNote,
-  SupportingConditionText,
   WbsLineTable,
 } from "./resolutionShared";
 
@@ -401,11 +401,11 @@ export default function ExceptionResolutionPanel({ isOpen, onClose, exception, o
             />
 
             <div className="space-y-3">
-              <div>
+              <div className="space-y-2">
                 <p className="text-sm font-semibold">
                   Matched rule: <span className="font-semibold">{RULE_NAME_BY_TYPE[exception.type as StatusContext] ?? config.sectionTitle}</span>
                 </p>
-                <SupportingConditionText text={exception.supportingConditionText} />
+                <IssueSummaryStatement exception={exception} />
               </div>
 
               {fields.map(renderSection)}

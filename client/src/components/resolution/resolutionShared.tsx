@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { AlertTriangle, Building2, Search, X, type LucideIcon } from "lucide-react";
+import type { Exception } from "@/components/ExceptionsTable";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -604,6 +605,107 @@ export function IbanSearch({ id, onChange }: {
           </Button>
         </div>
       )}
+    </div>
+  );
+}
+
+export function buildIssueSummary(exception: Exception): { conditionSentence: string; documentValue: string } {
+  const sc = exception.supportingConditionText || "";
+  const type = exception.type as string;
+
+  // Build condition sentence – clean up "System-detected" suffix and apply per-type mappings
+  let conditionSentence = sc.replace(" System-detected", "").trim();
+  if (sc.includes("System-detected")) {
+    if (sc.includes("Suspected Duplicate")) conditionSentence = "Document Is Suspected Duplicate";
+    else if (sc.includes("UOM Mismatch")) conditionSentence = "UOM Does Not Match PO UOM";
+    else if (sc.includes("Currency Mismatch")) conditionSentence = "Currency Does Not Match Expected Currency EUR";
+    else if (sc.includes("Missing Goods Receipt") || sc.includes("Missing Service Entry")) conditionSentence = "Goods Receipt Is Not Recorded";
+    else if (sc.includes("PO Invalid / Closed") || sc.includes("PO Invalid")) conditionSentence = "PO Number Is Invalid / Closed";
+    else if (sc.includes("Supplier Not Found")) conditionSentence = "Supplier Not Found";
+  }
+
+  // Document value: dateMatchingRows[0] → problematicValue → invoiceDate (dates) → per-type fallbacks
+  let documentValue = "No value found";
+  if (exception.dateMatchingRows?.[0]?.[1]) {
+    documentValue = exception.dateMatchingRows[0][1];
+  } else if (exception.problematicValue) {
+    documentValue = exception.problematicValue;
+  } else if (type === "Date Out of Range" && exception.invoiceDate) {
+    documentValue = exception.invoiceDate;
+  } else {
+    switch (type) {
+      case "Suspected Duplicate":
+      case "Duplicate Detected":
+        documentValue = exception.invoice;
+        break;
+      case "UOM Mismatch":
+        documentValue = "EA (Each)";
+        break;
+      case "Currency Mismatch":
+        documentValue = "GBP";
+        break;
+      case "Calculation / Amount Error":
+      case "Variance Hold":
+        documentValue = `${formatCurrency(exception.amount)} USD`;
+        break;
+      case "Line Item Structure Issue":
+      case "Quantity Variance":
+        documentValue = "Multiple line items";
+        break;
+      case "Payment Terms Issue":
+        documentValue = "Net 60";
+        break;
+      case "Inactive GL Account":
+        documentValue = "6900-900";
+        break;
+      case "Missing Goods Receipt":
+      case "Awaiting GR":
+        documentValue = "Not recorded";
+        break;
+      case "Supplier Bank Details Changed":
+        documentValue = "DE89 3704 0044 0532 0130 00";
+        break;
+      case "Supplier Blocked":
+        documentValue = exception.vendor;
+        break;
+      case "Supplier Not Found":
+        documentValue = exception.vendor || "No value found";
+        break;
+      case "Closed / Invalid PO":
+        documentValue = "PO-2023-8841";
+        break;
+      case "Document Context Mismatch":
+        documentValue = "US";
+        break;
+      case "Supplier Identification Issue":
+        documentValue = exception.vendor;
+        break;
+      default:
+        break;
+    }
+  }
+
+  return { conditionSentence, documentValue };
+}
+
+export function IssueSummaryStatement({ exception }: { exception: Exception }) {
+  const { conditionSentence, documentValue } = buildIssueSummary(exception);
+  if (!conditionSentence) return null;
+  return (
+    <div
+      className="rounded-md border border-amber-200 dark:border-amber-800 bg-amber-50/60 dark:bg-amber-950/20 px-3 py-2.5 space-y-2"
+      data-testid="card-issue-summary"
+    >
+      <div className="flex items-start gap-2">
+        <AlertTriangle className="h-4 w-4 text-amber-500 dark:text-amber-400 shrink-0 mt-0.5" />
+        <p className="text-sm font-medium leading-snug" data-testid="text-condition-sentence">
+          {conditionSentence}
+        </p>
+      </div>
+      <div className="pl-6 space-y-0.5">
+        <p className="text-xs text-muted-foreground">Found in document</p>
+        <p className="text-sm font-medium" data-testid="text-document-value">{documentValue}</p>
+      </div>
     </div>
   );
 }
