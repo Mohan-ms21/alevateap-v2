@@ -568,7 +568,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
           sectionTitle: SECTION_LABELS.resolveFieldMismatch,
           fields: [],
           actions: [
-            { id: "delete", title: "Delete IBAN from Document", description: "Remove the IBAN from the document header", icon: Ban, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess },
+            { id: "delete", title: "Delete from Document", description: "Remove the captured value from the document header", icon: Ban, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess },
             { id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
           ],
         };
@@ -632,7 +632,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
     } else {
       const fieldLabel = isTaxID ? "Tax ID" : "Document Number";
       if (comparator === "Is Not Empty") {
-        actions.push({ id: "delete", title: `Delete ${fieldLabel} from Document`, description: `Remove the ${fieldLabel} from the document header`, icon: Ban, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess });
+        actions.push({ id: "delete", title: "Delete from Document", description: "Remove the captured value from the document header", icon: Ban, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess });
       } else {
         sectionFields.push({ id: "value", type: "input", label: FIELD_LABELS.correctedValue, placeholder: `Enter ${fieldLabel}...`, showFor: ["update"] });
         actions.push({ id: "update", title: `Update ${fieldLabel}`, description: `Enter a corrected ${fieldLabel} value`, icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["value"] });
