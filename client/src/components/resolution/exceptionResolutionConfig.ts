@@ -364,7 +364,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
     sectionTitle: SECTION_LABELS.poValidation,
     fields: [
       { id: "po_info", type: "kv", label: "Current PO", rows: [["PO Number", "PO-2023-8841"], ["PO Status", "Closed"], ["Entity", "US-100"]] },
-      { id: "po", type: "search", label: "PO search", placeholder: "Search open purchase orders...", showFor: ["replace"] },
+      { id: "po", type: "search", label: FIELD_LABELS.correctedValue, placeholder: "Search open purchase orders...", showFor: ["replace"] },
     ],
     actions: [
       { id: "replace", title: "Replace PO", description: "Link the document to a valid open purchase order", icon: FileSearch, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["po"] },
@@ -373,7 +373,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
   "Missing Header PO Reference": () => ({
     sectionTitle: SECTION_LABELS.addPoReference,
     fields: [
-      { id: "po", type: "search", label: "PO search", placeholder: "Search open purchase orders...", showFor: ["add"] },
+      { id: "po", type: "search", label: FIELD_LABELS.correctedValue, placeholder: "Search open purchase orders...", showFor: ["add"] },
       { id: "note", type: "note", label: FIELD_LABELS.resolutionNote, showFor: ["keepval"] },
     ],
     actions: [
@@ -412,7 +412,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
         { title: "PO / Supplier Expected Currency", rows: [["Currency", "EUR"]] },
       ] },
       { id: "warn", type: "alert", variant: "warning", text: HELPER_TEXT.currencyMismatch },
-      { id: "currency", type: "select", label: "Corrected currency", options: ["EUR", "USD", "GBP", "CAD", "CHF"], showFor: ["correct"] },
+      { id: "currency", type: "select", label: FIELD_LABELS.correctedValue, options: ["EUR", "USD", "GBP", "CAD", "CHF"], showFor: ["correct"] },
     ],
     actions: [
       { id: "correct", title: "Correct Document Currency", description: "Update the document to the expected currency", icon: Banknote, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["currency"] },
@@ -431,7 +431,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
           { title: "Sum of Lines", rows: [["Total", fmt(lines)], ["Tax Amount", fmt(tax)]] },
         ] },
         { id: "warn", type: "alert", variant: "warning", text: `Difference of ${fmt(diff)} between header amount and sum of lines plus tax.` },
-        { id: "amount", type: "input", label: "Corrected header amount", placeholder: fmt(lines + tax), showFor: ["header"] },
+        { id: "amount", type: "input", label: FIELD_LABELS.correctedValue, placeholder: fmt(lines + tax), showFor: ["header"] },
       ],
       actions: [
         { id: "header", title: "Correct Header Amount", description: "Update the header total to match the lines", icon: Banknote, cta: CTA_LABELS.submitResolution, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["amount"] },
@@ -514,8 +514,8 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
       : field === "Document Number" ? "Update Document Number"
       : "Correct Value";
     const correctionSpec: ResolutionSectionSpec = isPO
-      ? { id: "po", type: "search", label: "Replacement PO", placeholder: "Search open purchase orders...", showFor: ["update"] }
-      : { id: "value", type: "input", label: `Corrected ${field}`, placeholder: `Enter ${field}...`, showFor: ["update"] };
+      ? { id: "po", type: "search", label: FIELD_LABELS.correctedValue, placeholder: "Search open purchase orders...", showFor: ["update"] }
+      : { id: "value", type: "input", label: FIELD_LABELS.correctedValue, placeholder: `Enter ${field}...`, showFor: ["update"] };
     const actions: ResolutionActionSpec[] = [
       { id: "update", title: updateTitle, description: "Enter a corrected value and reprocess", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: [isPO ? "po" : "value"] },
       { id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
@@ -611,7 +611,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
           ],
         };
       } else {
-        sectionFields.push({ id: "po", type: "search", label: "Replacement PO", placeholder: "Search open purchase orders...", showFor: ["update"] });
+        sectionFields.push({ id: "po", type: "search", label: FIELD_LABELS.correctedValue, placeholder: "Search open purchase orders...", showFor: ["update"] });
         actions.push({ id: "update", title: "Update PO Reference", description: "Replace the PO reference with a valid one", icon: Link2, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["po"] });
       }
     } else {
@@ -619,7 +619,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
       if (comparator === "Is Not Empty") {
         actions.push({ id: "delete", title: `Delete ${fieldLabel} from Document`, description: `Remove the ${fieldLabel} from the document header`, icon: Ban, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess });
       } else {
-        sectionFields.push({ id: "value", type: "input", label: `Corrected ${fieldLabel}`, placeholder: `Enter ${fieldLabel}...`, showFor: ["update"] });
+        sectionFields.push({ id: "value", type: "input", label: FIELD_LABELS.correctedValue, placeholder: `Enter ${fieldLabel}...`, showFor: ["update"] });
         actions.push({ id: "update", title: `Update ${fieldLabel}`, description: `Enter a corrected ${fieldLabel} value`, icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["value"] });
       }
     }
@@ -648,7 +648,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
         { title: "Current context", rows: [["Source", "Email Capture"], ["ERP Profile", "S4H-EU"], ["Document Type", "Invoice"], ["Supplier Country", "US"], ["Ship-To Country", "DE"]] },
         { title: "Expected", rows: [["Supplier Country", "One of DE, FR, ES"]] },
       ] },
-      { id: "value", type: "input", label: "Corrected value", placeholder: "e.g. DE", showFor: ["correct"] },
+      { id: "value", type: "input", label: FIELD_LABELS.correctedValue, placeholder: "e.g. DE", showFor: ["correct"] },
     ],
     actions: [
       { id: "correct", title: "Correct Context", description: "Update the mismatched context field", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["value"] },
@@ -658,7 +658,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
   "Date Out of Range": () => ({
     sectionTitle: SECTION_LABELS.dateReview,
     fields: [
-      { id: "date", type: "date", label: "Corrected date", showFor: ["correct"] },
+      { id: "date", type: "date", label: FIELD_LABELS.correctedValue, showFor: ["correct"] },
     ],
     actions: [
       { id: "correct", title: "Update date", description: "Update the date and send the document for reprocessing.", icon: Calendar, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["date"] },

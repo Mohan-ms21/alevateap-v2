@@ -93,6 +93,7 @@ export const HELPER_TEXT = {
 export const FIELD_LABELS = {
   resolutionNote: "Resolution notes",
   reassignTo: "Reassign to",
+  correctedValue: "Corrected value",
 } as const;
 
 export const OWNER_OPTIONS = [
