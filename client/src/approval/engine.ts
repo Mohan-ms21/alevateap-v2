@@ -1,3 +1,13 @@
+// ─── Core domain types ────────────────────────────────────────────────────────
+
+export type ApprovalScope =
+  | "full_document"
+  | "cost_center"
+  | "gl_account"
+  | "profit_center";
+
+export type ChainEntryStatus = "approved" | "current" | "pending_group" | "future";
+
 export interface PlatformUser {
   id: string;
   name: string;
@@ -6,32 +16,121 @@ export interface PlatformUser {
   roles: string[];
 }
 
-export interface ApprovalTask {
+export interface ApprovalLine {
+  id: string;
+  lineNumber: number;
+  description: string;
+  amount: number;
+  costCenter?: string;
+  glAccount?: string;
+  profitCenter?: string;
+}
+
+export interface ApprovalDocument {
   id: string;
   invoiceNumber: string;
   vendor: string;
-  amount: number;
+  totalAmount: number;
   currency: string;
-  receivedAt: string;
-  dueBy: string;
-  urgency: "overdue" | "today" | "normal";
-  category: "po-backed" | "non-po" | "credit-note";
-  confidence?: number;
-  assignedTo: string;
   entity: string;
-  costCenter: string;
+  docType: "Invoice" | "Credit Note";
+  docDate: string;
+  dueDate: string;
+  poRef?: string;
+  lines: ApprovalLine[];
+}
+
+// A single node in the approval chain visualization shown in the task card
+export interface ChainEntry {
+  label: string;        // initials for a user, "Level N" for a future level placeholder
+  name: string;        // full name for tooltip
+  status: ChainEntryStatus;
+  timestamp?: string;   // "2026-07-19 16:02" if already decided
+}
+
+export interface ApprovalTask {
+  id: string;
+  documentId: string;
+
+  // Scope
+  scope: ApprovalScope;
+  scopeCode?: string;     // "CC-1000", "GL-4100", "PC-200" etc.
+  scopeOwnerLabel?: string; // "Michael Chen" — whose scope this is
+
+  // Assignment
+  assignedToUserId: string;
+  isGroupTask: boolean;
+  claimedByUserId?: string; // set when a group member claims it
+
+  // SLA
+  slaLabel: string;         // "9d left", "2d overdue"
+  slaUrgency: "normal" | "warning" | "overdue";
+
+  // Rule / level progress
+  ruleName: string;
+  currentLevel: number;
+  totalLevels: number;
+
+  // Approval chain visualization (left to right in the card)
+  chain: ChainEntry[];
+
+  // Lines this task covers (undefined = all lines)
+  assignedLineIds?: string[];
+  scopeAmount?: number;     // sum of assigned lines
 }
 
 export interface ApprovalState {
   platformUsers: PlatformUser[];
   currentUserId: string;
+  documents: ApprovalDocument[];
   tasks: ApprovalTask[];
 }
 
-export function userById(state: ApprovalState, id: string): PlatformUser | undefined {
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+export function userById(
+  state: ApprovalState,
+  id: string,
+): PlatformUser | undefined {
   return state.platformUsers.find((u) => u.id === id);
 }
 
-export function tasksForUser(state: ApprovalState, userId: string): ApprovalTask[] {
-  return state.tasks.filter((t) => t.assignedTo === userId);
+export function documentById(
+  state: ApprovalState,
+  id: string,
+): ApprovalDocument | undefined {
+  return state.documents.find((d) => d.id === id);
+}
+
+export function tasksForUser(
+  state: ApprovalState,
+  userId: string,
+): ApprovalTask[] {
+  return state.tasks.filter((t) => t.assignedToUserId === userId);
+}
+
+export function scopeLabel(task: ApprovalTask): string {
+  switch (task.scope) {
+    case "full_document":
+      return "Full doc";
+    case "cost_center":
+      return "Cost Center";
+    case "gl_account":
+      return "GL Account";
+    case "profit_center":
+      return "Profit Center";
+  }
+}
+
+export function assignmentPillLabel(task: ApprovalTask): string {
+  switch (task.scope) {
+    case "full_document":
+      return "Full Document Approval";
+    case "cost_center":
+      return `Cost Center Owner · ${task.scopeCode}`;
+    case "gl_account":
+      return `GL Account Owner · ${task.scopeCode}`;
+    case "profit_center":
+      return `Profit Center Owner · ${task.scopeCode}`;
+  }
 }

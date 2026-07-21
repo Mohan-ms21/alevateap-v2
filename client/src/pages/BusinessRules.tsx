@@ -370,6 +370,18 @@ type LogicOperator = "AND" | "OR";
 
 type RoutingType = "sequential" | "parallel" | "line_split";
 
+interface ApprovalLevelApprover {
+  id: string;
+  approverType: RoleType | "";
+  approverValue: string;
+  required: boolean;
+}
+interface ApprovalLevelConfig {
+  id: string;
+  approvers: ApprovalLevelApprover[];
+  minApprovals: number;
+}
+
 // Line-Item Split configuration types
 type LineSplitGroupBy = "cost_center" | "project_code" | "gl_account" | "department" | "line_type";
 type LineSplitRouteTo = "dynamic_owner" | "specific_user" | "specific_role";
@@ -4713,6 +4725,10 @@ export default function BusinessRules() {
   ]);
   const [approvalStrategy, setApprovalStrategy] = useState<ApprovalStrategy>("custom");
   const [routingType, setRoutingType] = useState<RoutingType>("sequential");
+  const [approvalLevelConfigs, setApprovalLevelConfigs] = useState<ApprovalLevelConfig[]>([
+    { id: "level-1", approvers: [{ id: "a-1-1", approverType: "", approverValue: "", required: false }], minApprovals: 1 },
+  ]);
+  const [approvalLevelFilters, setApprovalLevelFilters] = useState<Record<string, string>>({});
   const [slaEnabled, setSlaEnabled] = useState(false);
   const [slaDays, setSlaDays] = useState("3");
   const [slaAction, setSlaAction] = useState<"escalate" | "reassign">("reassign");
@@ -5384,6 +5400,38 @@ export default function BusinessRules() {
     if (actions.length > 1) {
       setActions(actions.filter(a => a.id !== id));
     }
+  };
+
+  const addApprovalLevel = () => {
+    const newId = `level-${Date.now()}`;
+    setApprovalLevelConfigs(prev => [...prev, { id: newId, approvers: [{ id: `a-${newId}`, approverType: "", approverValue: "", required: false }], minApprovals: 1 }]);
+  };
+  const removeApprovalLevel = (levelId: string) => {
+    setApprovalLevelConfigs(prev => prev.filter(l => l.id !== levelId));
+  };
+  const moveApprovalLevel = (levelId: string, dir: "up" | "down") => {
+    setApprovalLevelConfigs(prev => {
+      const idx = prev.findIndex(l => l.id === levelId);
+      if (idx < 0) return prev;
+      const next = [...prev];
+      const swap = dir === "up" ? idx - 1 : idx + 1;
+      if (swap < 0 || swap >= next.length) return prev;
+      [next[idx], next[swap]] = [next[swap], next[idx]];
+      return next;
+    });
+  };
+  const addApprovalLevelApprover = (levelId: string) => {
+    const newId = `a-${Date.now()}`;
+    setApprovalLevelConfigs(prev => prev.map(l => l.id !== levelId ? l : { ...l, approvers: [...l.approvers, { id: newId, approverType: "", approverValue: "", required: false }] }));
+  };
+  const removeApprovalLevelApprover = (levelId: string, approverId: string) => {
+    setApprovalLevelConfigs(prev => prev.map(l => l.id !== levelId ? l : { ...l, approvers: l.approvers.filter(a => a.id !== approverId) }));
+  };
+  const updateApprovalLevelApprover = (levelId: string, approverId: string, field: keyof ApprovalLevelApprover, value: string | boolean) => {
+    setApprovalLevelConfigs(prev => prev.map(l => l.id !== levelId ? l : { ...l, approvers: l.approvers.map(a => a.id !== approverId ? a : { ...a, [field]: value }) }));
+  };
+  const updateApprovalLevelMinApprovals = (levelId: string, val: number) => {
+    setApprovalLevelConfigs(prev => prev.map(l => l.id !== levelId ? l : { ...l, minApprovals: Math.max(1, Math.min(val, l.approvers.length)) }));
   };
 
   const updateAction = (id: string, field: keyof Action, value: string) => {
@@ -8230,42 +8278,32 @@ export default function BusinessRules() {
 
                     {approvalStrategy === "custom" && (
                       <div className="space-y-3">
-                        <Label className="text-sm font-medium">Workflow Structure</Label>
-                        <div className="grid grid-cols-3 gap-2">
-                          {routingTypeOptions.map(opt => {
-                            const IconComponent = opt.icon === "ArrowRight" ? ArrowRight : opt.icon === "Layers" ? Layers : Network;
-                            const isLineSplit = opt.value === "line_split";
-                            
-                            const card = (
-                              <div 
-                                key={opt.value}
-                                onClick={() => setRoutingType(opt.value as RoutingType)}
-                                className={`p-3 rounded-lg border cursor-pointer transition-colors ${
-                                  routingType === opt.value 
-                                    ? 'border-primary bg-primary/5' 
-                                    : 'border-border hover-elevate'
-                                }`}
-                                data-testid={`routing-type-${opt.value}`}
-                              >
-                                <div className="flex items-center gap-2 mb-1">
-                                  <IconComponent className="h-4 w-4 text-muted-foreground" />
-                                  <p className="text-sm font-medium">{opt.label}</p>
-                                </div>
-                                <p className="text-xs text-muted-foreground">{opt.description}</p>
+                        <Label className="text-sm font-medium">Workflow Type</Label>
+                        <div className="grid grid-cols-2 gap-3">
+                          {([
+                            { value: "sequential" as const, label: "Document approval", description: "Approvers review the full invoice through one or more sequential approval levels." },
+                            { value: "line_split" as const, label: "Line-level approval", description: "Lines are split by coding (Cost Center, GL Account, etc.) and each group routes to its owner for approval." },
+                          ]).map(opt => (
+                            <div
+                              key={opt.value}
+                              onClick={() => setRoutingType(opt.value)}
+                              className={`p-4 rounded-lg border cursor-pointer transition-colors ${
+                                routingType === opt.value
+                                  ? 'border-primary bg-primary/5'
+                                  : 'border-border hover-elevate'
+                              }`}
+                              data-testid={`routing-type-${opt.value}`}
+                            >
+                              <div className="flex items-center gap-2 mb-1.5">
+                                {opt.value === "sequential"
+                                  ? <FileText className="h-4 w-4 text-muted-foreground" />
+                                  : <Network className="h-4 w-4 text-muted-foreground" />
+                                }
+                                <p className="text-sm font-semibold">{opt.label}</p>
                               </div>
-                            );
-                            
-                            return isLineSplit ? (
-                              <Tooltip key={opt.value}>
-                                <TooltipTrigger asChild>
-                                  {card}
-                                </TooltipTrigger>
-                                <TooltipContent side="top" className="max-w-xs">
-                                  <p className="text-sm">Splits document lines into separate approval groups based on coding (Cost Center, Project, etc.), then merges for final sign-off.</p>
-                                </TooltipContent>
-                              </Tooltip>
-                            ) : card;
-                          })}
+                              <p className="text-xs text-muted-foreground">{opt.description}</p>
+                            </div>
+                          ))}
                         </div>
                       </div>
                     )}
@@ -8895,12 +8933,17 @@ export default function BusinessRules() {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <Label className="text-sm font-medium">
-                      {selectedType === "routing" ? "THEN (Approvers)" : selectedType === "matching" ? "THEN (Matching Configuration)" : "THEN (Actions)"}
+                      {selectedType === "routing" ? "THEN (Approval levels)" : selectedType === "matching" ? "THEN (Matching Configuration)" : "THEN (Actions)"}
                     </Label>
                     {selectedType !== "matching" && selectedType !== "coding_allocation" && (
-                      <Button variant="ghost" size="sm" onClick={addAction} data-testid="button-add-action">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={selectedType === "routing" ? addApprovalLevel : addAction}
+                        data-testid="button-add-action"
+                      >
                         <Plus className="h-4 w-4 mr-1" />
-                        {selectedType === "routing" ? "Add Approver" : "Add Action"}
+                        {selectedType === "routing" ? "Add Level" : "Add Action"}
                       </Button>
                     )}
                   </div>
@@ -8944,100 +8987,191 @@ export default function BusinessRules() {
                   
                   <div className="space-y-3">
                     {selectedType === "routing" ? (
-                      actions.map((action, index) => (
-                        <div key={action.id} className="space-y-2 p-3 bg-muted/30 rounded-lg border border-dashed border-muted-foreground/30">
-                          <div className="flex items-center justify-between">
-                            <Badge variant="outline" className="text-xs">
-                              {routingType === "sequential" ? `Step ${index + 1}` : routingType === "parallel" ? "Parallel Approver" : "DoA Level"}
-                            </Badge>
-                            {actions.length > 1 && (
-                              <Button 
-                                variant="ghost" 
+                      /* Multi-approver level cards */
+                      approvalLevelConfigs.map((level, levelIndex) => (
+                        <div key={level.id} className="rounded-lg border overflow-hidden" data-testid={`approval-level-${level.id}`}>
+                          {/* Level header row */}
+                          <div className="flex items-center justify-between px-3 py-2 bg-muted/30 border-b">
+                            <div className="flex items-center gap-1.5">
+                              <Badge variant="outline" className="text-xs">Level {levelIndex + 1}</Badge>
+                              <Button
+                                variant="ghost"
                                 size="icon"
                                 className="h-6 w-6"
-                                onClick={() => removeAction(action.id)}
-                                data-testid={`button-remove-action-${action.id}`}
+                                disabled={levelIndex === 0}
+                                onClick={() => moveApprovalLevel(level.id, "up")}
+                                data-testid={`button-level-up-${level.id}`}
                               >
-                                <Trash2 className="h-3 w-3" />
+                                <ArrowUp className="h-3 w-3" />
                               </Button>
-                            )}
-                          </div>
-                          
-                          <div className="grid grid-cols-2 gap-2">
-                            <div>
-                              <Label className="text-xs text-muted-foreground">Approver Type</Label>
-                              <Select 
-                                value={action.roleType || ""} 
-                                onValueChange={(v) => {
-                                  setActions(actions.map(a => a.id === action.id 
-                                    ? { ...a, roleType: v as RoleType, roleValue: "" } 
-                                    : a
-                                  ));
-                                  setRoleValueFilter(prev => ({ ...prev, [action.id]: "" }));
-                                }}
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-6 w-6"
+                                disabled={levelIndex === approvalLevelConfigs.length - 1}
+                                onClick={() => moveApprovalLevel(level.id, "down")}
+                                data-testid={`button-level-down-${level.id}`}
                               >
-                                <SelectTrigger className="mt-1" data-testid={`select-role-type-${action.id}`}>
-                                  <SelectValue placeholder="Select type" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  {roleTypeOptions.map(opt => (
-                                    <SelectItem key={opt.value} value={opt.value}>
-                                      <div>
-                                        <p className="font-medium">{opt.label}</p>
-                                        <p className="text-xs text-muted-foreground">{opt.description}</p>
-                                      </div>
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
+                                <ArrowDown className="h-3 w-3" />
+                              </Button>
                             </div>
-                            
-                            <div className="relative">
-                              <Label className="text-xs text-muted-foreground">
-                                {action.roleType === "user_role" && "Select Role"}
-                                {action.roleType === "hierarchy_relative" && "Select Relationship"}
-                                {action.roleType === "specific_user" && "Search User"}
-                                {action.roleType === "user_group" && "Select Group"}
-                                {!action.roleType && "Select Approver"}
-                              </Label>
-                              <div className="relative">
-                                <Input
-                                  placeholder={action.roleType ? "Type to search..." : "Select approver type first"}
-                                  value={action.roleValue || roleValueFilter[action.id] || ""}
-                                  onChange={(e) => {
-                                    setRoleValueFilter(prev => ({ ...prev, [action.id]: e.target.value }));
-                                    if (action.roleValue) {
-                                      setActions(actions.map(a => a.id === action.id ? { ...a, roleValue: "" } : a));
-                                    }
-                                  }}
-                                  onFocus={() => {
-                                    if (action.roleValue) {
-                                      setRoleValueFilter(prev => ({ ...prev, [action.id]: action.roleValue || "" }));
-                                      setActions(actions.map(a => a.id === action.id ? { ...a, roleValue: "" } : a));
-                                    }
-                                  }}
-                                  disabled={!action.roleType}
-                                  className="mt-1"
-                                  data-testid={`input-role-value-${action.id}`}
-                                />
-                                {action.roleType && !action.roleValue && getFilteredSuggestions(action.id, action.roleType).length > 0 && (
-                                  <div className="absolute z-50 w-full mt-1 bg-popover border rounded-md shadow-lg max-h-40 overflow-auto">
-                                    {getFilteredSuggestions(action.id, action.roleType).map((suggestion, i) => (
-                                      <div
-                                        key={i}
-                                        className="px-3 py-2 text-sm cursor-pointer hover-elevate"
-                                        onClick={() => {
-                                          setActions(actions.map(a => a.id === action.id ? { ...a, roleValue: suggestion } : a));
-                                          setRoleValueFilter(prev => ({ ...prev, [action.id]: "" }));
-                                        }}
-                                        data-testid={`suggestion-${action.id}-${i}`}
-                                      >
-                                        {suggestion}
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-6 w-6"
+                              disabled={approvalLevelConfigs.length === 1}
+                              onClick={() => removeApprovalLevel(level.id)}
+                              data-testid={`button-remove-level-${level.id}`}
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
+                          </div>
+
+                          {/* Approver rows */}
+                          <div className="p-3 space-y-2">
+                            {level.approvers.map((approver) => {
+                              const suggestions =
+                                approver.approverType === "user_role" ? userRoleSuggestions
+                                : approver.approverType === "hierarchy_relative" ? hierarchyRelativeSuggestions
+                                : approver.approverType === "specific_user" ? specificUserSuggestions
+                                : approver.approverType === "user_group" ? userGroupSuggestions
+                                : [];
+                              const currentFilter = approvalLevelFilters[approver.id] ?? "";
+                              const filteredSugs = currentFilter
+                                ? suggestions.filter(s => s.toLowerCase().includes(currentFilter.toLowerCase()))
+                                : suggestions;
+                              const showDropdown = !!approver.approverType && !approver.approverValue && filteredSugs.length > 0;
+
+                              return (
+                                <div key={approver.id} className="flex items-center gap-2" data-testid={`approver-row-${approver.id}`}>
+                                  {/* Approver Type */}
+                                  <Select
+                                    value={approver.approverType}
+                                    onValueChange={(v) => {
+                                      updateApprovalLevelApprover(level.id, approver.id, "approverType", v);
+                                      updateApprovalLevelApprover(level.id, approver.id, "approverValue", "");
+                                      setApprovalLevelFilters(prev => ({ ...prev, [approver.id]: "" }));
+                                    }}
+                                  >
+                                    <SelectTrigger className="w-[160px] text-xs h-8" data-testid={`select-approver-type-${approver.id}`}>
+                                      <SelectValue placeholder="Approver Type..." />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {roleTypeOptions.map(opt => (
+                                        <SelectItem key={opt.value} value={opt.value}>
+                                          {opt.label}
+                                        </SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+
+                                  {/* Approver value search */}
+                                  <div className="relative flex-1">
+                                    <Input
+                                      className="h-8 text-xs"
+                                      placeholder={
+                                        approver.approverType === "specific_user" ? "Select User..."
+                                        : approver.approverType === "user_group" ? "Select Group..."
+                                        : approver.approverType === "user_role" ? "Select Role..."
+                                        : approver.approverType === "hierarchy_relative" ? "Select Relationship..."
+                                        : "Select type first"
+                                      }
+                                      disabled={!approver.approverType}
+                                      value={approver.approverValue || currentFilter}
+                                      onChange={(e) => {
+                                        setApprovalLevelFilters(prev => ({ ...prev, [approver.id]: e.target.value }));
+                                        if (approver.approverValue) updateApprovalLevelApprover(level.id, approver.id, "approverValue", "");
+                                      }}
+                                      onFocus={() => {
+                                        if (approver.approverValue) {
+                                          setApprovalLevelFilters(prev => ({ ...prev, [approver.id]: approver.approverValue }));
+                                          updateApprovalLevelApprover(level.id, approver.id, "approverValue", "");
+                                        }
+                                      }}
+                                      data-testid={`input-approver-value-${approver.id}`}
+                                    />
+                                    {showDropdown && (
+                                      <div className="absolute z-50 w-full mt-1 bg-popover border rounded-md shadow-lg max-h-36 overflow-auto">
+                                        {filteredSugs.map((s, i) => (
+                                          <div
+                                            key={i}
+                                            className="px-3 py-1.5 text-xs cursor-pointer hover-elevate"
+                                            onClick={() => {
+                                              updateApprovalLevelApprover(level.id, approver.id, "approverValue", s);
+                                              setApprovalLevelFilters(prev => ({ ...prev, [approver.id]: "" }));
+                                            }}
+                                            data-testid={`level-suggestion-${approver.id}-${i}`}
+                                          >
+                                            {s}
+                                          </div>
+                                        ))}
                                       </div>
-                                    ))}
+                                    )}
                                   </div>
+
+                                  {/* Required checkbox */}
+                                  <label className="flex items-center gap-1.5 flex-shrink-0 cursor-pointer select-none">
+                                    <Checkbox
+                                      checked={approver.required}
+                                      onCheckedChange={(checked) => updateApprovalLevelApprover(level.id, approver.id, "required", !!checked)}
+                                      id={`req-${approver.id}`}
+                                      data-testid={`checkbox-required-${approver.id}`}
+                                    />
+                                    <span className="text-xs text-muted-foreground">Required</span>
+                                  </label>
+
+                                  {/* Delete approver row */}
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-6 w-6 flex-shrink-0"
+                                    disabled={level.approvers.length === 1}
+                                    onClick={() => removeApprovalLevelApprover(level.id, approver.id)}
+                                    data-testid={`button-remove-approver-${approver.id}`}
+                                  >
+                                    <Trash2 className="h-3 w-3" />
+                                  </Button>
+                                </div>
+                              );
+                            })}
+
+                            {/* Add approver */}
+                            <button
+                              type="button"
+                              onClick={() => addApprovalLevelApprover(level.id)}
+                              className="text-xs text-primary flex items-center gap-1 mt-1 hover:underline"
+                              data-testid={`button-add-approver-${level.id}`}
+                            >
+                              <Plus className="h-3 w-3" />
+                              Add approver
+                            </button>
+
+                            {/* Min approvals */}
+                            <div className="flex items-center gap-2 pt-2 mt-1 border-t">
+                              <Label className="text-xs text-muted-foreground whitespace-nowrap flex-shrink-0">
+                                Minimum approvals required
+                              </Label>
+                              <input
+                                type="number"
+                                min={1}
+                                max={level.approvers.length}
+                                value={level.minApprovals}
+                                onChange={(e) => updateApprovalLevelMinApprovals(level.id, parseInt(e.target.value) || 1)}
+                                className="w-14 h-7 px-2 text-xs rounded-md border border-border bg-background text-center focus:outline-none focus:ring-1 focus:ring-ring"
+                                data-testid={`input-min-approvals-${level.id}`}
+                              />
+                              <p className="text-xs text-muted-foreground">
+                                {level.approvers.length > 1 ? (
+                                  <>
+                                    This Level completes once at least this many approvers (out of {level.approvers.length}) have approved
+                                    {level.approvers.filter(a => a.required).length > 0 && (
+                                      <>, including all {level.approvers.filter(a => a.required).length} required approver{level.approvers.filter(a => a.required).length > 1 ? "s" : ""}</>
+                                    )}.
+                                  </>
+                                ) : (
+                                  <>This level completes once at least this many of the {level.approvers.length} approver{level.approvers.length > 1 ? "s have" : " has"} approved.</>
                                 )}
-                              </div>
+                              </p>
                             </div>
                           </div>
                         </div>
