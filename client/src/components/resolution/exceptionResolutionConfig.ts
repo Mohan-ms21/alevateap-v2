@@ -446,8 +446,8 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
       { id: "currency", type: "select", label: FIELD_LABELS.correctedValue, options: ["EUR", "USD", "GBP", "CAD", "CHF", "JPY", "AUD", "SEK", "NOK", "DKK", "PLN", "CZK", "HUF", "RON", "BGN"], defaultValue: "EUR", showFor: ["correct"] },
     ],
     actions: [
-      { id: "correct", title: "Correct Document Currency", description: "Update the document to the expected currency", icon: Banknote, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["currency"] },
-      { id: "accept", title: "Accept Document Currency", description: "The document currency is correct as captured", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+      { id: "correct", title: "Correct value", description: "Update the document to the expected currency and reprocess", icon: Banknote, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["currency"] },
+      { id: "accept", title: "Keep Current Value", description: "The current document currency is correct", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
     ],
   }),
   "Calculation / Amount Error": (exc) => {
