@@ -80,6 +80,7 @@ export interface ResolutionSectionSpec {
   warningRowIndex?: number;
   wbsLines?: { lineNo: number; description: string; amount: number; hasMultipleAssignments?: boolean }[];
   deliveryLines?: { lineNo: number; poNumber: string; description: string; amount: number; currentDeliveryNote?: string }[];
+  allowPartial?: boolean;
 }
 
 export interface ResolutionActionSpec {
@@ -554,7 +555,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
       return {
         sectionTitle: SECTION_LABELS.resolveFieldMismatch,
         fields: [
-          { id: "deliveryNotes", type: "deliveryLineTable" as const, deliveryLines: useExisting ? DELIVERY_LINES_EXISTING : DELIVERY_LINES_BAD, showFor: ["save"] },
+          { id: "deliveryNotes", type: "deliveryLineTable" as const, deliveryLines: useExisting ? DELIVERY_LINES_EXISTING : DELIVERY_LINES_BAD, showFor: ["save"], allowPartial: useExisting },
           { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote, showFor: ["keepval"] },
         ],
         actions: [

@@ -469,10 +469,11 @@ export interface DeliveryLineItem {
   currentDeliveryNote?: string;
 }
 
-export function DeliveryLineTable({ id, lines, onChange }: {
+export function DeliveryLineTable({ id, lines, onChange, allowPartial }: {
   id: string;
   lines: DeliveryLineItem[];
   onChange: (value: string) => void;
+  allowPartial?: boolean;
 }) {
   const [values, setValues] = useState<Record<number, string>>(
     Object.fromEntries(lines.map((l) => [l.lineNo, l.currentDeliveryNote || ""])),
@@ -482,7 +483,7 @@ export function DeliveryLineTable({ id, lines, onChange }: {
     const updated = { ...values, [lineNo]: val };
     setValues(updated);
     const allFilled = lines.every((l) => !!updated[l.lineNo]?.trim());
-    onChange(allFilled ? JSON.stringify(updated) : "");
+    onChange(allowPartial || allFilled ? JSON.stringify(updated) : "");
   };
 
   return (

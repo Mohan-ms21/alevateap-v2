@@ -327,6 +327,7 @@ export default function ExceptionResolutionPanel({ isOpen, onClose, exception, o
             key={field.id}
             id={field.id}
             lines={field.deliveryLines || []}
+            allowPartial={field.allowPartial}
             onChange={(v) => setValues((prev) => ({ ...prev, [field.id]: v }))}
           />
         );
