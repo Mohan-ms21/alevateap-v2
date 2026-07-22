@@ -4,3 +4,4 @@
 - [Approvals two-panel architecture](approvals-two-panel.md) — engine.ts has clean ApprovalTask type; buildTaskViews() export must stay in ApprovalsWorkspace.tsx for Approvals.tsx compatibility.
 - [Prototype versioning architecture](proto-versioning-architecture.md) — two parallel systems: old DB-backed (preserve for logChange), new JSON-backed (prototype-versions/versions.json) for real snapshot management.
 - [Accounting object split dialog](accounting-object-split-dialog.md) — "Split required?" on accounting objects always opens a Dialog, never inline; user-stated preference for all accounting object fields.
+- [No-resolution alert message](no-resolution-alert.md) — generic warning text for exceptions with no resolution actions; use ALERT_TEXT.openDocumentToResolve from resolutionLabels.ts.

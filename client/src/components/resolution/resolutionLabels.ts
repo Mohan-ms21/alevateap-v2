@@ -73,6 +73,11 @@ export const TOAST_LABELS = {
   openingLineItems: "Opening Line Items. Exception remains open.",
 } as const;
 
+export const ALERT_TEXT = {
+  openDocumentToResolve:
+    "This exception cannot be resolved here. Open the document to review it directly and make the necessary corrections.",
+} as const;
+
 export const HELPER_TEXT = {
   manualReview:
     "This exception requires manual review. Review the document details and mark the issue as addressed when complete.",

@@ -25,6 +25,7 @@ import {
   FIELD_LABELS,
   HELPER_TEXT,
   OWNER_OPTIONS,
+  ALERT_TEXT,
   SECTION_LABELS,
   TOAST_LABELS,
   formatCurrency as fmt,
@@ -427,7 +428,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
       return {
         sectionTitle: SECTION_LABELS.amountCalculationReview,
         fields: [
-          { id: "warn", type: "alert" as const, variant: "warning" as const, text: "This document has a zero total amount. Open the full document to review and correct the line items and header amounts directly." },
+          { id: "warn", type: "alert" as const, variant: "warning" as const, text: ALERT_TEXT.openDocumentToResolve },
         ],
         actions: [],
       };
