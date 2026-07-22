@@ -673,20 +673,69 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
       { id: "different", title: "Select Different Supplier", description: "Match the document to another supplier record", icon: Search, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["supplier"] },
     ],
   }),
-  "Document Context Mismatch": () => ({
-    sectionTitle: SECTION_LABELS.documentContextReview,
+  "Supplier Issue": () => ({
+    sectionTitle: SECTION_LABELS.supplierReview,
     fields: [
-      { id: "cmp", type: "compare", cards: [
-        { title: "Current context", rows: [["Source", "Email Capture"], ["ERP Profile", "S4H-EU"], ["Document Type", "Invoice"], ["Supplier Country", "US"], ["Ship-To Country", "DE"]] },
-        { title: "Expected", rows: [["Supplier Country", "One of DE, FR, ES"]] },
-      ] },
-      { id: "value", type: "input", label: FIELD_LABELS.correctedValue, placeholder: "e.g. DE", showFor: ["correct"] },
+      { id: "warn", type: "alert" as const, variant: "warning" as const, text: ALERT_TEXT.openDocumentToResolve },
     ],
-    actions: [
-      { id: "correct", title: "Correct Context", description: "Update the mismatched context field", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["value"] },
-      { id: "accept", title: "Accept Current Context", description: "The captured context is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
-    ],
+    actions: [],
   }),
+  "Document Context Mismatch": (exc) => {
+    const sc = exc.supportingConditionText || "";
+    const isNoResolution =
+      sc.startsWith("Ship-To Country") ||
+      sc.startsWith("ERP System") ||
+      sc.startsWith("Document Type");
+    if (isNoResolution) {
+      return {
+        sectionTitle: SECTION_LABELS.documentContextReview,
+        fields: [
+          { id: "warn", type: "alert" as const, variant: "warning" as const, text: ALERT_TEXT.openDocumentToResolve },
+        ],
+        actions: [],
+      };
+    }
+    if (sc.startsWith("Source")) {
+      return {
+        sectionTitle: SECTION_LABELS.documentContextReview,
+        fields: [
+          { id: "source", type: "select" as const, label: FIELD_LABELS.correctedValue, options: ["Email Capture", "Portal Upload", "EDI", "Scan", "Manual Entry"], showFor: ["correct"] },
+          { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote, showFor: ["keepval"] },
+        ],
+        actions: [
+          { id: "correct", title: "Correct value", description: "Provide the corrected value and reprocess", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["source"] },
+          { id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+        ],
+      };
+    }
+    if (sc.startsWith("Line Type")) {
+      return {
+        sectionTitle: SECTION_LABELS.documentContextReview,
+        fields: [
+          { id: "linetype", type: "select" as const, label: FIELD_LABELS.correctedValue, options: ["Goods", "Service", "Freight", "Material", "Text", "Expense"], showFor: ["correct"] },
+          { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote, showFor: ["keepval"] },
+        ],
+        actions: [
+          { id: "correct", title: "Correct value", description: "Provide the corrected value and reprocess", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["linetype"] },
+          { id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+        ],
+      };
+    }
+    return {
+      sectionTitle: SECTION_LABELS.documentContextReview,
+      fields: [
+        { id: "cmp", type: "compare" as const, cards: [
+          { title: "Current context", rows: [["Source", "Email Capture"], ["ERP Profile", "S4H-EU"], ["Document Type", "Invoice"], ["Supplier Country", "US"], ["Ship-To Country", "DE"]] as [string,string][] },
+          { title: "Expected", rows: [["Supplier Country", "One of DE, FR, ES"]] as [string,string][] },
+        ] },
+        { id: "value", type: "input" as const, label: FIELD_LABELS.correctedValue, placeholder: "e.g. DE", showFor: ["correct"] },
+      ],
+      actions: [
+        { id: "correct", title: "Correct Context", description: "Update the mismatched context field", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["value"] },
+        { id: "accept", title: "Accept Current Context", description: "The captured context is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+      ],
+    };
+  },
   "Date Out of Range": () => ({
     sectionTitle: SECTION_LABELS.dateReview,
     fields: [
