@@ -49,6 +49,7 @@ import {
   ComparisonSection,
   DeliveryLineTable,
   LineTypeTable,
+  UomLineTable,
   SupplierSearch,
   DocumentSummaryCard,
   FieldCorrectionDatePicker,
@@ -144,7 +145,9 @@ export default function ExceptionResolutionPanel({ isOpen, onClose, exception, o
   useEffect(() => {
     if (isOpen && config) {
       setSelectedAction(config.actions[0]?.id || "");
-      setValues({});
+      const defaults: Record<string, string> = {};
+      config.fields.forEach((f) => { if (f.defaultValue) defaults[f.id] = f.defaultValue; });
+      setValues(defaults);
       setChecked({});
     }
   }, [isOpen, config]);
@@ -342,6 +345,15 @@ export default function ExceptionResolutionPanel({ isOpen, onClose, exception, o
             onChange={(v) => setValues((prev) => ({ ...prev, [field.id]: v }))}
           />
         );
+      case "uomLineTable":
+        return (
+          <UomLineTable
+            key={field.id}
+            id={field.id}
+            lines={field.uomLines || []}
+            onChange={(v) => setValues((prev) => ({ ...prev, [field.id]: v }))}
+          />
+        );
       case "supplierSearch":
         return (
           <SupplierSearch
@@ -413,7 +425,7 @@ export default function ExceptionResolutionPanel({ isOpen, onClose, exception, o
                 <p className="text-sm font-semibold">
                   Matched rule: <span className="font-semibold">{RULE_NAME_BY_TYPE[exception.type as StatusContext] ?? config.sectionTitle}</span>
                 </p>
-                <IssueSummaryStatement exception={exception} hideDocumentValue={config.fields.some((f) => f.type === "deliveryLineTable" || f.type === "wbsLineTable" || f.type === "lineTypeTable")} />
+                <IssueSummaryStatement exception={exception} hideDocumentValue={config.hideDocumentValue || config.fields.some((f) => f.type === "deliveryLineTable" || f.type === "wbsLineTable" || f.type === "lineTypeTable" || f.type === "uomLineTable")} />
               </div>
 
               {fields.map(renderSection)}

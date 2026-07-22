@@ -68,6 +68,7 @@ export interface ResolutionSectionSpec {
     | "wbsLineTable"
     | "deliveryLineTable"
     | "lineTypeTable"
+    | "uomLineTable"
     | "supplierSearch"
     | "ibanSearch";
   label?: string;
@@ -84,6 +85,8 @@ export interface ResolutionSectionSpec {
   wbsLines?: { lineNo: number; description: string; amount: number; hasMultipleAssignments?: boolean }[];
   deliveryLines?: { lineNo: number; poNumber: string; description: string; amount: number; currentDeliveryNote?: string }[];
   lineTypeLines?: { lineNo: number; poNumber?: string; description: string; amount: number; currentLineType?: string }[];
+  uomLines?: { lineNo: number; poNumber?: string; description: string; poUom: string; amount: number; currentLineUom?: string }[];
+  defaultValue?: string;
   allowPartial?: boolean;
 }
 
@@ -107,6 +110,7 @@ export interface ResolutionPanelConfig {
   sectionTitle: string;
   fields: ResolutionSectionSpec[];
   actions: ResolutionActionSpec[];
+  hideDocumentValue?: boolean;
 }
 
 export const NOTE_FALLBACK: ResolutionSectionSpec = {
@@ -190,6 +194,12 @@ function acctObjectWarning(sectionTitle: string): ResolutionPanelConfig {
     actions: [],
   };
 }
+
+const UOM_LINES: ResolutionSectionSpec["uomLines"] = [
+  { lineNo: 1, poNumber: "PO-2024-7301", description: "Steel Pipes 50mm", poUom: "EA", amount: 9600 },
+  { lineNo: 2, poNumber: "PO-2024-7301", description: "Copper Fittings", poUom: "KG", amount: 3200 },
+  { lineNo: 3, poNumber: "PO-2024-7302", description: "Insulation Material", poUom: "M2", amount: 2100 },
+];
 
 const LINE_TYPE_LINES: ResolutionSectionSpec["lineTypeLines"] = [
   { lineNo: 1, poNumber: "PO-2024-8210", description: "Consulting Services Q3", amount: 12400 },
@@ -316,29 +326,38 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
       { id: "keep", title: CTA_LABELS.keepOpen, description: "Awaiting internal response", icon: PauseCircle, cta: CTA_LABELS.submit, outcome: "keep_open", toastTitle: TOAST_LABELS.inquiryRemainsOpen },
     ],
   }),
-  "Supplier Blocked": (exc) => ({
-    sectionTitle: SECTION_LABELS.supplierBlockReview,
-    fields: [
-      { id: "supplier", type: "kv", label: "Supplier", rows: [["Supplier", exc.vendor], ["Supplier number", "V-88214"]] },
-      { id: "blocks", type: "badges", label: "Block indicators", items: ["Payment Block", "Posting Block"] },
-      { id: "warn", type: "alert", variant: "warning", text: HELPER_TEXT.supplierBlockRestricted },
-    ],
-    actions: [
-      { id: "hold", title: "Convert to Supplier Investigation Hold", description: "Escalate to a blocking investigation and place the document on hold", icon: PauseCircle, cta: CTA_LABELS.submit, outcome: "convert_hold", toastTitle: TOAST_LABELS.placedOnHold },
-      { id: "continue", title: "Mark Reviewed and Continue", description: "Block reviewed and acceptable, continue processing", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.markedReviewed, requires: ["note"] },
-    ],
-
-  }),
+  "Supplier Blocked": (exc) => {
+    const sc = exc.supportingConditionText || "";
+    if (sc.includes("Is Any Of")) {
+      return {
+        sectionTitle: SECTION_LABELS.supplierBlockReview,
+        fields: [
+          { id: "warn", type: "alert" as const, variant: "warning" as const, text: ALERT_TEXT.openDocumentToResolve },
+        ],
+        actions: [],
+      };
+    }
+    return {
+      sectionTitle: SECTION_LABELS.supplierBlockReview,
+      fields: [
+        { id: "supplier", type: "kv" as const, label: "Supplier", rows: [["Supplier", exc.vendor], ["Supplier number", "V-88214"]] as [string, string][] },
+        { id: "blocks", type: "badges" as const, label: "Block indicators", items: ["Payment Block", "Posting Block"] },
+        { id: "warn", type: "alert" as const, variant: "warning" as const, text: HELPER_TEXT.supplierBlockRestricted },
+      ],
+      actions: [
+        { id: "hold", title: "Convert to Supplier Investigation Hold", description: "Escalate to a blocking investigation and place the document on hold", icon: PauseCircle, cta: CTA_LABELS.submit, outcome: "convert_hold" as const, toastTitle: TOAST_LABELS.placedOnHold },
+        { id: "continue", title: "Mark Reviewed and Continue", description: "Block reviewed and acceptable, continue processing", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.markedReviewed, requires: ["note"] },
+      ],
+    };
+  },
   "Supplier Not Found": () => ({
     sectionTitle: SECTION_LABELS.identifySupplier,
+    hideDocumentValue: true,
     fields: [
-      { id: "captured", type: "kv", label: "Captured supplier data", rows: [["Name", "Unknown Supplier"], ["Tax ID", "DE812940571"], ["Bank account", "DE44 5001 0517 5407 3249 31"]] },
-      { id: "supplier", type: "search", label: "Supplier search", placeholder: "Search suppliers by name or number...", showFor: ["link"] },
+      { id: "supplierPick", type: "supplierSearch" as const },
     ],
     actions: [
-      { id: "link", title: "Link Existing Supplier", description: "Match this document to an existing supplier record", icon: Link2, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["supplier"] },
-      { id: "create", title: "Request Supplier Creation", description: "Ask Master Data Management to create the supplier", icon: Send, cta: CTA_LABELS.updateAndReprocess, outcome: "reassign", toastTitle: TOAST_LABELS.requestSent, newOwner: "MDM Specialist" },
-      { id: "reviewed", title: CTA_LABELS.markReviewed, description: "Reviewed without a supplier update", icon: ClipboardCheck, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.markedReviewed, requires: ["note"] },
+      { id: "correct", title: "Correct value", description: "Select the correct supplier from master data and reprocess", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["supplierPick"] },
     ],
   }),
   "Supplier Bank Details Changed": () => ({
@@ -424,7 +443,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
         { title: "PO / Supplier Expected Currency", rows: [["Currency", "EUR"]] },
       ] },
       { id: "warn", type: "alert", variant: "warning", text: HELPER_TEXT.currencyMismatch },
-      { id: "currency", type: "select", label: FIELD_LABELS.correctedValue, options: ["EUR", "USD", "GBP", "CAD", "CHF"], showFor: ["correct"] },
+      { id: "currency", type: "select", label: FIELD_LABELS.correctedValue, options: ["EUR", "USD", "GBP", "CAD", "CHF", "JPY", "AUD", "SEK", "NOK", "DKK", "PLN", "CZK", "HUF", "RON", "BGN"], defaultValue: "EUR", showFor: ["correct"] },
     ],
     actions: [
       { id: "correct", title: "Correct Document Currency", description: "Update the document to the expected currency", icon: Banknote, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["currency"] },
@@ -790,10 +809,14 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
   }),
   "UOM Mismatch": () => ({
     sectionTitle: SECTION_LABELS.uomReview,
-    fields: [],
+    hideDocumentValue: true,
+    fields: [
+      { id: "uomLines", type: "uomLineTable" as const, uomLines: UOM_LINES, showFor: ["correct"] },
+      { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote, showFor: ["keepval"] },
+    ],
     actions: [
-      { id: "applypo", title: "Apply PO UOM", description: "Update the document line to the purchase order unit of measure", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess },
-      { id: "acceptdoc", title: "Accept Document UOM", description: "The document unit of measure is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+      { id: "correct", title: "Correct value", description: "Select the correct UOM for each affected line item and reprocess", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["uomLines"] },
+      { id: "keepval", title: "Keep Current Value", description: "The current document UOM values are correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
     ],
   }),
   "Payment Terms Issue": () => ({

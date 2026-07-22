@@ -1,0 +1,169 @@
+IF condition
+
+Comparator
+
+Auto assigned exception
+
+Resolution options
+
+Supplier Age
+
+Less Than
+
+Supplier Issue
+
+Found in document: Supplier age in days, calculated from Supplier Creation Date in supplier master data.
+
+No quick resolution options available for this exception. AP Specialist will need to assess the document and supplier details to resolve the exception.
+
+Submit button will be disabled when no quick resolution actions exist.
+
+Supplier Age
+
+Less Than or Equal
+
+Supplier Issue
+
+Found in document: Supplier age in days, calculated from Supplier Creation Date in supplier master data.
+
+No quick resolution options available for this exception. AP Specialist will need to assess the document and supplier details to resolve the exception.
+
+Submit button will be disabled when no quick resolution actions exist.
+
+Supplier Age
+
+Greater Than
+
+Supplier Issue
+
+Found in document: Supplier age in days, calculated from Supplier Creation Date in supplier master data.
+
+No quick resolution options available for this exception. AP Specialist will need to assess the document and supplier details to resolve the exception.
+
+Submit button will be disabled when no quick resolution actions exist.
+
+Supplier Age
+
+Equals
+
+Supplier Issue
+
+Found in document: Supplier age in days, calculated from Supplier Creation Date in supplier master data.
+
+No quick resolution options available for this exception. AP Specialist will need to assess the document and supplier details to resolve the exception.
+
+Submit button will be disabled when no quick resolution actions exist.
+
+Supplier Not Found
+
+System-detected
+
+Supplier Not Found
+
+No found in document section since this is mandatory field.
+
+Options (only single option):
+
+Correct value (default): 
+
+Show a supplier search field where the user can search supplier master data by Supplier Name, Supplier Number, Tax ID, or country. 
+
+Search results should show Supplier Name, Supplier Number, Country, and ERP Profile where available.
+
+Submit button is enabled only when a supplier is selected.
+
+On Submit, update the supplier on the document using the selected supplier master record and send document for reprocessing.
+
+Supplier Blocked
+
+Is Any Of
+
+Supplier Blocked
+
+Found in document: Supplier block indicator from supplier master data, such as Payment Block, Posting Block, or Deletion Flag.
+
+No quick resolution options available for this exception. AP Specialist will need to assess the document and supplier master data to resolve the exception.
+
+Submit button will be disabled when no quick resolution actions exist.
+
+Supplier Blocked
+
+Is None Of
+
+Supplier Issue
+
+Found in document: Supplier block indicator from supplier master data.
+
+No quick resolution options available for this exception. AP Specialist will need to assess the document and supplier details to resolve the exception.
+
+Submit button will be disabled when no quick resolution actions exist.
+
+Bank Details Changed
+
+Within configured days
+
+Supplier Issue
+
+Found in document: Calculate in days the number of days supplier bank details change date from supplier master data, compared with current date when user is viewing the resolution tab.
+
+No quick resolution options available for this exception. AP Specialist will need to assess the supplier bank details in the full document and supplier master context to resolve the exception.
+
+Submit button will be disabled when no quick resolution actions exist.
+
+UOM Mismatch
+
+System-detected
+
+UOM Mismatch
+
+No ‘Found in document’ section since this is a line attribute.
+
+Options:
+
+Correct value (default): 
+
+Show a table of affected line items with columns:
+
+#
+
+PO #
+
+Description
+
+PO UOM
+
+Amount
+
+Line UOM
+
+Line UOM should be editable using a dropdown. 
+
+The dropdown should show the standard set of UOM values available in product.
+
+Submit button is enabled when all affected line items have a UOM value.
+
+On Submit, update UOM on affected line items and send document for reprocessing.
+
+Keep Current Value: The current document UOM values are correct. Submitting should keep the values as is.
+
+Currency Mismatch
+
+System-detected
+
+Currency Mismatch
+
+Found in document: Currency from document header.
+
+Options:
+
+Correct value (default): 
+
+Show a Currency dropdown listing all available currencies. 
+
+Auto select in the dropdown the currency available from PO, supplier, or ERP profile context as default value.
+
+Submit button is enabled only when a currency is selected.
+
+On Submit, update currency on the document header and send document for reprocessing.
+
+Keep Current Value: The current currency is correct. Submitting should keep the value as is.
