@@ -475,7 +475,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
           { id: "iban", type: "ibanSearch" as const, showFor: ["add"] },
         ],
         actions: [
-          { id: "add", title: "Add IBAN to Document Header", description: "Search and add an IBAN to the document header", icon: Landmark, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["iban"] },
+          { id: "add", title: "Add Missing Value", description: "Provide the missing value and reprocess", icon: Landmark, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["iban"] },
         ],
       };
     }
