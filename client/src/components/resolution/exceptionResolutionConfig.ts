@@ -434,7 +434,6 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
     }
 
     const isTax = sc.includes("Tax Amount");
-    const fieldLabel = isTax ? "Document Header Tax Amount" : "Document Header Amount";
     let calculatedValue: number;
     if (sc.includes("Does Not Equal Sum of Lines")) {
       calculatedValue = isTax
@@ -456,7 +455,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
     return {
       sectionTitle: SECTION_LABELS.amountCalculationReview,
       fields: [
-        { id: "amount", type: "input" as const, label: fieldLabel, placeholder: prefill || "Enter corrected amount...", showFor: ["correct"] },
+        { id: "amount", type: "input" as const, label: FIELD_LABELS.correctedValue, placeholder: prefill || "Enter corrected amount...", showFor: ["correct"] },
         { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote, showFor: ["keepval"] },
       ],
       actions: [
