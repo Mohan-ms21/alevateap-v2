@@ -2348,7 +2348,7 @@ export default function Exceptions() {
     },
     {
       id: "EXC-1503-001", invoice: "INV-2024-1503", vendor: "Clearview Office Solutions",
-      type: "Supplier Issue", supportingConditionText: "Supplier Blocked Is None Of Approved",
+      type: "Supplier Issue", supportingConditionText: "Supplier Blocked Is None Of Blocked for Posting",
       problematicValue: "No Block Indicator",
       status: "Needs Review", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
       severity: "medium", resolutionStatus: "open", daysOpen: 2, amount: 6200, dueDate: "2026-10-03",
