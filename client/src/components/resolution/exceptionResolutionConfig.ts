@@ -374,7 +374,6 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
   "Closed / Invalid PO": (exc) => ({
     sectionTitle: SECTION_LABELS.poValidation,
     fields: [
-      { id: "po_info", type: "kv" as const, label: "Found in document", rows: [["PO Number", exc.problematicValue || "PO-2023-8841"], ["PO Status", "Closed / Invalid"]] as [string, string][] },
       { id: "po", type: "search" as const, label: FIELD_LABELS.correctedValue, placeholder: "Search open purchase orders...", showFor: ["replace"] },
       { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote, showFor: ["keepval"] },
     ],
