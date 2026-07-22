@@ -2371,7 +2371,7 @@ export default function Exceptions() {
     },
     {
       id: "EXC-1506-001", invoice: "INV-2024-1506", vendor: "Arcturus Trading Ltd.",
-      type: "Currency Mismatch", supportingConditionText: "Currency Does Not Match",
+      type: "Currency Mismatch", supportingConditionText: "Currency Mismatch",
       problematicValue: "GBP",
       status: "Needs Review", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
       severity: "medium", resolutionStatus: "open", daysOpen: 3, amount: 19200, dueDate: "2026-10-06",

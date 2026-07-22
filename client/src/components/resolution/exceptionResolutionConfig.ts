@@ -438,17 +438,9 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
   "Currency Mismatch": () => ({
     sectionTitle: SECTION_LABELS.currencyReview,
     fields: [
-      { id: "cmp", type: "compare", cards: [
-        { title: "Document Currency", rows: [["Currency", "GBP"]] },
-        { title: "PO / Supplier Expected Currency", rows: [["Currency", "EUR"]] },
-      ] },
-      { id: "warn", type: "alert", variant: "warning", text: HELPER_TEXT.currencyMismatch },
-      { id: "currency", type: "select", label: FIELD_LABELS.correctedValue, options: ["EUR", "USD", "GBP", "CAD", "CHF", "JPY", "AUD", "SEK", "NOK", "DKK", "PLN", "CZK", "HUF", "RON", "BGN"], defaultValue: "EUR", showFor: ["correct"] },
+      { id: "warn", type: "alert" as const, variant: "warning" as const, text: ALERT_TEXT.openDocumentToResolve },
     ],
-    actions: [
-      { id: "correct", title: "Correct value", description: "Update the document to the expected currency and reprocess", icon: Banknote, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["currency"] },
-      { id: "accept", title: "Keep Current Value", description: "The current document currency is correct", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
-    ],
+    actions: [],
   }),
   "Calculation / Amount Error": (exc) => {
     const sc = exc.supportingConditionText || "";
