@@ -506,8 +506,8 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
           { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote, showFor: ["keepval"] },
         ],
         actions: [
-          { id: "save", title: "Correct value", description: "Update delivery note numbers and reprocess", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["deliveryNotes"] },
-          { id: "keepval", title: "Keep Current Value", description: "The captured delivery notes are correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+          { id: "save", title: "Correct value", description: "Provide the corrected value and reprocess", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["deliveryNotes"] },
+          { id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
         ],
       };
     }
@@ -558,8 +558,8 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
           { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote, showFor: ["keepval"] },
         ],
         actions: [
-          { id: "save", title: "Correct value", description: "Update delivery note numbers and reprocess", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["deliveryNotes"] },
-          { id: "keepval", title: "Keep Current Value", description: "The captured delivery notes are correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+          { id: "save", title: "Correct value", description: "Provide the corrected value and reprocess", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["deliveryNotes"] },
+          { id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
         ],
       };
     }
