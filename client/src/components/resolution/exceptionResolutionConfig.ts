@@ -688,7 +688,6 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
       return {
         sectionTitle: SECTION_LABELS.supplierReview,
         fields: [
-          { id: "foundSupplier", type: "kv" as const, label: "Found in document", rows: [["Supplier Name", exc.vendor]] as [string, string][] },
           { id: "supplierPick", type: "supplierSearch" as const, label: "Supplier", showFor: ["correct"] },
           { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote, showFor: ["keepval"] },
         ],
