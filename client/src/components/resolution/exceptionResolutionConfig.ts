@@ -502,10 +502,12 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
       return {
         sectionTitle: SECTION_LABELS.correctFieldFormat,
         fields: [
-          { id: "deliveryNotes", type: "deliveryLineTable" as const, deliveryLines: DELIVERY_LINES_BAD },
+          { id: "deliveryNotes", type: "deliveryLineTable" as const, deliveryLines: DELIVERY_LINES_BAD, showFor: ["save"] },
+          { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote, showFor: ["keepval"] },
         ],
         actions: [
           { id: "save", title: "Save Corrected Delivery Notes", description: "Update delivery note numbers and reprocess", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["deliveryNotes"] },
+          { id: "keepval", title: "Keep Current Value", description: "The captured delivery notes are correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
         ],
       };
     }
@@ -552,10 +554,12 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
       return {
         sectionTitle: SECTION_LABELS.resolveFieldMismatch,
         fields: [
-          { id: "deliveryNotes", type: "deliveryLineTable" as const, deliveryLines: useExisting ? DELIVERY_LINES_EXISTING : DELIVERY_LINES_BAD },
+          { id: "deliveryNotes", type: "deliveryLineTable" as const, deliveryLines: useExisting ? DELIVERY_LINES_EXISTING : DELIVERY_LINES_BAD, showFor: ["save"] },
+          { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote, showFor: ["keepval"] },
         ],
         actions: [
           { id: "save", title: "Save Corrected Delivery Notes", description: "Update delivery note numbers and reprocess", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["deliveryNotes"] },
+          { id: "keepval", title: "Keep Current Value", description: "The captured delivery notes are correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
         ],
       };
     }
