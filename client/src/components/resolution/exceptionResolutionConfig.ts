@@ -520,7 +520,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
           { id: "iban", type: "ibanSearch" as const, showFor: ["update"] },
         ],
         actions: [
-          { id: "update", title: "Update IBAN", description: "Search and select a replacement IBAN", icon: Landmark, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["iban"] },
+          { id: "update", title: "Correct value", description: "Provide the corrected value and reprocess", icon: Landmark, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["iban"] },
           { id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
         ],
       };
@@ -582,7 +582,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
           { id: "iban", type: "ibanSearch" as const, showFor: ["update"] },
         ],
         actions: [
-          { id: "update", title: "Update IBAN", description: "Search and select a replacement IBAN", icon: Landmark, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["iban"] },
+          { id: "update", title: "Correct value", description: "Provide the corrected value and reprocess", icon: Landmark, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["iban"] },
           { id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
         ],
       };
