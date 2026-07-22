@@ -1,0 +1,313 @@
+IF condition
+
+Comparator
+
+Auto assigned exception
+
+Resolution options
+
+Supplier Country
+
+Equals
+
+Supplier Issue
+
+Found in document: Country code fetched from supplier master for the Supplier on document.
+
+No quick resolution options available for this exception. AP Specialist will need to assess the document to resolve the exception.
+
+Submit button will be disabled when no quick resolution actions exist.
+
+Supplier Country
+
+Does Not Equal
+
+Supplier Issue
+
+Found in document: Country code fetched from supplier master for the Supplier on document.
+
+No quick resolution options available for this exception. AP Specialist will need to assess the document to resolve the exception.
+
+Supplier Country
+
+Is One Of
+
+Supplier Issue
+
+Found in document: Country code fetched from supplier master for the Supplier on document.
+
+No quick resolution options available for this exception. AP Specialist will need to assess the document to resolve the exception.
+
+Supplier Country
+
+Is None Of
+
+Supplier Issue
+
+Found in document: Country code fetched from supplier master for the Supplier on document.
+
+No quick resolution options available for this exception. AP Specialist will need to assess the document to resolve the exception.
+
+Ship-To Country
+
+Equals
+
+Supplier Issue
+
+Found in document: Country code fetched from entity master data for the Buyer entity on document.
+
+No quick resolution options available for this exception. AP Specialist will need to assess the document to resolve the exception.
+
+Submit button will be disabled when no quick resolution actions exist.
+
+Ship-To Country
+
+Does Not Equal
+
+Document Context Mismatch
+
+Found in document: Country code fetched from entity master data for the Buyer entity on document.
+
+No quick resolution options available for this exception. AP Specialist will need to assess the document to resolve the exception.
+
+Submit button will be disabled when no quick resolution actions exist.
+
+Ship-To Country
+
+Is One Of
+
+Document Context Mismatch
+
+Found in document: Country code fetched from entity master data for the Buyer entity on document.
+
+No quick resolution options available for this exception. AP Specialist will need to assess the document to resolve the exception.
+
+Submit button will be disabled when no quick resolution actions exist.
+
+Ship-To Country
+
+Is None Of
+
+Document Context Mismatch
+
+Found in document: Country code fetched from entity master data for the Buyer entity on document.
+
+No quick resolution options available for this exception. AP Specialist will need to assess the document to resolve the exception.
+
+Submit button will be disabled when no quick resolution actions exist.
+
+ERP System / ERP Profile
+
+Equals
+
+Document Context Mismatch
+
+Found in document: ERP Profile from document.
+
+No quick resolution options available for this exception. AP Specialist will need to assess the document to resolve the exception.
+
+Submit button will be disabled when no quick resolution actions exist.
+
+ERP System / ERP Profile
+
+Does Not Equal
+
+Document Context Mismatch
+
+Found in document: ERP Profile from document.
+
+No quick resolution options available for this exception. AP Specialist will need to assess the document to resolve the exception.
+
+Submit button will be disabled when no quick resolution actions exist.
+
+Source
+
+Equals
+
+Document Context Mismatch
+
+Found in document: Source from document.
+
+Options:
+
+Correct value (default): 
+
+Show a Source dropdown listing all available sources. User can select a different source from the dropdown. 
+
+Submit button is enabled only when a source is selected. 
+
+On Submit, update Source on the document and send document for reprocessing.
+
+Keep Current Value: The current Source is correct. Submitting should keep the value as is.
+
+Source
+
+Does Not Equal
+
+Document Context Mismatch
+
+Found in document: Source from document.
+
+Options:
+
+Correct value (default): 
+
+Show a Source dropdown listing all available sources. User can select a different source from the dropdown. 
+
+Submit button is enabled only when a source is selected. 
+
+On Submit, update Source on the document and send document for reprocessing.
+
+Keep Current Value: The current Source is correct. Submitting should keep the value as is.
+
+Source
+
+Is Empty
+
+Missing Required Field
+
+Found in document: Source from document.
+
+Options:
+
+Correct value (default): 
+
+Show a Source dropdown listing all available sources. User can select a different source from the dropdown. 
+
+Submit button is enabled only when a source is selected. 
+
+On Submit, update Source on the document and send document for reprocessing.
+
+Keep Current Value: The current Source is correct. Submitting should keep the value as is.
+
+Source
+
+Is Not Empty
+
+Document Context Mismatch
+
+Found in document: Source from document.
+
+Options:
+
+Correct value (default): 
+
+Show a Source dropdown listing all available sources. User can select a different source from the dropdown. 
+
+Submit button is enabled only when a source is selected. 
+
+On Submit, update Source on the document and send document for reprocessing.
+
+Keep Current Value: The current Source is correct. Submitting should keep the value as is.
+
+Document Type
+
+Equals
+
+Document Context Mismatch
+
+Found in document: Document Type from document.
+
+No quick resolution options available for this exception. AP Specialist will need to assess the document to resolve the exception.
+
+Submit button will be disabled when no quick resolution actions exist.
+
+Document Type
+
+Does Not Equal
+
+Document Context Mismatch
+
+Found in document: Document Type from document.
+
+No quick resolution options available for this exception. AP Specialist will need to assess the document to resolve the exception.
+
+Submit button will be disabled when no quick resolution actions exist.
+
+Document Type
+
+Is One Of
+
+Document Context Mismatch
+
+Found in document: Document Type from document.
+
+No quick resolution options available for this exception. AP Specialist will need to assess the document to resolve the exception.
+
+Submit button will be disabled when no quick resolution actions exist.
+
+Document Type
+
+Is None Of
+
+Document Context Mismatch
+
+Found in document: Document Type from document.
+
+No quick resolution options available for this exception. AP Specialist will need to assess the document to resolve the exception.
+
+Submit button will be disabled when no quick resolution actions exist.
+
+Line Type
+
+Equals
+
+Document Context Mismatch
+
+No ‘Found in document’ section since this is line attribute.
+
+Options:
+
+Correct value (default): 
+
+Show a table of affected line items with columns: 
+
+#, 
+
+PO #, (show value if available)
+
+Description, 
+
+Amount, 
+
+Line Type.
+
+Line Type should be editable using a dropdown. The dropdown should show the standard set of line types available in product.
+
+User can select a line type different from its current value. 
+
+Submit button is enabled when all affected line items have a Line Type value. 
+
+On Submit, update Line Type on affected line items and send document for reprocessing.
+
+Keep Current Value: The current Line Type values are correct. Submitting should keep the values as is.
+
+Line Type
+
+Does Not Equal
+
+Document Context Mismatch
+
+No ‘Found in document’ section since this is line attribute.
+
+Same options as 'Line Type Equals'
+
+Line Type
+
+Is One Of
+
+Document Context Mismatch
+
+No ‘Found in document’ section since this is line attribute.
+
+Same options as 'Line Type Equals'
+
+Line Type
+
+Is None Of
+
+Document Context Mismatch
+
+No ‘Found in document’ section since this is line attribute.
+
+Same options as 'Line Type Equals'

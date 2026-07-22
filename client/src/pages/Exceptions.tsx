@@ -2076,6 +2076,172 @@ export default function Exceptions() {
       receivedDate: "2026-07-19",
       problematicValue: "9",
     },
+
+    // ── Supplier Country ─────────────────────────────────────────────────────
+    {
+      id: "EXC-1467-001", invoice: "INV-2024-1467", vendor: "Narva Trade LLC",
+      type: "Supplier Issue", supportingConditionText: "Supplier Country Equals RU",
+      status: "Needs Review", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
+      severity: "high", resolutionStatus: "open", daysOpen: 4, amount: 31400, dueDate: "2026-08-28",
+      entityId: "DE-100", receivedDate: "2026-07-18", problematicValue: "RU",
+    },
+    {
+      id: "EXC-1468-001", invoice: "INV-2024-1468", vendor: "Pinnacle Sourcing Co.",
+      type: "Supplier Issue", supportingConditionText: "Supplier Country Does Not Equal DE",
+      status: "Needs Review", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
+      severity: "medium", resolutionStatus: "open", daysOpen: 2, amount: 18900, dueDate: "2026-08-29",
+      entityId: "DE-100", receivedDate: "2026-07-20", problematicValue: "US",
+    },
+    {
+      id: "EXC-1469-001", invoice: "INV-2024-1469", vendor: "Orion Global Trade",
+      type: "Supplier Issue", supportingConditionText: "Supplier Country Is One Of RU, IR, KP",
+      status: "Needs Review", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
+      severity: "high", resolutionStatus: "open", daysOpen: 5, amount: 44200, dueDate: "2026-08-30",
+      entityId: "DE-100", receivedDate: "2026-07-17", problematicValue: "IR",
+    },
+    {
+      id: "EXC-1470-001", invoice: "INV-2024-1470", vendor: "Eastfield Imports Ltd.",
+      type: "Supplier Issue", supportingConditionText: "Supplier Country Is None Of DE, FR, ES",
+      status: "Needs Review", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
+      severity: "medium", resolutionStatus: "open", daysOpen: 1, amount: 9700, dueDate: "2026-08-31",
+      entityId: "DE-100", receivedDate: "2026-07-21", problematicValue: "CN",
+    },
+
+    // ── Ship-To Country ──────────────────────────────────────────────────────
+    {
+      id: "EXC-1471-001", invoice: "INV-2024-1471", vendor: "Summit Industrial Parts",
+      type: "Supplier Issue", supportingConditionText: "Ship-To Country Equals US",
+      status: "Needs Review", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
+      severity: "medium", resolutionStatus: "open", daysOpen: 2, amount: 13600, dueDate: "2026-09-01",
+      entityId: "US-100", receivedDate: "2026-07-21", problematicValue: "US",
+    },
+    {
+      id: "EXC-1472-001", invoice: "INV-2024-1472", vendor: "Vega Components SRL",
+      type: "Document Context Mismatch", supportingConditionText: "Ship-To Country Does Not Equal DE",
+      status: "Needs Review", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
+      severity: "medium", resolutionStatus: "open", daysOpen: 3, amount: 27500, dueDate: "2026-09-02",
+      entityId: "DE-100", receivedDate: "2026-07-19", problematicValue: "FR",
+    },
+    {
+      id: "EXC-1473-001", invoice: "INV-2024-1473", vendor: "Helios Procurement BV",
+      type: "Document Context Mismatch", supportingConditionText: "Ship-To Country Is One Of FR, ES, IT",
+      status: "Needs Review", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
+      severity: "low", resolutionStatus: "open", daysOpen: 1, amount: 8400, dueDate: "2026-09-03",
+      entityId: "DE-100", receivedDate: "2026-07-22", problematicValue: "ES",
+    },
+    {
+      id: "EXC-1474-001", invoice: "INV-2024-1474", vendor: "Redwood Logistics GmbH",
+      type: "Document Context Mismatch", supportingConditionText: "Ship-To Country Is None Of DE, AT",
+      status: "Needs Review", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
+      severity: "medium", resolutionStatus: "open", daysOpen: 2, amount: 19300, dueDate: "2026-09-04",
+      entityId: "DE-100", receivedDate: "2026-07-20", problematicValue: "GB",
+    },
+
+    // ── ERP System / ERP Profile ─────────────────────────────────────────────
+    {
+      id: "EXC-1475-001", invoice: "INV-2024-1475", vendor: "Crestwood Tech Services",
+      type: "Document Context Mismatch", supportingConditionText: "ERP System Equals Oracle NetSuite",
+      status: "Needs Review", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
+      severity: "medium", resolutionStatus: "open", daysOpen: 2, amount: 15800, dueDate: "2026-09-05",
+      entityId: "US-100", receivedDate: "2026-07-21", problematicValue: "Oracle NetSuite",
+    },
+    {
+      id: "EXC-1476-001", invoice: "INV-2024-1476", vendor: "Deltaform Industries",
+      type: "Document Context Mismatch", supportingConditionText: "ERP System Does Not Equal SAP S/4HANA",
+      status: "Needs Review", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
+      severity: "medium", resolutionStatus: "open", daysOpen: 3, amount: 22100, dueDate: "2026-09-06",
+      entityId: "DE-100", receivedDate: "2026-07-19", problematicValue: "SAP ECC",
+    },
+
+    // ── Source ───────────────────────────────────────────────────────────────
+    {
+      id: "EXC-1477-001", invoice: "INV-2024-1477", vendor: "Ashford Paper Supplies",
+      type: "Document Context Mismatch", supportingConditionText: "Source Equals Email Capture",
+      status: "Needs Review", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
+      severity: "low", resolutionStatus: "open", daysOpen: 1, amount: 4600, dueDate: "2026-09-07",
+      entityId: "US-100", receivedDate: "2026-07-22", problematicValue: "Email Capture",
+    },
+    {
+      id: "EXC-1478-001", invoice: "INV-2024-1478", vendor: "Irongate Procurement Ltd.",
+      type: "Document Context Mismatch", supportingConditionText: "Source Does Not Equal EDI",
+      status: "Needs Review", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
+      severity: "medium", resolutionStatus: "open", daysOpen: 2, amount: 11200, dueDate: "2026-09-08",
+      entityId: "DE-100", receivedDate: "2026-07-21", problematicValue: "Portal Upload",
+    },
+    {
+      id: "EXC-1479-001", invoice: "INV-2024-1479", vendor: "Clearfield Office Solutions",
+      type: "Missing Required Field", supportingConditionText: "Source Is Empty",
+      status: "Needs Review", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
+      severity: "low", resolutionStatus: "open", daysOpen: 1, amount: 3200, dueDate: "2026-09-09",
+      entityId: "US-100", receivedDate: "2026-07-22", problematicValue: "",
+    },
+    {
+      id: "EXC-1480-001", invoice: "INV-2024-1480", vendor: "Northgate Facilities Corp.",
+      type: "Document Context Mismatch", supportingConditionText: "Source Is Not Empty",
+      status: "Needs Review", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
+      severity: "low", resolutionStatus: "open", daysOpen: 1, amount: 5900, dueDate: "2026-09-10",
+      entityId: "US-100", receivedDate: "2026-07-22", problematicValue: "Manual Entry",
+    },
+
+    // ── Document Type ────────────────────────────────────────────────────────
+    {
+      id: "EXC-1481-001", invoice: "INV-2024-1481", vendor: "Solaris Renewables GmbH",
+      type: "Document Context Mismatch", supportingConditionText: "Document Type Equals Credit Note",
+      status: "Needs Review", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
+      severity: "medium", resolutionStatus: "open", daysOpen: 2, amount: 7800, dueDate: "2026-09-11",
+      entityId: "DE-100", receivedDate: "2026-07-21", problematicValue: "Credit Note",
+    },
+    {
+      id: "EXC-1482-001", invoice: "INV-2024-1482", vendor: "Cascade Freight Solutions",
+      type: "Document Context Mismatch", supportingConditionText: "Document Type Does Not Equal Invoice",
+      status: "Needs Review", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
+      severity: "medium", resolutionStatus: "open", daysOpen: 3, amount: 16400, dueDate: "2026-09-12",
+      entityId: "US-100", receivedDate: "2026-07-19", problematicValue: "Pro Forma",
+    },
+    {
+      id: "EXC-1483-001", invoice: "INV-2024-1483", vendor: "Braxton Office Interiors",
+      type: "Document Context Mismatch", supportingConditionText: "Document Type Is One Of Credit Note, Pro Forma",
+      status: "Needs Review", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
+      severity: "medium", resolutionStatus: "open", daysOpen: 2, amount: 9100, dueDate: "2026-09-13",
+      entityId: "DE-100", receivedDate: "2026-07-21", problematicValue: "Credit Note",
+    },
+    {
+      id: "EXC-1484-001", invoice: "INV-2024-1484", vendor: "Meridian Facility Services",
+      type: "Document Context Mismatch", supportingConditionText: "Document Type Is None Of Invoice, Self-Billing",
+      status: "Needs Review", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
+      severity: "medium", resolutionStatus: "open", daysOpen: 1, amount: 6300, dueDate: "2026-09-14",
+      entityId: "US-100", receivedDate: "2026-07-22", problematicValue: "Expense Report",
+    },
+
+    // ── Line Type ────────────────────────────────────────────────────────────
+    {
+      id: "EXC-1485-001", invoice: "INV-2024-1485", vendor: "Tundra Equipment GmbH",
+      type: "Document Context Mismatch", supportingConditionText: "Line Type Equals Service",
+      status: "Needs Review", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
+      severity: "medium", resolutionStatus: "open", daysOpen: 2, amount: 34700, dueDate: "2026-09-15",
+      entityId: "DE-100", receivedDate: "2026-07-21",
+    },
+    {
+      id: "EXC-1486-001", invoice: "INV-2024-1486", vendor: "Arbor Wholesale Ltd.",
+      type: "Document Context Mismatch", supportingConditionText: "Line Type Does Not Equal Goods",
+      status: "Needs Review", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
+      severity: "medium", resolutionStatus: "open", daysOpen: 3, amount: 21900, dueDate: "2026-09-16",
+      entityId: "US-100", receivedDate: "2026-07-19",
+    },
+    {
+      id: "EXC-1487-001", invoice: "INV-2024-1487", vendor: "Polaris Contracting SRL",
+      type: "Document Context Mismatch", supportingConditionText: "Line Type Is One Of Service, Freight",
+      status: "Needs Review", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
+      severity: "low", resolutionStatus: "open", daysOpen: 1, amount: 12500, dueDate: "2026-09-17",
+      entityId: "DE-100", receivedDate: "2026-07-22",
+    },
+    {
+      id: "EXC-1488-001", invoice: "INV-2024-1488", vendor: "Stoneway Materials Inc.",
+      type: "Document Context Mismatch", supportingConditionText: "Line Type Is None Of Goods, Material",
+      status: "Needs Review", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
+      severity: "low", resolutionStatus: "open", daysOpen: 1, amount: 8800, dueDate: "2026-09-18",
+      entityId: "US-100", receivedDate: "2026-07-22",
+    },
   ]);
 
   // Filter exceptions based on selected scope
