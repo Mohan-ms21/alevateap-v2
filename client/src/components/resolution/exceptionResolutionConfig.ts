@@ -504,7 +504,9 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
         fields: [
           { id: "deliveryNotes", type: "deliveryLineTable" as const, deliveryLines: DELIVERY_LINES_BAD },
         ],
-        actions: [],
+        actions: [
+          { id: "save", title: "Save Corrected Delivery Notes", description: "Update delivery note numbers and reprocess", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["deliveryNotes"] },
+        ],
       };
     }
 
@@ -546,16 +548,15 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
     if (sc.includes("Project Code")) return acctObjectWarning(SECTION_LABELS.resolveFieldMismatch);
 
     if (field === "Delivery Note") {
-      const sectionFields: ResolutionSectionSpec[] = [];
       const useExisting = comparator === "Is Not Empty";
-      sectionFields.push({
-        id: "deliveryNotes", type: "deliveryLineTable" as const,
-        deliveryLines: useExisting ? DELIVERY_LINES_EXISTING : DELIVERY_LINES_BAD,
-      });
       return {
         sectionTitle: SECTION_LABELS.resolveFieldMismatch,
-        fields: sectionFields,
-        actions: [],
+        fields: [
+          { id: "deliveryNotes", type: "deliveryLineTable" as const, deliveryLines: useExisting ? DELIVERY_LINES_EXISTING : DELIVERY_LINES_BAD },
+        ],
+        actions: [
+          { id: "save", title: "Save Corrected Delivery Notes", description: "Update delivery note numbers and reprocess", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["deliveryNotes"] },
+        ],
       };
     }
 
