@@ -852,6 +852,7 @@ export function buildIssueSummary(exception: Exception): { conditionSentence: st
         documentValue = "US";
         break;
       case "Supplier Identification Issue":
+      case "Supplier Issue":
         documentValue = exception.vendor;
         break;
       default:
