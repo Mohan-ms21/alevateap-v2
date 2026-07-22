@@ -49,6 +49,7 @@ import {
   ComparisonSection,
   DeliveryLineTable,
   LineTypeTable,
+  SupplierSearch,
   DocumentSummaryCard,
   FieldCorrectionDatePicker,
   FieldCorrectionInput,
@@ -338,6 +339,14 @@ export default function ExceptionResolutionPanel({ isOpen, onClose, exception, o
             key={field.id}
             id={field.id}
             lines={field.lineTypeLines || []}
+            onChange={(v) => setValues((prev) => ({ ...prev, [field.id]: v }))}
+          />
+        );
+      case "supplierSearch":
+        return (
+          <SupplierSearch
+            key={field.id}
+            id={field.id}
             onChange={(v) => setValues((prev) => ({ ...prev, [field.id]: v }))}
           />
         );

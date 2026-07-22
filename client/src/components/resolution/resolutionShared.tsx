@@ -594,6 +594,100 @@ export function LineTypeTable({ id, lines, onChange }: {
   );
 }
 
+// ── Supplier Search ─────────────────────────────────────────────────────────
+
+const MOCK_SUPPLIERS = [
+  { name: "Acme Industrial Corp", supplierNumber: "S-10021", country: "US", erpProfile: "SAP-US-01", taxId: "US-EIN-12345678" },
+  { name: "Globex Procurement AG", supplierNumber: "S-10034", country: "DE", erpProfile: "SAP-DE-02", taxId: "DE-UST-812940571" },
+  { name: "Initech Solutions GmbH", supplierNumber: "S-10058", country: "DE", erpProfile: "SAP-DE-01", taxId: "DE-UST-192837465" },
+  { name: "Umbrella Supply Ltd.", supplierNumber: "S-10072", country: "GB", erpProfile: "SAP-GB-01", taxId: "GB-VAT-987654321" },
+  { name: "Veridian Technologies SRL", supplierNumber: "S-10085", country: "IT", erpProfile: "SAP-EU-03", taxId: "IT-PI-12345678901" },
+  { name: "Soylent Logistics BV", supplierNumber: "S-10091", country: "NL", erpProfile: "SAP-EU-02", taxId: "NL-BTW-123456789B01" },
+  { name: "MomCorp Facilities Inc.", supplierNumber: "S-10103", country: "US", erpProfile: "SAP-US-02", taxId: "US-EIN-87654321" },
+  { name: "Stark Industries LLC", supplierNumber: "S-10117", country: "US", erpProfile: "SAP-US-01", taxId: "US-EIN-11223344" },
+];
+
+type SupplierEntry = (typeof MOCK_SUPPLIERS)[0];
+
+export function SupplierSearch({ id, onChange }: {
+  id: string;
+  onChange: (value: string) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState<SupplierEntry | null>(null);
+
+  const filtered = query.length >= 2
+    ? MOCK_SUPPLIERS.filter(
+        (s) =>
+          s.name.toLowerCase().includes(query.toLowerCase()) ||
+          s.supplierNumber.toLowerCase().includes(query.toLowerCase()) ||
+          s.taxId.toLowerCase().includes(query.toLowerCase()) ||
+          s.country.toLowerCase().includes(query.toLowerCase()),
+      )
+    : [];
+
+  const handleSelect = (item: SupplierEntry) => {
+    setSelected(item);
+    setQuery(item.name);
+    onChange(item.supplierNumber);
+  };
+
+  const handleClear = () => {
+    setSelected(null);
+    setQuery("");
+    onChange("");
+  };
+
+  return (
+    <div className="space-y-2">
+      <div className="relative">
+        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+        <Input
+          className="pl-8"
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            if (!e.target.value) { onChange(""); setSelected(null); }
+          }}
+          placeholder="Search by name, supplier number, tax ID, or country…"
+          data-testid={`input-supplier-search-${id}`}
+        />
+      </div>
+      {filtered.length > 0 && !selected && (
+        <div className="rounded-md border border-border divide-y divide-border overflow-hidden">
+          {filtered.map((item) => (
+            <button
+              key={item.supplierNumber}
+              type="button"
+              className="w-full text-left px-3 py-2.5 hover-elevate"
+              onClick={() => handleSelect(item)}
+              data-testid={`option-supplier-${item.supplierNumber}`}
+            >
+              <p className="text-sm font-medium">{item.name}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                {item.supplierNumber} · {item.country}{item.erpProfile ? ` · ${item.erpProfile}` : ""}
+              </p>
+            </button>
+          ))}
+        </div>
+      )}
+      {selected && (
+        <div className="rounded-md border border-border p-3 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-medium">{selected.name}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              {selected.supplierNumber} · {selected.country}{selected.erpProfile ? ` · ${selected.erpProfile}` : ""}
+            </p>
+          </div>
+          <Button size="icon" variant="ghost" onClick={handleClear} data-testid="button-supplier-clear">
+            <X className="h-4 w-4" />
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ── IBAN Search ───────────────────────────────────────────────────────────────
 
 const MOCK_IBANS = [

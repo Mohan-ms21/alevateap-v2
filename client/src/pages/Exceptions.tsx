@@ -2242,6 +2242,48 @@ export default function Exceptions() {
       severity: "low", resolutionStatus: "open", daysOpen: 1, amount: 8800, dueDate: "2026-09-18",
       entityId: "US-100", receivedDate: "2026-07-22",
     },
+    {
+      id: "EXC-1489-001", invoice: "INV-2024-1489", vendor: "Brockton Capital Partners",
+      type: "Supplier Issue", supportingConditionText: "Supplier Name Equals Brockton Capital Partners",
+      status: "Needs Review", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
+      severity: "medium", resolutionStatus: "open", daysOpen: 2, amount: 34200, dueDate: "2026-09-19",
+      entityId: "US-100", receivedDate: "2026-07-21",
+    },
+    {
+      id: "EXC-1490-001", invoice: "INV-2024-1490", vendor: "Fenix Global Ventures",
+      type: "Supplier Issue", supportingConditionText: "Supplier Name Does Not Equal Approved Supplier Corp",
+      status: "Needs Review", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
+      severity: "medium", resolutionStatus: "open", daysOpen: 3, amount: 18750, dueDate: "2026-09-20",
+      entityId: "DE-100", receivedDate: "2026-07-20",
+    },
+    {
+      id: "EXC-1491-001", invoice: "INV-2024-1491", vendor: "Orion GmbH Holdings",
+      type: "Supplier Issue", supportingConditionText: "Supplier Name Contains GmbH",
+      status: "Needs Review", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
+      severity: "low", resolutionStatus: "open", daysOpen: 1, amount: 9400, dueDate: "2026-09-21",
+      entityId: "DE-100", receivedDate: "2026-07-22",
+    },
+    {
+      id: "EXC-1492-001", invoice: "INV-2024-1492", vendor: "Castleton Procurement",
+      type: "Supplier Issue", supportingConditionText: "Supplier Name Does Not Contain Ltd",
+      status: "Needs Review", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
+      severity: "low", resolutionStatus: "open", daysOpen: 2, amount: 7650, dueDate: "2026-09-22",
+      entityId: "US-100", receivedDate: "2026-07-21",
+    },
+    {
+      id: "EXC-1493-001", invoice: "INV-2024-1493", vendor: "Meridian Outsourcing NV",
+      type: "Supplier Issue", supportingConditionText: "Supplier Name Is One Of Meridian Outsourcing NV, Meridian Services AG",
+      status: "Needs Review", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
+      severity: "high", resolutionStatus: "open", daysOpen: 4, amount: 52100, dueDate: "2026-09-23",
+      entityId: "DE-100", receivedDate: "2026-07-19",
+    },
+    {
+      id: "EXC-1494-001", invoice: "INV-2024-1494", vendor: "Redfield Industrial Co.",
+      type: "Supplier Issue", supportingConditionText: "Supplier Name Is None Of Acme Industrial Corp, Globex Procurement AG",
+      status: "Needs Review", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
+      severity: "medium", resolutionStatus: "open", daysOpen: 1, amount: 14300, dueDate: "2026-09-24",
+      entityId: "US-100", receivedDate: "2026-07-22",
+    },
   ]);
 
   // Filter exceptions based on selected scope

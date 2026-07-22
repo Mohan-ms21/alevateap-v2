@@ -68,6 +68,7 @@ export interface ResolutionSectionSpec {
     | "wbsLineTable"
     | "deliveryLineTable"
     | "lineTypeTable"
+    | "supplierSearch"
     | "ibanSearch";
   label?: string;
   placeholder?: string;
@@ -681,13 +682,30 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
       { id: "different", title: "Select Different Supplier", description: "Match the document to another supplier record", icon: Search, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["supplier"] },
     ],
   }),
-  "Supplier Issue": () => ({
-    sectionTitle: SECTION_LABELS.supplierReview,
-    fields: [
-      { id: "warn", type: "alert" as const, variant: "warning" as const, text: ALERT_TEXT.openDocumentToResolve },
-    ],
-    actions: [],
-  }),
+  "Supplier Issue": (exc) => {
+    const sc = exc.supportingConditionText || "";
+    if (sc.startsWith("Supplier Name")) {
+      return {
+        sectionTitle: SECTION_LABELS.supplierReview,
+        fields: [
+          { id: "foundSupplier", type: "kv" as const, label: "Found in document", rows: [["Supplier Name", exc.vendor]] as [string, string][] },
+          { id: "supplierPick", type: "supplierSearch" as const, label: "Supplier", showFor: ["correct"] },
+          { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote, showFor: ["keepval"] },
+        ],
+        actions: [
+          { id: "correct", title: "Correct value", description: "Select the correct supplier from master data and reprocess", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["supplierPick"] },
+          { id: "keepval", title: "Keep Current Value", description: "The supplier on the document is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+        ],
+      };
+    }
+    return {
+      sectionTitle: SECTION_LABELS.supplierReview,
+      fields: [
+        { id: "warn", type: "alert" as const, variant: "warning" as const, text: ALERT_TEXT.openDocumentToResolve },
+      ],
+      actions: [],
+    };
+  },
   "Document Context Mismatch": (exc) => {
     const sc = exc.supportingConditionText || "";
     const isNoResolution =
