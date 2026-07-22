@@ -524,6 +524,76 @@ export function DeliveryLineTable({ id, lines, onChange, allowPartial }: {
   );
 }
 
+// ── Line Type Table ────────────────────────────────────────────────────────────
+
+const LINE_TYPE_OPTIONS = ["Goods", "Service", "Freight", "Material", "Text", "Expense"];
+
+export interface LineTypeLineItem {
+  lineNo: number;
+  poNumber?: string;
+  description: string;
+  amount: number;
+  currentLineType?: string;
+}
+
+export function LineTypeTable({ id, lines, onChange }: {
+  id: string;
+  lines: LineTypeLineItem[];
+  onChange: (value: string) => void;
+}) {
+  const [values, setValues] = useState<Record<number, string>>(
+    Object.fromEntries(lines.map((l) => [l.lineNo, l.currentLineType || ""])),
+  );
+
+  const handleChange = (lineNo: number, val: string) => {
+    const updated = { ...values, [lineNo]: val };
+    setValues(updated);
+    const allFilled = lines.every((l) => !!updated[l.lineNo]);
+    onChange(allFilled ? JSON.stringify(updated) : "");
+  };
+
+  return (
+    <div className="rounded-md border border-border overflow-hidden">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b border-border bg-muted/40">
+            <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground w-8">#</th>
+            <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground w-28">PO #</th>
+            <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground">Description</th>
+            <th className="px-3 py-2 text-right text-xs font-medium text-muted-foreground w-20">Amount</th>
+            <th className="px-3 py-2 text-left text-xs font-medium text-muted-foreground w-36">Line Type</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border">
+          {lines.map((line) => (
+            <tr key={line.lineNo}>
+              <td className="px-3 py-2 text-muted-foreground tabular-nums">{line.lineNo}</td>
+              <td className="px-3 py-2 font-mono text-xs text-muted-foreground">{line.poNumber || "—"}</td>
+              <td className="px-3 py-2">{line.description}</td>
+              <td className="px-3 py-2 text-right font-mono text-xs text-muted-foreground">
+                {formatCurrency(line.amount)}
+              </td>
+              <td className="px-3 py-2">
+                <select
+                  value={values[line.lineNo] || ""}
+                  onChange={(e) => handleChange(line.lineNo, e.target.value)}
+                  className="h-7 w-full rounded border border-input bg-background px-2 text-xs focus:outline-none focus:ring-1 focus:ring-ring"
+                  data-testid={`select-line-type-${line.lineNo}`}
+                >
+                  <option value="" disabled>Select type…</option>
+                  {LINE_TYPE_OPTIONS.map((opt) => (
+                    <option key={opt} value={opt}>{opt}</option>
+                  ))}
+                </select>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 // ── IBAN Search ───────────────────────────────────────────────────────────────
 
 const MOCK_IBANS = [

@@ -67,6 +67,7 @@ export interface ResolutionSectionSpec {
     | "dynamicField"
     | "wbsLineTable"
     | "deliveryLineTable"
+    | "lineTypeTable"
     | "ibanSearch";
   label?: string;
   placeholder?: string;
@@ -81,6 +82,7 @@ export interface ResolutionSectionSpec {
   warningRowIndex?: number;
   wbsLines?: { lineNo: number; description: string; amount: number; hasMultipleAssignments?: boolean }[];
   deliveryLines?: { lineNo: number; poNumber: string; description: string; amount: number; currentDeliveryNote?: string }[];
+  lineTypeLines?: { lineNo: number; poNumber?: string; description: string; amount: number; currentLineType?: string }[];
   allowPartial?: boolean;
 }
 
@@ -187,6 +189,12 @@ function acctObjectWarning(sectionTitle: string): ResolutionPanelConfig {
     actions: [],
   };
 }
+
+const LINE_TYPE_LINES: ResolutionSectionSpec["lineTypeLines"] = [
+  { lineNo: 1, poNumber: "PO-2024-8210", description: "Consulting Services Q3", amount: 12400 },
+  { lineNo: 2, poNumber: "PO-2024-8210", description: "Travel & Expenses", amount: 1850 },
+  { lineNo: 3, poNumber: "PO-2024-8211", description: "Software Licensing", amount: 8650 },
+];
 
 const DELIVERY_LINES_BLANK: ResolutionSectionSpec["deliveryLines"] = [
   { lineNo: 1, poNumber: "PO-2024-6100", description: "Industrial Shelving Units", amount: 4200 },
@@ -721,12 +729,12 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
       return {
         sectionTitle: SECTION_LABELS.documentContextReview,
         fields: [
-          { id: "linetype", type: "select" as const, label: FIELD_LABELS.correctedValue, options: ["Goods", "Service", "Freight", "Material", "Text", "Expense"], showFor: ["correct"] },
+          { id: "lineTypes", type: "lineTypeTable" as const, lineTypeLines: LINE_TYPE_LINES, showFor: ["correct"] },
           { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote, showFor: ["keepval"] },
         ],
         actions: [
-          { id: "correct", title: "Correct value", description: "Provide the corrected value and reprocess", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["linetype"] },
-          { id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+          { id: "correct", title: "Correct value", description: "Select the correct line type for each affected line and reprocess", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["lineTypes"] },
+          { id: "keepval", title: "Keep Current Value", description: "The captured line type values are correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
         ],
       };
     }

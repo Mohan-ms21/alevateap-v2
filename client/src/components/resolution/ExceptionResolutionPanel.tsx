@@ -48,6 +48,7 @@ import {
   ComparisonCard,
   ComparisonSection,
   DeliveryLineTable,
+  LineTypeTable,
   DocumentSummaryCard,
   FieldCorrectionDatePicker,
   FieldCorrectionInput,
@@ -331,6 +332,15 @@ export default function ExceptionResolutionPanel({ isOpen, onClose, exception, o
             onChange={(v) => setValues((prev) => ({ ...prev, [field.id]: v }))}
           />
         );
+      case "lineTypeTable":
+        return (
+          <LineTypeTable
+            key={field.id}
+            id={field.id}
+            lines={field.lineTypeLines || []}
+            onChange={(v) => setValues((prev) => ({ ...prev, [field.id]: v }))}
+          />
+        );
       case "ibanSearch":
         return (
           <IbanSearch
@@ -394,7 +404,7 @@ export default function ExceptionResolutionPanel({ isOpen, onClose, exception, o
                 <p className="text-sm font-semibold">
                   Matched rule: <span className="font-semibold">{RULE_NAME_BY_TYPE[exception.type as StatusContext] ?? config.sectionTitle}</span>
                 </p>
-                <IssueSummaryStatement exception={exception} hideDocumentValue={config.fields.some((f) => f.type === "deliveryLineTable" || f.type === "wbsLineTable")} />
+                <IssueSummaryStatement exception={exception} hideDocumentValue={config.fields.some((f) => f.type === "deliveryLineTable" || f.type === "wbsLineTable" || f.type === "lineTypeTable")} />
               </div>
 
               {fields.map(renderSection)}
