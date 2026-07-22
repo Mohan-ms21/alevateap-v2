@@ -434,12 +434,24 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
     }
 
     const isTax = sc.includes("Tax Amount");
-    const isDoesNotEqualSum = sc.includes("Does Not Equal Sum of Lines");
     const fieldLabel = isTax ? "Document Header Tax Amount" : "Document Header Amount";
-    const calculatedValue = isTax
-      ? Math.round(exc.amount * 0.05 * 100) / 100
-      : Math.round(exc.amount * 0.99 * 100) / 100;
-    const prefill = isDoesNotEqualSum ? fmt(calculatedValue) : undefined;
+    let calculatedValue: number;
+    if (sc.includes("Does Not Equal Sum of Lines")) {
+      calculatedValue = isTax
+        ? Math.round(exc.amount * 0.05 * 100) / 100
+        : Math.round(exc.amount * 0.99 * 100) / 100;
+    } else if (sc.includes("Exceeds % of Net Amount")) {
+      calculatedValue = isTax
+        ? Math.round(exc.amount * 0.04 * 100) / 100
+        : Math.round(exc.amount * 0.92 * 100) / 100;
+    } else if (sc.includes("Is Negative")) {
+      calculatedValue = isTax
+        ? Math.round(Math.abs(exc.amount) * 0.05 * 100) / 100
+        : Math.round(Math.abs(exc.amount) * 100) / 100;
+    } else {
+      calculatedValue = Math.round(exc.amount * 100) / 100;
+    }
+    const prefill = fmt(calculatedValue);
 
     return {
       sectionTitle: SECTION_LABELS.amountCalculationReview,
