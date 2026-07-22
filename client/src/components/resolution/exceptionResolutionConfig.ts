@@ -463,7 +463,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
           { id: "deliveryNotes", type: "deliveryLineTable" as const, deliveryLines: DELIVERY_LINES_BLANK, showFor: ["add"] },
         ],
         actions: [
-          { id: "add", title: "Save Delivery Notes and Reprocess", description: "Enter missing delivery note numbers for all line items", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["deliveryNotes"] },
+          { id: "add", title: "Add Missing Value", description: "Provide the missing value and reprocess", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["deliveryNotes"] },
         ],
       };
     }
