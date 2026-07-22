@@ -695,6 +695,15 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
         actions: [],
       };
     }
+    if (sc === "Source Is Not Empty") {
+      return {
+        sectionTitle: SECTION_LABELS.documentContextReview,
+        fields: [
+          { id: "warn", type: "alert" as const, variant: "warning" as const, text: ALERT_TEXT.openDocumentToResolve },
+        ],
+        actions: [],
+      };
+    }
     if (sc.startsWith("Source")) {
       return {
         sectionTitle: SECTION_LABELS.documentContextReview,
