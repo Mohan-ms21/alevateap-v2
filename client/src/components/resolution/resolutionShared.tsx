@@ -628,7 +628,7 @@ export function buildIssueSummary(exception: Exception): { conditionSentence: st
   // Append "days" only when the trailing number is a duration in days —
   // i.e. the sentence ends with a bare number, doesn't already contain
   // "days" (e.g. "configured days 30"), and isn't a percentage ("% … 15").
-  if (/\d+$/.test(conditionSentence) && !conditionSentence.includes("days") && !conditionSentence.includes("%")) {
+  if (/\d+$/.test(conditionSentence) && !conditionSentence.includes("days") && !conditionSentence.includes("%") && !conditionSentence.includes("Count")) {
     conditionSentence = conditionSentence + " days";
   }
 
