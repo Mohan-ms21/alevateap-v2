@@ -697,14 +697,30 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
       { id: "accept", title: "Accept Date", description: "The document date is correct as captured", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
     ],
   }),
-  "Line Item Structure Issue": () => ({
-    sectionTitle: SECTION_LABELS.lineItemStructureReview,
-    fields: [],
-    actions: [
-      { id: "open", title: CTA_LABELS.openLineItems, description: "Review the line item table on the document detail page", icon: FileSearch, cta: CTA_LABELS.openLineItems, outcome: "open_lines", toastTitle: TOAST_LABELS.openingLineItems },
-      { id: "accept", title: "Accept Line Structure", description: "The line structure is correct as captured", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
-    ],
-  }),
+  "Line Item Structure Issue": (exc) => {
+    const sc = exc.supportingConditionText || "";
+    const isCountOnly =
+      sc.includes("Greater Than") && !sc.includes("PO") ||
+      sc.includes("Less Than") && !sc.includes("PO") ||
+      sc.includes("Equals") && !sc.includes("PO");
+    if (isCountOnly) {
+      return {
+        sectionTitle: SECTION_LABELS.lineItemStructureReview,
+        fields: [
+          { id: "warn", type: "alert" as const, variant: "warning" as const, text: ALERT_TEXT.openDocumentToResolve },
+        ],
+        actions: [],
+      };
+    }
+    return {
+      sectionTitle: SECTION_LABELS.lineItemStructureReview,
+      fields: [],
+      actions: [
+        { id: "open", title: CTA_LABELS.openLineItems, description: "Review the line item table on the document detail page", icon: FileSearch, cta: CTA_LABELS.openLineItems, outcome: "open_lines" as const, toastTitle: TOAST_LABELS.openingLineItems },
+        { id: "accept", title: "Accept Line Structure", description: "The line structure is correct as captured", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+      ],
+    };
+  },
   "UOM Mismatch": () => ({
     sectionTitle: SECTION_LABELS.uomReview,
     fields: [],
