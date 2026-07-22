@@ -434,12 +434,17 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
     }
 
     const isTaxDoesNotEqualSum = sc.includes("Tax Amount") && sc.includes("Does Not Equal Sum of Lines");
-    const taxSumPrefill = isTaxDoesNotEqualSum ? fmt(Math.round(exc.amount * 0.05 * 100) / 100) : undefined;
+    const isTotalDoesNotEqualSum = sc.includes("Total Amount") && sc.includes("Does Not Equal Sum of Lines");
+    const prefillValue = isTaxDoesNotEqualSum
+      ? fmt(Math.round(exc.amount * 0.05 * 100) / 100)
+      : isTotalDoesNotEqualSum
+        ? fmt(Math.round(exc.amount * 0.99 * 100) / 100)
+        : undefined;
 
     return {
       sectionTitle: SECTION_LABELS.amountCalculationReview,
       fields: [
-        { id: "amount", type: "input" as const, label: FIELD_LABELS.correctedValue, placeholder: taxSumPrefill || "Enter corrected amount...", showFor: ["correct"] },
+        { id: "amount", type: "input" as const, label: FIELD_LABELS.correctedValue, placeholder: prefillValue || "Enter corrected amount...", showFor: ["correct"] },
         { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote, showFor: ["keepval"] },
       ],
       actions: [
