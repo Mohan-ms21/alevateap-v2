@@ -2364,7 +2364,7 @@ export default function Exceptions() {
     },
     {
       id: "EXC-1505-001", invoice: "INV-2024-1505", vendor: "Meridian Industrial Parts",
-      type: "UOM Mismatch", supportingConditionText: "UOM Mismatch System-detected",
+      type: "UOM Mismatch", supportingConditionText: "UOM Does Not Match",
       status: "Needs Review", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
       severity: "medium", resolutionStatus: "open", daysOpen: 2, amount: 14900, dueDate: "2026-10-05",
       entityId: "US-100", receivedDate: "2026-07-21",
