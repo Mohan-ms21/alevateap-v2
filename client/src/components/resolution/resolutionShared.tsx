@@ -657,6 +657,8 @@ export function buildIssueSummary(exception: Exception): { conditionSentence: st
         documentValue = `${formatCurrency(exception.amount)} USD`;
         break;
       case "Line Item Structure Issue":
+        documentValue = exception.problematicValue ? `${exception.problematicValue} lines` : "Multiple line items";
+        break;
       case "Quantity Variance":
         documentValue = "Multiple line items";
         break;

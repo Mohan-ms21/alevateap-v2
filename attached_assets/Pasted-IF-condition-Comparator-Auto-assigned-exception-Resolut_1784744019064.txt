@@ -1,0 +1,175 @@
+IF condition
+
+Comparator
+
+Auto assigned exception
+
+Resolution options
+
+Total Amount
+
+Does Not Equal Sum of Lines
+
+Calculation / Amount Error
+
+Found in document: Header amount from document.
+
+Options:
+
+Correct value (default): 
+
+Show an input box for user to enter Document Header Amount, prefilled with calculated value = Total of line amounts (including tax amounts) + unplanned costs. 
+
+User can apply suggested value or enter a different value. 
+
+Submit button is enabled only when value exists in Document Header Amount field. 
+
+On Submit, update document header total amount and send document for reprocessing.
+
+Keep Current Value: The captured value is correct.
+
+Submitting should keep the values in header as is.
+
+Total Amount
+
+Exceeds % of Net Amount
+
+Calculation / Amount Error
+
+Found in document: Header amount from document.
+
+Options same as “Total Amount Does Not Equal Sum of Lines”, no prefilled value.
+
+Total Amount
+
+Is Negative
+
+Calculation / Amount Error
+
+Found in document: Header amount from document.
+
+Options same as “Total Amount Does Not Equal Sum of Lines”, no prefilled value.
+
+Tax Amount
+
+Does Not Equal Sum of Lines
+
+Calculation / Amount Error
+
+Found in document: Header Tax amount from document.
+
+Options:
+
+Correct value (default): 
+
+Show an input box for user to enter Document Header Tax Amount, prefilled with calculated value = Total of line Tax amounts. 
+
+User can apply suggested value or enter a different value. 
+
+Submit button is enabled only when value exists in Document Header Amount field. 
+
+On Submit, update document header total amount and send document for reprocessing.
+
+Keep Current Value: The captured value is correct.
+
+Submitting should keep the values in header as is.
+
+Tax Amount
+
+Exceeds % of Net Amount
+
+Calculation / Amount Error
+
+Found in document: Header Tax amount from document.
+
+Options same as “Tax Amount Does Not Equal Sum of Lines”, no prefilled value.
+
+Tax Amount
+
+Is Negative
+
+Calculation / Amount Error
+
+Found in document: Header Tax amount from document.
+
+Options same as “Tax Amount Does Not Equal Sum of Lines”, no prefilled value.
+
+Line Item Count
+
+Greater Than
+
+Line Item Structure Issue
+
+Found in document: Number of lines in document.
+
+Options: No resolution option for this. The user will need to open full document and make corrections in the invoice detail view.
+
+Line Item Count
+
+Less Than
+
+Line Item Structure Issue
+
+Found in document: Number of lines in document.
+
+Options: No resolution option for this. The user will need to open full document and make corrections in the invoice detail view.
+
+Line Item Count
+
+Equals
+
+Line Item Structure Issue
+
+Found in document: Number of lines in document.
+
+Options: No resolution option for this. The user will need to open full document and make corrections in the invoice detail view.
+
+Line Item Count
+
+Is Zero
+
+Line Item Structure Issue
+
+Found in document: Number of lines in document.
+
+Options: No resolution option for this. The user will need to open full document and make corrections in the invoice detail view.
+
+Line Item Count
+
+Greater Than PO Line Items
+
+Line Item Structure Issue
+
+Found in document: Number of lines in document.
+
+Options: No resolution option for this. The user will need to open full document and make corrections in the invoice detail view.
+
+Line Item Count
+
+Less Than PO Line Items
+
+Line Item Structure Issue
+
+Found in document: Number of lines in document.
+
+Options: No resolution option for this. The user will need to open full document and make corrections in the invoice detail view.
+
+Line Item Count
+
+Does Not Match PO Line Items
+
+Line Item Structure Issue
+
+Found in document: Number of lines in document.
+
+Options: No resolution option for this. The user will need to open full document and make corrections in the invoice detail view.
+
+Zero Value Document
+
+NA
+
+Calculation / Amount Error
+
+Found in document: Header Amount in document.
+
+Options: No resolution option for this. The user will need to open full document and make corrections in the invoice detail view.

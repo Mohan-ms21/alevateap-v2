@@ -421,23 +421,35 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
     ],
   }),
   "Calculation / Amount Error": (exc) => {
-    const lines = Math.round(exc.amount * 0.94 * 100) / 100;
-    const tax = Math.round(exc.amount * 0.05 * 100) / 100;
-    const diff = Math.round((exc.amount - lines - tax) * 100) / 100;
+    const sc = exc.supportingConditionText || "";
+
+    if (sc.includes("Zero Value Document")) {
+      return {
+        sectionTitle: SECTION_LABELS.amountCalculationReview,
+        fields: [
+          { id: "warn", type: "alert" as const, variant: "warning" as const, text: "This document has a zero total amount. Open the full document to review and correct the line items and header amounts directly." },
+        ],
+        actions: [],
+      };
+    }
+
+    const isTax = sc.includes("Tax Amount");
+    const isDoesNotEqualSum = sc.includes("Does Not Equal Sum of Lines");
+    const fieldLabel = isTax ? "Document Header Tax Amount" : "Document Header Amount";
+    const calculatedValue = isTax
+      ? Math.round(exc.amount * 0.05 * 100) / 100
+      : Math.round(exc.amount * 0.99 * 100) / 100;
+    const prefill = isDoesNotEqualSum ? fmt(calculatedValue) : undefined;
+
     return {
       sectionTitle: SECTION_LABELS.amountCalculationReview,
       fields: [
-        { id: "cmp", type: "compare", cards: [
-          { title: "Header Amount", rows: [["Total", fmt(exc.amount)]] },
-          { title: "Sum of Lines", rows: [["Total", fmt(lines)], ["Tax Amount", fmt(tax)]] },
-        ] },
-        { id: "warn", type: "alert", variant: "warning", text: `Difference of ${fmt(diff)} between header amount and sum of lines plus tax.` },
-        { id: "amount", type: "input", label: FIELD_LABELS.correctedValue, placeholder: fmt(lines + tax), showFor: ["header"] },
+        { id: "amount", type: "input" as const, label: fieldLabel, placeholder: prefill || "Enter corrected amount...", showFor: ["correct"] },
+        { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote, showFor: ["keepval"] },
       ],
       actions: [
-        { id: "header", title: "Correct Header Amount", description: "Update the header total to match the lines", icon: Banknote, cta: CTA_LABELS.submitResolution, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["amount"] },
-        { id: "lines", title: "Correct Line Amounts", description: "Adjust line amounts in the Line Items tab", icon: ListChecks, cta: CTA_LABELS.submitResolution, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess },
-        { id: "accept", title: "Accept Difference", description: "Approve the difference and continue", icon: CheckCircle, cta: CTA_LABELS.submitResolution, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+        { id: "correct", title: "Correct value", description: "Provide the corrected value and reprocess", icon: Banknote, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["amount"] },
+        { id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
       ],
     };
   },
