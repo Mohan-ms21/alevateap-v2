@@ -2193,14 +2193,14 @@ export default function Exceptions() {
     },
     {
       id: "EXC-1482-001", invoice: "INV-2024-1482", vendor: "Cascade Freight Solutions",
-      type: "Document Context Mismatch", supportingConditionText: "Document Type Does Not Equal Invoice",
+      type: "Document Context Mismatch", supportingConditionText: "Document Type Does Not Equal Standard Invoice",
       status: "Needs Review", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
       severity: "medium", resolutionStatus: "open", daysOpen: 3, amount: 16400, dueDate: "2026-09-12",
-      entityId: "US-100", receivedDate: "2026-07-19", problematicValue: "Pro Forma",
+      entityId: "US-100", receivedDate: "2026-07-19", problematicValue: "Down Payment",
     },
     {
       id: "EXC-1483-001", invoice: "INV-2024-1483", vendor: "Braxton Office Interiors",
-      type: "Document Context Mismatch", supportingConditionText: "Document Type Is One Of Credit Note, Pro Forma",
+      type: "Document Context Mismatch", supportingConditionText: "Document Type Is One Of Credit Note, Down Payment",
       status: "Needs Review", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
       severity: "medium", resolutionStatus: "open", daysOpen: 2, amount: 9100, dueDate: "2026-09-13",
       entityId: "DE-100", receivedDate: "2026-07-21", problematicValue: "Credit Note",
