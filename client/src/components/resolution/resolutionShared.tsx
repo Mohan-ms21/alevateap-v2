@@ -696,7 +696,7 @@ export function buildIssueSummary(exception: Exception): { conditionSentence: st
   return { conditionSentence, documentValue };
 }
 
-export function IssueSummaryStatement({ exception }: { exception: Exception }) {
+export function IssueSummaryStatement({ exception, hideDocumentValue }: { exception: Exception; hideDocumentValue?: boolean }) {
   const { conditionSentence, documentValue } = buildIssueSummary(exception);
   if (!conditionSentence) return null;
   return (
@@ -710,10 +710,12 @@ export function IssueSummaryStatement({ exception }: { exception: Exception }) {
           {conditionSentence}
         </p>
       </div>
-      <div className="pl-6 space-y-0.5">
-        <p className="text-xs text-muted-foreground">Found in document</p>
-        <p className="text-sm font-medium" data-testid="text-document-value">{documentValue}</p>
-      </div>
+      {!hideDocumentValue && (
+        <div className="pl-6 space-y-0.5">
+          <p className="text-xs text-muted-foreground">Found in document</p>
+          <p className="text-sm font-medium" data-testid="text-document-value">{documentValue}</p>
+        </div>
+      )}
     </div>
   );
 }

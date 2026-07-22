@@ -394,7 +394,7 @@ export default function ExceptionResolutionPanel({ isOpen, onClose, exception, o
                 <p className="text-sm font-semibold">
                   Matched rule: <span className="font-semibold">{RULE_NAME_BY_TYPE[exception.type as StatusContext] ?? config.sectionTitle}</span>
                 </p>
-                <IssueSummaryStatement exception={exception} />
+                <IssueSummaryStatement exception={exception} hideDocumentValue={config.fields.some((f) => f.type === "deliveryLineTable" || f.type === "wbsLineTable")} />
               </div>
 
               {fields.map(renderSection)}
