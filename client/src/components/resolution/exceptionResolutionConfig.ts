@@ -371,14 +371,16 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
       { id: "duplicate", title: CTA_LABELS.confirmDuplicate, description: "Reject this document as a duplicate of the existing one", icon: Copy, cta: CTA_LABELS.confirmDuplicate, outcome: "resolve_reject", toastTitle: TOAST_LABELS.confirmedDuplicate, warning: "This will reject and cancel the document. The existing document remains unaffected." },
     ],
   }),
-  "Closed / Invalid PO": () => ({
+  "Closed / Invalid PO": (exc) => ({
     sectionTitle: SECTION_LABELS.poValidation,
     fields: [
-      { id: "po_info", type: "kv", label: "Current PO", rows: [["PO Number", "PO-2023-8841"], ["PO Status", "Closed"], ["Entity", "US-100"]] },
-      { id: "po", type: "search", label: FIELD_LABELS.correctedValue, placeholder: "Search open purchase orders...", showFor: ["replace"] },
+      { id: "po_info", type: "kv" as const, label: "Found in document", rows: [["PO Number", exc.problematicValue || "PO-2023-8841"], ["PO Status", "Closed / Invalid"]] as [string, string][] },
+      { id: "po", type: "search" as const, label: FIELD_LABELS.correctedValue, placeholder: "Search open purchase orders...", showFor: ["replace"] },
+      { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote, showFor: ["keepval"] },
     ],
     actions: [
-      { id: "replace", title: "Replace PO", description: "Link the document to a valid open purchase order", icon: FileSearch, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["po"] },
+      { id: "replace", title: "Update PO Reference", description: "Link the document to a valid open purchase order and reprocess", icon: FileSearch, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["po"] },
+      { id: "keepval", title: "Keep Current Value", description: "The PO reference on the document is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
     ],
   }),
   "Missing Header PO Reference": () => ({

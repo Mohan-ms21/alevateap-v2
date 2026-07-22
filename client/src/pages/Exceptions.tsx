@@ -2284,6 +2284,21 @@ export default function Exceptions() {
       severity: "medium", resolutionStatus: "open", daysOpen: 1, amount: 14300, dueDate: "2026-09-24",
       entityId: "US-100", receivedDate: "2026-07-22",
     },
+    {
+      id: "EXC-1495-001", invoice: "INV-2024-1495", vendor: "Hartwell Office Supplies GmbH",
+      type: "Missing Header PO Reference", supportingConditionText: "Missing Header PO Number System-detected",
+      status: "Needs Review", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
+      severity: "medium", resolutionStatus: "open", daysOpen: 2, amount: 6850, dueDate: "2026-09-25",
+      entityId: "DE-100", receivedDate: "2026-07-21",
+    },
+    {
+      id: "EXC-1496-001", invoice: "INV-2024-1496", vendor: "Crestline Distribution Ltd.",
+      type: "Closed / Invalid PO", supportingConditionText: "PO Invalid / Closed System-detected",
+      problematicValue: "PO-2024-4455",
+      status: "Needs Review", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
+      severity: "high", resolutionStatus: "open", daysOpen: 3, amount: 22400, dueDate: "2026-09-26",
+      entityId: "US-100", receivedDate: "2026-07-20",
+    },
   ]);
 
   // Filter exceptions based on selected scope
