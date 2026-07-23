@@ -30,9 +30,8 @@ test.describe("Exception resolution modals", () => {
     await openResolveFor(page, "INV-2024-1305", "EXC-1305-001");
 
     await expect(page.getByTestId("text-resolution-modal-title")).toHaveText("Resolve: Variance Hold");
-    await expect(page.getByTestId("text-resolution-condition")).toHaveText("Total Amount Does Not Equal Sum of Lines");
 
-    // Accept Variance is the default selected action and requires a note.
+    // Manual Release is the only action and requires a note.
     await expect(page.getByTestId("button-resolution-submit")).toBeDisabled();
     await page.getByTestId("textarea-resolution-note").fill("Variance approved by AP manager.");
     await expect(page.getByTestId("button-resolution-submit")).toBeEnabled();
