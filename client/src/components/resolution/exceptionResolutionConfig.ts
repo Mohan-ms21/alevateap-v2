@@ -798,6 +798,14 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
     ],
     actions: [],
   }),
+  "Multiple Conditions": () => ({
+    sectionTitle: "Multiple Rule Violations",
+    hideDocumentValue: true,
+    fields: [
+      { id: "warn", type: "alert" as const, variant: "warning" as const, text: ALERT_TEXT.openDocumentToResolve },
+    ],
+    actions: [],
+  }),
   "UOM Mismatch": () => ({
     sectionTitle: SECTION_LABELS.uomReview,
     hideDocumentValue: true,
