@@ -5523,24 +5523,12 @@ function InvoiceContent({
               {/* Header row */}
               <div className="flex items-center justify-between gap-4">
                 <h2 className="text-base font-medium">Comments ({comments.length})</h2>
-                <div className="flex items-center gap-1 border rounded-md p-0.5 bg-muted/30">
-                  <Button variant={chatTab === "all" ? "default" : "ghost"} size="sm" className="text-xs" onClick={() => setChatTab("all")} data-testid="button-comments-all">
-                    All <span className="ml-1 text-[10px] opacity-60">{comments.length}</span>
-                  </Button>
-                  <Button variant={chatTab === "internal" ? "default" : "ghost"} size="sm" className="text-xs" onClick={() => setChatTab("internal")} data-testid="button-comments-internal">
-                    <Lock className="h-3 w-3 mr-1" />Internal <span className="ml-1 text-[10px] opacity-60">{comments.filter(c => c.isInternal).length}</span>
-                  </Button>
-                  <Button variant={chatTab === "supplier" ? "default" : "ghost"} size="sm" className="text-xs" onClick={() => setChatTab("supplier")} data-testid="button-comments-supplier">
-                    <Globe className="h-3 w-3 mr-1" />Supplier <span className="ml-1 text-[10px] opacity-60">{comments.filter(c => !c.isInternal).length}</span>
-                  </Button>
-                </div>
               </div>
 
               {/* Comment list card */}
               <Card>
                 <CardContent className="p-0">
                   {comments
-                    .filter(c => chatTab === "all" || (chatTab === "internal" && c.isInternal) || (chatTab === "supplier" && !c.isInternal))
                     .map((comment, idx, arr) => (
                     <div
                       key={comment.id}
