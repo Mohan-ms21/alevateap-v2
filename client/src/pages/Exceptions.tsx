@@ -604,7 +604,7 @@ export default function Exceptions() {
       invoice: "INV-2024-1400",
       vendor: "Blocked Supplier Inc.",
       type: "Supplier Blocked",
-      supportingConditionText: "Supplier Blocked Is Any Of Payment Block, Posting Block",
+      supportingConditionText: "Supplier Blocked Is None Of Blocked for Posting",
       status: "Needs Review",
       assignedTo: "MDM Specialist",
       taskOwner: "MDM Specialist",

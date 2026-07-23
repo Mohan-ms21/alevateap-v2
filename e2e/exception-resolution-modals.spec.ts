@@ -72,10 +72,10 @@ test.describe("Exception resolution modals", () => {
     await expect(modal.getByText("Existing Document", { exact: true })).toBeVisible();
     await expect(modal.getByText("INV-2024-1198")).toBeVisible();
 
-    // Selecting Confirm Duplicate shows a warning and changes the CTA.
+    // Selecting Confirm Duplicate shows a warning and the CTA reflects the action.
     await page.getByTestId("action-card-duplicate").click();
     await expect(page.getByTestId("alert-action-warning")).toBeVisible();
-    await expect(page.getByTestId("button-resolution-submit")).toHaveText("Submit");
+    await expect(page.getByTestId("button-resolution-submit")).toHaveText("Confirm Duplicate");
 
     await page.getByTestId("button-resolution-submit").click();
     await expect(page.getByText("Document confirmed as duplicate.").first()).toBeVisible();
