@@ -54,3 +54,9 @@ id = "_eXjaRERksMsU2FZsfrK8"
 uri = "file://docs/PRD-Attachments.md"
 type = "text"
 title = "PRD: Invoice Attachments (AP2.0 Confluence Template)"
+
+[[outputs]]
+id = "_mWWy9ITXCKDBx3fhpVXW"
+uri = "file://docs/Alevate AP v2.0 Feature List.md"
+type = "text"
+title = "Alevate AP v2.0 Feature List"
