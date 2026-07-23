@@ -430,7 +430,7 @@ export default function ExceptionResolutionPanel({ isOpen, onClose, exception, o
 
               {fields.map(renderSection)}
 
-              {config.actions.length > 0 && (
+              {config.actions.length > 1 && (
                 <div className="space-y-2">
                   <p className="text-xs font-medium text-muted-foreground">Resolution action</p>
                   {config.actions.map((a) => (
@@ -470,7 +470,7 @@ export default function ExceptionResolutionPanel({ isOpen, onClose, exception, o
             </Button>
             {action && (
               <Button onClick={handleSubmit} disabled={!canSubmit} data-testid="button-resolution-submit">
-                Submit
+                {action.cta ?? "Submit"}
               </Button>
             )}
           </SheetFooter>

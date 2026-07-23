@@ -46,21 +46,17 @@ test.describe("Exception resolution modals", () => {
     await expect(page.getByTestId("metric-resolved-today")).toHaveText("9");
   });
 
-  test("Compliance Hold: release gated by checklist and note", async ({ page }) => {
+  test("Compliance Hold: manual release gated by mandatory note", async ({ page }) => {
     await openResolveFor(page, "INV-2024-1300", "EXC-1300-001");
 
     await expect(page.getByTestId("text-resolution-modal-title")).toHaveText("Resolve: Compliance Hold");
     await expect(page.getByTestId("text-resolution-condition")).toHaveText("Supplier Country Is One Of IR, KP");
 
-    // Release Compliance Hold selected by default; requires checklist + note.
+    // No action selector shown for single-action holds; button disabled until note filled.
     await expect(page.getByTestId("button-resolution-submit")).toBeDisabled();
     await page.getByTestId("textarea-resolution-note").fill("All compliance checks cleared.");
-    await expect(page.getByTestId("button-resolution-submit")).toBeDisabled();
-
-    await page.getByTestId("checkbox-resolution-checklist-0").click();
-    await page.getByTestId("checkbox-resolution-checklist-1").click();
-    await page.getByTestId("checkbox-resolution-checklist-2").click();
     await expect(page.getByTestId("button-resolution-submit")).toBeEnabled();
+    await expect(page.getByTestId("button-resolution-submit")).toHaveText("Manual Release");
 
     await page.getByTestId("button-resolution-submit").click();
     await expect(page.getByText("Exception resolved. Document processing can continue.").first()).toBeVisible();

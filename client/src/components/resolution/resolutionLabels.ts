@@ -18,6 +18,7 @@ export const CTA_LABELS = {
   requestBuyerReview: "Request Buyer Review",
   requestMdmReview: "Request MDM Review",
   reassign: "Reassign",
+  manualRelease: "Manual Release",
 } as const;
 
 export const SECTION_LABELS = {

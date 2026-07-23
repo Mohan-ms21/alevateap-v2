@@ -2377,6 +2377,62 @@ export default function Exceptions() {
       severity: "medium", resolutionStatus: "open", daysOpen: 3, amount: 19200, dueDate: "2026-10-06",
       entityId: "DE-100", receivedDate: "2026-07-20",
     },
+    {
+      id: "EXC-1507-001", invoice: "INV-2024-1507", vendor: "Meridian Capital Partners",
+      type: "Compliance Hold", supportingConditionText: "Compliance Hold",
+      status: "On Hold", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
+      severity: "high", resolutionStatus: "open", daysOpen: 6, amount: 38500, dueDate: "2026-10-07",
+      entityId: "US-100", receivedDate: "2026-07-17",
+    },
+    {
+      id: "EXC-1508-001", invoice: "INV-2024-1508", vendor: "Pinnacle Legal Services GmbH",
+      type: "Legal Hold", supportingConditionText: "Legal Hold",
+      status: "On Hold", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
+      severity: "high", resolutionStatus: "open", daysOpen: 12, amount: 61200, dueDate: "2026-10-08",
+      entityId: "DE-100", receivedDate: "2026-07-11",
+    },
+    {
+      id: "EXC-1509-001", invoice: "INV-2024-1509", vendor: "Sunridge Office Supplies Ltd.",
+      type: "AP Processing Hold", supportingConditionText: "AP Processing Hold",
+      status: "On Hold", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
+      severity: "medium", resolutionStatus: "open", daysOpen: 3, amount: 4700, dueDate: "2026-10-09",
+      entityId: "US-100", receivedDate: "2026-07-20",
+    },
+    {
+      id: "EXC-1510-001", invoice: "INV-2024-1510", vendor: "Helix Pharma Distributors",
+      type: "Supplier Investigation", supportingConditionText: "Supplier Investigation",
+      status: "On Hold", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
+      severity: "high", resolutionStatus: "open", daysOpen: 8, amount: 52300, dueDate: "2026-10-10",
+      entityId: "DE-100", receivedDate: "2026-07-15",
+    },
+    {
+      id: "EXC-1511-001", invoice: "INV-2024-1511", vendor: "Bridgeway Freight Solutions",
+      type: "Disputed", supportingConditionText: "Disputed",
+      status: "On Hold", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
+      severity: "high", resolutionStatus: "open", daysOpen: 9, amount: 29800, dueDate: "2026-10-11",
+      entityId: "US-100", receivedDate: "2026-07-14",
+    },
+    {
+      id: "EXC-1512-001", invoice: "INV-2024-1512", vendor: "Redstone Engineering AG",
+      type: "Variance Hold", supportingConditionText: "Variance Hold",
+      status: "On Hold", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
+      severity: "medium", resolutionStatus: "open", daysOpen: 4, amount: 17600, dueDate: "2026-10-12",
+      entityId: "DE-100", receivedDate: "2026-07-19",
+    },
+    {
+      id: "EXC-1513-001", invoice: "INV-2024-1513", vendor: "Cascade Manufacturing BV",
+      type: "Quality Hold", supportingConditionText: "Quality Hold",
+      status: "On Hold", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
+      severity: "medium", resolutionStatus: "open", daysOpen: 5, amount: 23100, dueDate: "2026-10-13",
+      entityId: "US-100", receivedDate: "2026-07-18",
+    },
+    {
+      id: "EXC-1514-001", invoice: "INV-2024-1514", vendor: "Talbot Consulting Group",
+      type: "Internal Inquiry", supportingConditionText: "Internal Inquiry",
+      status: "On Hold", assignedTo: "AP Specialist", taskOwner: "AP Specialist", taskOwnerRole: "User Group",
+      severity: "low", resolutionStatus: "open", daysOpen: 2, amount: 8900, dueDate: "2026-10-14",
+      entityId: "DE-100", receivedDate: "2026-07-21",
+    },
   ]);
 
   // Filter exceptions based on selected scope
