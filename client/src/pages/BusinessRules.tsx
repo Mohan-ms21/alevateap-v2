@@ -480,6 +480,7 @@ interface Action {
   holdReason?: string;
   subStatusMode?: "auto" | "custom";
   customSubStatus?: string;
+  customSubStatusField?: string;
   assigneeId?: string;
   exceptionReason?: string;
   exceptionReasonLabel?: string;
@@ -5943,6 +5944,19 @@ export default function BusinessRules() {
     return conditions;
   };
 
+  const getConditionFieldLabel = (fieldValue: string): string => {
+    const entry = [
+      ...(smartConditionLibrary as { value: string; label: string }[]),
+      ...(autoApprovalConditionLibrary as { value: string; label: string }[]),
+      ...(exceptionConditionLibrary as { value: string; label: string }[]),
+      ...(validationConditionLibrary as { value: string; label: string }[]),
+      ...(routingConditionLibrary as { value: string; label: string }[]),
+      ...(codingConditionLibrary as { value: string; label: string }[]),
+      ...(matchingConditionLibrary as { value: string; label: string }[]),
+    ].find(c => c.value === fieldValue);
+    return entry?.label ?? fieldValue.replace(/_/g, " ").replace(/\b\w/g, l => l.toUpperCase());
+  };
+
   const handleSort = (column: SortColumn) => {
     if (sortColumn === column) {
       setSortDirection(prev => prev === "asc" ? "desc" : "asc");
@@ -9512,25 +9526,48 @@ export default function BusinessRules() {
                                               
                                               {/* Custom Status Dropdown - only show when custom is selected */}
                                               {subStatusMode === "custom" && (
-                                                <Select 
-                                                  value={action.customSubStatus || "vendor_investigation"} 
-                                                  onValueChange={(v) => updateAction(action.id, "customSubStatus", v)}
-                                                >
-                                                  <SelectTrigger className="w-[220px] mt-2" data-testid={`select-custom-substatus-${action.id}`}>
-                                                    <SelectValue placeholder="Select status..." />
-                                                  </SelectTrigger>
-                                                  <SelectContent>
-                                                    <SelectItem value="price_variance">Price Variance</SelectItem>
-                                                    <SelectItem value="quantity_variance">Quantity Variance</SelectItem>
-                                                    <SelectItem value="tax_variance">Tax Variance</SelectItem>
-                                                    <SelectItem value="missing_po_reference">Missing Header PO Reference</SelectItem>
-                                                    <SelectItem value="missing_cost_objects">Missing Cost Objects</SelectItem>
-                                                    <SelectItem value="missing_gr">Missing GR</SelectItem>
-                                                    <SelectItem value="vendor_investigation">Supplier Investigation</SelectItem>
-                                                    <SelectItem value="complex_exception">Complex Exception</SelectItem>
-                                                    <SelectItem value="suspected_fraud">Suspected Fraud</SelectItem>
-                                                  </SelectContent>
-                                                </Select>
+                                                <div className="flex flex-wrap gap-2 mt-2">
+                                                  <Select 
+                                                    value={action.customSubStatus || "vendor_investigation"} 
+                                                    onValueChange={(v) => updateAction(action.id, "customSubStatus", v)}
+                                                  >
+                                                    <SelectTrigger className="w-[220px]" data-testid={`select-custom-substatus-${action.id}`}>
+                                                      <SelectValue placeholder="Select status..." />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                      <SelectItem value="price_variance">Price Variance</SelectItem>
+                                                      <SelectItem value="quantity_variance">Quantity Variance</SelectItem>
+                                                      <SelectItem value="tax_variance">Tax Variance</SelectItem>
+                                                      <SelectItem value="missing_po_reference">Missing Header PO Reference</SelectItem>
+                                                      <SelectItem value="missing_cost_objects">Missing Cost Objects</SelectItem>
+                                                      <SelectItem value="missing_gr">Missing GR</SelectItem>
+                                                      <SelectItem value="vendor_investigation">Supplier Investigation</SelectItem>
+                                                      <SelectItem value="complex_exception">Complex Exception</SelectItem>
+                                                      <SelectItem value="suspected_fraud">Suspected Fraud</SelectItem>
+                                                    </SelectContent>
+                                                  </Select>
+                                                  {(() => {
+                                                    const uniqueFields = [...new Map(allConditions.filter(c => c.field).map(c => [c.field, c])).values()];
+                                                    if (uniqueFields.length === 0) return null;
+                                                    return (
+                                                      <Select
+                                                        value={action.customSubStatusField || ""}
+                                                        onValueChange={(v) => updateAction(action.id, "customSubStatusField", v)}
+                                                      >
+                                                        <SelectTrigger className="w-[220px]" data-testid={`select-custom-substatus-field-${action.id}`}>
+                                                          <SelectValue placeholder="Raised against field..." />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                          {uniqueFields.map(c => (
+                                                            <SelectItem key={c.field} value={c.field}>
+                                                              {getConditionFieldLabel(c.field)}
+                                                            </SelectItem>
+                                                          ))}
+                                                        </SelectContent>
+                                                      </Select>
+                                                    );
+                                                  })()}
+                                                </div>
                                               )}
                                             </div>
                                           </div>
@@ -10055,21 +10092,44 @@ export default function BusinessRules() {
                                               </p>
                                               {subStatusMode === "custom" && (
                                                 <>
-                                                  <Select
-                                                    value={action.customSubStatus || ""}
-                                                    onValueChange={(v) => updateAction(action.id, "customSubStatus", v)}
-                                                  >
-                                                    <SelectTrigger className="w-[280px] mt-2" data-testid={`select-dq-custom-substatus-${action.id}`}>
-                                                      <SelectValue placeholder="Select exception reason..." />
-                                                    </SelectTrigger>
-                                                    <SelectContent>
-                                                      {flagReviewExceptionCatalog.map((exc) => (
-                                                        <SelectItem key={exc.value} value={exc.value}>
-                                                          {exc.label}
-                                                        </SelectItem>
-                                                      ))}
-                                                    </SelectContent>
-                                                  </Select>
+                                                  <div className="flex flex-wrap gap-2 mt-2">
+                                                    <Select
+                                                      value={action.customSubStatus || ""}
+                                                      onValueChange={(v) => updateAction(action.id, "customSubStatus", v)}
+                                                    >
+                                                      <SelectTrigger className="w-[240px]" data-testid={`select-dq-custom-substatus-${action.id}`}>
+                                                        <SelectValue placeholder="Select exception reason..." />
+                                                      </SelectTrigger>
+                                                      <SelectContent>
+                                                        {flagReviewExceptionCatalog.map((exc) => (
+                                                          <SelectItem key={exc.value} value={exc.value}>
+                                                            {exc.label}
+                                                          </SelectItem>
+                                                        ))}
+                                                      </SelectContent>
+                                                    </Select>
+                                                    {(() => {
+                                                      const uniqueFields = [...new Map(allConditions.filter(c => c.field).map(c => [c.field, c])).values()];
+                                                      if (uniqueFields.length === 0) return null;
+                                                      return (
+                                                        <Select
+                                                          value={action.customSubStatusField || ""}
+                                                          onValueChange={(v) => updateAction(action.id, "customSubStatusField", v)}
+                                                        >
+                                                          <SelectTrigger className="w-[240px]" data-testid={`select-dq-custom-substatus-field-${action.id}`}>
+                                                            <SelectValue placeholder="Raised against field..." />
+                                                          </SelectTrigger>
+                                                          <SelectContent>
+                                                            {uniqueFields.map(c => (
+                                                              <SelectItem key={c.field} value={c.field}>
+                                                                {getConditionFieldLabel(c.field)}
+                                                              </SelectItem>
+                                                            ))}
+                                                          </SelectContent>
+                                                        </Select>
+                                                      );
+                                                    })()}
+                                                  </div>
                                                   {action.customSubStatus && getFlagReviewException(action.customSubStatus)?.description && (
                                                     <p className="text-xs text-muted-foreground mt-1" data-testid={`text-dq-exception-description-${action.id}`}>
                                                       {getFlagReviewException(action.customSubStatus)?.description}
