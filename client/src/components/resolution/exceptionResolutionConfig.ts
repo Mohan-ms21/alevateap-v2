@@ -70,7 +70,8 @@ export interface ResolutionSectionSpec {
     | "lineTypeTable"
     | "uomLineTable"
     | "supplierSearch"
-    | "ibanSearch";
+    | "ibanSearch"
+    | "ibanDropdown";
   label?: string;
   placeholder?: string;
   options?: string[];
@@ -86,6 +87,7 @@ export interface ResolutionSectionSpec {
   deliveryLines?: { lineNo: number; poNumber: string; description: string; amount: number; currentDeliveryNote?: string }[];
   lineTypeLines?: { lineNo: number; poNumber?: string; description: string; amount: number; currentLineType?: string }[];
   uomLines?: { lineNo: number; poNumber?: string; description: string; poUom: string; amount: number; currentLineUom?: string }[];
+  bankAccounts?: { iban: string; bankName: string; type: string }[];
   defaultValue?: string;
   allowPartial?: boolean;
 }
@@ -201,17 +203,32 @@ const UOM_LINES: ResolutionSectionSpec["uomLines"] = [
   { lineNo: 2, poNumber: "PO-2024-7301", description: "Copper Fittings", poUom: "KG", amount: 3200 },
   { lineNo: 3, poNumber: "PO-2024-7302", description: "Insulation Material", poUom: "M2", amount: 2100 },
 ];
+const UOM_LINES_1: ResolutionSectionSpec["uomLines"] = [
+  { lineNo: 1, poNumber: "PO-2024-7301", description: "Steel Pipes 50mm", poUom: "EA", amount: 9600, currentLineUom: "KG" },
+];
+
+const SINGLE_UOM_INVOICES = new Set(["INV-2024-1505"]);
 
 const LINE_TYPE_LINES: ResolutionSectionSpec["lineTypeLines"] = [
   { lineNo: 1, poNumber: "PO-2024-8210", description: "Consulting Services Q3", amount: 12400 },
   { lineNo: 2, poNumber: "PO-2024-8210", description: "Travel & Expenses", amount: 1850 },
   { lineNo: 3, poNumber: "PO-2024-8211", description: "Software Licensing", amount: 8650 },
 ];
+const LINE_TYPE_LINES_1: ResolutionSectionSpec["lineTypeLines"] = [
+  { lineNo: 1, poNumber: "PO-2024-8210", description: "Consulting Services Q3", amount: 12400 },
+];
+
+const SINGLE_LINE_TYPE_INVOICES = new Set([
+  "INV-2024-1485", "INV-2024-1486", "INV-2024-1487", "INV-2024-1488",
+]);
 
 const DELIVERY_LINES_BLANK: ResolutionSectionSpec["deliveryLines"] = [
   { lineNo: 1, poNumber: "PO-2024-6100", description: "Industrial Shelving Units", amount: 4200 },
   { lineNo: 2, poNumber: "PO-2024-6100", description: "Packing Materials", amount: 875 },
   { lineNo: 3, poNumber: "PO-2024-6101", description: "Safety Equipment", amount: 3150 },
+];
+const DELIVERY_LINES_BLANK_1: ResolutionSectionSpec["deliveryLines"] = [
+  { lineNo: 1, poNumber: "PO-2024-6100", description: "Industrial Shelving Units", amount: 4200 },
 ];
 
 const DELIVERY_LINES_EXISTING: ResolutionSectionSpec["deliveryLines"] = [
@@ -219,12 +236,68 @@ const DELIVERY_LINES_EXISTING: ResolutionSectionSpec["deliveryLines"] = [
   { lineNo: 2, poNumber: "PO-2024-6100", description: "Packing Materials", amount: 875, currentDeliveryNote: "DN-2024-00892" },
   { lineNo: 3, poNumber: "PO-2024-6101", description: "Safety Equipment", amount: 3150, currentDeliveryNote: "DN-2024-00893" },
 ];
+const DELIVERY_LINES_EXISTING_1: ResolutionSectionSpec["deliveryLines"] = [
+  { lineNo: 1, poNumber: "PO-2024-6100", description: "Industrial Shelving Units", amount: 4200, currentDeliveryNote: "DN-2024-00891" },
+];
 
 const DELIVERY_LINES_BAD: ResolutionSectionSpec["deliveryLines"] = [
   { lineNo: 1, poNumber: "PO-2024-6100", description: "Industrial Shelving Units", amount: 4200, currentDeliveryNote: "DN-TEMP-2024-001" },
   { lineNo: 2, poNumber: "PO-2024-6100", description: "Packing Materials", amount: 875, currentDeliveryNote: "DN-TEMP-2024-002" },
   { lineNo: 3, poNumber: "PO-2024-6101", description: "Safety Equipment", amount: 3150, currentDeliveryNote: "DN-TEMP-2024-003" },
 ];
+const DELIVERY_LINES_BAD_1: ResolutionSectionSpec["deliveryLines"] = [
+  { lineNo: 1, poNumber: "PO-2024-6100", description: "Industrial Shelving Units", amount: 4200, currentDeliveryNote: "DN-TEMP-2024-001" },
+];
+
+const SINGLE_LINE_DELIVERY_INVOICES = new Set([
+  "INV-2024-1441", "INV-2024-1442", "INV-2024-1443",
+  "INV-2024-1444", "INV-2024-1445", "INV-2024-1446",
+]);
+
+const OPEN_DOCUMENT_INVOICES = new Set([
+  "INV-2024-1410", "INV-2024-1437", "INV-2024-1438",
+  "INV-2024-1439", "INV-2024-1440", "INV-2024-1412",
+]);
+
+const NO_KEEPVAL_INVOICES = new Set([
+  "INV-2024-1405", "INV-2024-1420", "INV-2024-1421", "INV-2024-1422", "INV-2024-1423",
+  "INV-2024-1424", "INV-2024-1425", "INV-2024-1427", "INV-2024-1411", "INV-2024-1429",
+  "INV-2024-1430", "INV-2024-1431", "INV-2024-1432", "INV-2024-1433", "INV-2024-1434",
+  "INV-2024-1435", "INV-2024-1436",
+  "INV-2024-1442", "INV-2024-1443", "INV-2024-1444", "INV-2024-1445", "INV-2024-1446",
+  "INV-2024-1489", "INV-2024-1490", "INV-2024-1491", "INV-2024-1492", "INV-2024-1493", "INV-2024-1494",
+  "INV-2024-1495", "INV-2024-1496",
+  "INV-2024-1505",
+]);
+
+const IBAN_DROPDOWN_INVOICES = new Set([
+  "INV-2024-1447", "INV-2024-1448", "INV-2024-1449",
+  "INV-2024-1450", "INV-2024-1451", "INV-2024-1452",
+]);
+
+const INVOICE_BANK_ACCOUNTS: Record<string, { iban: string; bankName: string; type: string }[]> = {
+  "INV-2024-1447": [
+    { iban: "NL91 ABNA 0417 1643 00", bankName: "ABN AMRO", type: "Primary" },
+    { iban: "DE89 3704 0044 0532 0130 00", bankName: "Commerzbank AG", type: "Secondary" },
+  ],
+  "INV-2024-1448": [],
+  "INV-2024-1449": [
+    { iban: "DE89 3704 0044 0532 0130 00", bankName: "Commerzbank AG", type: "Primary" },
+    { iban: "DE02 1203 0000 0000 2020 51", bankName: "Deutsche Kreditbank", type: "Secondary" },
+  ],
+  "INV-2024-1450": [
+    { iban: "DE27 1007 7777 0209 2967 00", bankName: "Deutsche Bank", type: "Primary" },
+    { iban: "DE02 1203 0000 0000 2020 51", bankName: "Deutsche Kreditbank", type: "Secondary" },
+  ],
+  "INV-2024-1451": [
+    { iban: "GB29 NWBK 6016 1331 9268 19", bankName: "NatWest Bank", type: "Primary" },
+    { iban: "FR76 3000 6000 0112 3456 7890 189", bankName: "BNP Paribas", type: "Secondary" },
+  ],
+  "INV-2024-1452": [
+    { iban: "DE89 3704 0044 0532 0130 00", bankName: "Commerzbank AG", type: "Primary" },
+    { iban: "NL91 ABNA 0417 1643 00", bankName: "ABN AMRO", type: "Secondary" },
+  ],
+};
 
 export const exceptionResolutionConfig: Record<string, (exc: Exception) => ResolutionPanelConfig> = {
   "Compliance Hold": (exc) => {
@@ -428,28 +501,36 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
       { id: "duplicate", title: CTA_LABELS.confirmDuplicate, description: "Reject this document as a duplicate of the existing one", icon: Copy, cta: CTA_LABELS.confirmDuplicate, outcome: "resolve_reject", toastTitle: TOAST_LABELS.confirmedDuplicate, warning: "This will reject and cancel the document. The existing document remains unaffected." },
     ],
   }),
-  "Closed / Invalid PO": (exc) => ({
-    sectionTitle: SECTION_LABELS.poValidation,
-    fields: [
-      { id: "po", type: "search" as const, label: FIELD_LABELS.correctedValue, placeholder: "Search open purchase orders...", showFor: ["replace"] },
-      { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote, showFor: ["keepval"] },
-    ],
-    actions: [
+  "Closed / Invalid PO": (exc) => {
+    const noKV = NO_KEEPVAL_INVOICES.has(exc?.invoice || "");
+    const closedPoActions: ResolutionActionSpec[] = [
       { id: "replace", title: "Update PO Reference", description: "Link the document to a valid open purchase order and reprocess", icon: FileSearch, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["po"] },
       { id: "keepval", title: "Keep Current Value", description: "The PO reference on the document is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
-    ],
-  }),
-  "Missing Header PO Reference": () => ({
-    sectionTitle: SECTION_LABELS.addPoReference,
-    fields: [
-      { id: "po", type: "search", label: FIELD_LABELS.correctedValue, placeholder: "Search open purchase orders...", showFor: ["add"] },
-      { id: "note", type: "note", label: FIELD_LABELS.resolutionNote, showFor: ["keepval"] },
-    ],
-    actions: [
+    ];
+    return {
+      sectionTitle: SECTION_LABELS.poValidation,
+      fields: [
+        { id: "po", type: "search" as const, label: FIELD_LABELS.correctedValue, placeholder: "Search open purchase orders...", showFor: ["replace"] },
+        { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote, showFor: ["keepval"] },
+      ],
+      actions: noKV ? closedPoActions.filter((a) => a.id !== "keepval") : closedPoActions,
+    };
+  },
+  "Missing Header PO Reference": (exc) => {
+    const noKV = NO_KEEPVAL_INVOICES.has(exc?.invoice || "");
+    const allActions: ResolutionActionSpec[] = [
       { id: "add", title: "Update PO Reference", description: "Link the document to a purchase order and send for reprocessing.", icon: Link2, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["po"] },
       { id: "keepval", title: "Keep Current Value", description: "The captured value is correct — no PO reference needed", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
-    ],
-  }),
+    ];
+    return {
+      sectionTitle: SECTION_LABELS.addPoReference,
+      fields: [
+        { id: "po", type: "search", label: FIELD_LABELS.correctedValue, placeholder: "Search open purchase orders...", showFor: ["add"] },
+        { id: "note", type: "note", label: FIELD_LABELS.resolutionNote, showFor: ["keepval"] },
+      ],
+      actions: noKV ? allActions.filter((a) => a.id !== "keepval") : allActions,
+    };
+  },
   "Missing Goods Receipt": () => ({
     sectionTitle: SECTION_LABELS.goodsReceiptReview,
     fields: [
@@ -515,25 +596,33 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
   },
   "Missing Required Field": (exc) => {
     const sc = exc.supportingConditionText || "";
-    if (sc.includes("Project Code")) return acctObjectWarning(SECTION_LABELS.completeMissingField);
+    const noKV = NO_KEEPVAL_INVOICES.has(exc?.invoice || "");
+    if (sc.includes("Project Code")) {
+      if (OPEN_DOCUMENT_INVOICES.has(exc?.invoice || "")) {
+        return { sectionTitle: SECTION_LABELS.completeMissingField, fields: [{ id: "warn", type: "alert" as const, variant: "warning" as const, text: ALERT_TEXT.openDocumentToResolve }], actions: [] };
+      }
+      return acctObjectWarning(SECTION_LABELS.completeMissingField);
+    }
     if (sc.includes("PO Number")) {
+      const poActions: ResolutionActionSpec[] = [
+        { id: "add", title: "Add PO Reference", description: "Link the document to a purchase order and send for reprocessing.", icon: Link2, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["po"] },
+        { id: "keepval", title: "Keep Current Value", description: "No PO reference is required for this document", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+      ];
       return {
         sectionTitle: SECTION_LABELS.addPoReference,
+        noDefaultSelection: noKV ? true : undefined,
         fields: [
           { id: "po", type: "search", label: FIELD_LABELS.correctedValue, placeholder: "Search open purchase orders...", showFor: ["add"] },
           { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote, showFor: ["keepval"] },
         ],
-        actions: [
-          { id: "add", title: "Add PO Reference", description: "Link the document to a purchase order and send for reprocessing.", icon: Link2, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["po"] },
-          { id: "keepval", title: "Keep Current Value", description: "No PO reference is required for this document", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
-        ],
+        actions: noKV ? poActions.filter((a) => a.id !== "keepval") : poActions,
       };
     }
     if (sc.includes("Delivery Note")) {
       return {
         sectionTitle: SECTION_LABELS.completeMissingField,
         fields: [
-          { id: "deliveryNotes", type: "deliveryLineTable" as const, deliveryLines: DELIVERY_LINES_BLANK, showFor: ["add"] },
+          { id: "deliveryNotes", type: "deliveryLineTable" as const, deliveryLines: SINGLE_LINE_DELIVERY_INVOICES.has(exc?.invoice || "") ? DELIVERY_LINES_BLANK_1 : DELIVERY_LINES_BLANK, showFor: ["add"] },
         ],
         actions: [
           { id: "add", title: "Add Missing Value", description: "Provide the missing value and reprocess", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["deliveryNotes"] },
@@ -541,10 +630,14 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
       };
     }
     if (sc.includes("IBAN")) {
+      const useDropdown = IBAN_DROPDOWN_INVOICES.has(exc?.invoice || "");
+      const bankAccounts = INVOICE_BANK_ACCOUNTS[exc?.invoice || ""] ?? [];
       return {
         sectionTitle: SECTION_LABELS.completeMissingField,
         fields: [
-          { id: "iban", type: "ibanSearch" as const, showFor: ["add"] },
+          useDropdown
+            ? { id: "iban", type: "ibanDropdown" as const, bankAccounts, showFor: ["add"] }
+            : { id: "iban", type: "ibanSearch" as const, showFor: ["add"] },
         ],
         actions: [
           { id: "add", title: "Add Missing Value", description: "Provide the missing value and reprocess", icon: Landmark, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["iban"] },
@@ -552,49 +645,65 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
       };
     }
     const dyn = resolveDynamicField(exc.supportingConditionText);
+    const dynActions: ResolutionActionSpec[] = [
+      { id: "add", title: "Add Missing Value", description: "Provide the missing value and reprocess", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["value"] },
+      { id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+    ];
     return {
       sectionTitle: SECTION_LABELS.completeMissingField,
+      noDefaultSelection: noKV ? true : undefined,
       fields: [
         { id: "value", type: "dynamicField", label: FIELD_LABELS.correctedValue, placeholder: dyn.placeholder, options: dyn.options, fieldKind: dyn.kind, showFor: ["add"] },
         { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote, showFor: ["keepval"] },
       ],
-      actions: [
-        { id: "add", title: "Add Missing Value", description: "Provide the missing value and reprocess", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["value"] },
-        { id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
-      ],
+      actions: noKV ? dynActions.filter((a) => a.id !== "keepval") : dynActions,
     };
   },
   "Invalid Field Format": (exc) => {
     const sc = exc.supportingConditionText || "";
-    if (sc.includes("Project Code")) return acctObjectWarning(SECTION_LABELS.correctFieldFormat);
+    const noKV = NO_KEEPVAL_INVOICES.has(exc?.invoice || "");
+    if (sc.includes("Project Code")) {
+      if (OPEN_DOCUMENT_INVOICES.has(exc?.invoice || "")) {
+        return { sectionTitle: SECTION_LABELS.correctFieldFormat, fields: [{ id: "warn", type: "alert" as const, variant: "warning" as const, text: ALERT_TEXT.openDocumentToResolve }], actions: [] };
+      }
+      return acctObjectWarning(SECTION_LABELS.correctFieldFormat);
+    }
     const { field, comparator, value } = parseFieldCondition(sc);
     const current = exc.problematicValue || "—";
     const isPO = field === "PO Number";
 
     if (field === "Delivery Note") {
+      const dnActions: ResolutionActionSpec[] = [
+        { id: "save", title: "Correct value", description: "Provide the corrected value and reprocess", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["deliveryNotes"] },
+        { id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+      ];
       return {
         sectionTitle: SECTION_LABELS.correctFieldFormat,
+        noDefaultSelection: noKV ? true : undefined,
         fields: [
-          { id: "deliveryNotes", type: "deliveryLineTable" as const, deliveryLines: DELIVERY_LINES_BAD, showFor: ["save"] },
+          { id: "deliveryNotes", type: "deliveryLineTable" as const, deliveryLines: SINGLE_LINE_DELIVERY_INVOICES.has(exc?.invoice || "") ? DELIVERY_LINES_BAD_1 : DELIVERY_LINES_BAD, showFor: ["save"] },
           { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote, showFor: ["keepval"] },
         ],
-        actions: [
-          { id: "save", title: "Correct value", description: "Provide the corrected value and reprocess", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["deliveryNotes"] },
-          { id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
-        ],
+        actions: noKV ? dnActions.filter((a) => a.id !== "keepval") : dnActions,
       };
     }
 
     if (field === "IBAN") {
+      const useDropdown = IBAN_DROPDOWN_INVOICES.has(exc?.invoice || "");
+      const bankAccounts = INVOICE_BANK_ACCOUNTS[exc?.invoice || ""] ?? [];
+      const ibanActions: ResolutionActionSpec[] = [
+        { id: "update", title: "Correct value", description: "Provide the corrected value and reprocess", icon: Landmark, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["iban"] },
+        { id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+      ];
       return {
         sectionTitle: SECTION_LABELS.correctFieldFormat,
+        noDefaultSelection: (useDropdown || noKV) ? undefined : undefined,
         fields: [
-          { id: "iban", type: "ibanSearch" as const, showFor: ["update"] },
+          useDropdown
+            ? { id: "iban", type: "ibanDropdown" as const, bankAccounts, showFor: ["update"] }
+            : { id: "iban", type: "ibanSearch" as const, showFor: ["update"] },
         ],
-        actions: [
-          { id: "update", title: "Correct value", description: "Provide the corrected value and reprocess", icon: Landmark, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["iban"] },
-          { id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
-        ],
+        actions: (useDropdown || noKV) ? ibanActions.filter((a) => a.id !== "keepval") : ibanActions,
       };
     }
 
@@ -605,58 +714,75 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
     const correctionSpec: ResolutionSectionSpec = isPO
       ? { id: "po", type: "search", label: FIELD_LABELS.correctedValue, placeholder: "Search open purchase orders...", showFor: ["update"] }
       : { id: "value", type: "input", label: FIELD_LABELS.correctedValue, placeholder: `Enter ${field}...`, showFor: ["update"] };
-    const actions: ResolutionActionSpec[] = [
+    const allActions: ResolutionActionSpec[] = [
       { id: "update", title: updateTitle, description: "Enter a corrected value and reprocess", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: [isPO ? "po" : "value"] },
       { id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
     ];
     return {
       sectionTitle: SECTION_LABELS.correctFieldFormat,
+      noDefaultSelection: noKV ? true : undefined,
       fields: [correctionSpec, { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote, showFor: ["keepval"] }],
-      actions,
+      actions: noKV ? allActions.filter((a) => a.id !== "keepval") : allActions,
     };
   },
   "Field Value Mismatch": (exc) => {
     const sc = exc.supportingConditionText || "";
+    const noKV = NO_KEEPVAL_INVOICES.has(exc?.invoice || "");
     const { field, comparator, value } = parseFieldCondition(sc);
     const current = exc.problematicValue || "—";
 
-    if (sc.includes("Project Code")) return acctObjectWarning(SECTION_LABELS.resolveFieldMismatch);
+    if (sc.includes("Project Code")) {
+      if (OPEN_DOCUMENT_INVOICES.has(exc?.invoice || "")) {
+        return { sectionTitle: SECTION_LABELS.resolveFieldMismatch, fields: [{ id: "warn", type: "alert" as const, variant: "warning" as const, text: ALERT_TEXT.openDocumentToResolve }], actions: [] };
+      }
+      return acctObjectWarning(SECTION_LABELS.resolveFieldMismatch);
+    }
 
     if (field === "Delivery Note") {
       const useExisting = comparator === "Is Not Empty";
+      const dnActions: ResolutionActionSpec[] = [
+        { id: "save", title: "Correct value", description: "Provide the corrected value and reprocess", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["deliveryNotes"] },
+        { id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+      ];
       return {
         sectionTitle: SECTION_LABELS.resolveFieldMismatch,
+        noDefaultSelection: noKV ? true : undefined,
         fields: [
-          { id: "deliveryNotes", type: "deliveryLineTable" as const, deliveryLines: useExisting ? DELIVERY_LINES_EXISTING : DELIVERY_LINES_BAD, showFor: ["save"], allowPartial: useExisting },
+          { id: "deliveryNotes", type: "deliveryLineTable" as const, deliveryLines: SINGLE_LINE_DELIVERY_INVOICES.has(exc?.invoice || "") ? (useExisting ? DELIVERY_LINES_EXISTING_1 : DELIVERY_LINES_BAD_1) : (useExisting ? DELIVERY_LINES_EXISTING : DELIVERY_LINES_BAD), showFor: ["save"], allowPartial: useExisting },
           { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote, showFor: ["keepval"] },
         ],
-        actions: [
-          { id: "save", title: "Correct value", description: "Provide the corrected value and reprocess", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["deliveryNotes"] },
-          { id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
-        ],
+        actions: noKV ? dnActions.filter((a) => a.id !== "keepval") : dnActions,
       };
     }
 
     if (field === "IBAN") {
+      const useDropdown = IBAN_DROPDOWN_INVOICES.has(exc?.invoice || "");
+      const bankAccounts = INVOICE_BANK_ACCOUNTS[exc?.invoice || ""] ?? [];
       if (comparator === "Is Not Empty") {
+        const ibanNotEmptyActions: ResolutionActionSpec[] = [
+          { id: "delete", title: "Delete from Document", description: "Remove the captured value from the document header", icon: Ban, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess },
+          { id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+        ];
         return {
           sectionTitle: SECTION_LABELS.resolveFieldMismatch,
+          noDefaultSelection: (useDropdown || noKV) ? undefined : undefined,
           fields: [],
-          actions: [
-            { id: "delete", title: "Delete from Document", description: "Remove the captured value from the document header", icon: Ban, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess },
-            { id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
-          ],
+          actions: (useDropdown || noKV) ? ibanNotEmptyActions.filter((a) => a.id !== "keepval") : ibanNotEmptyActions,
         };
       }
+      const ibanActions: ResolutionActionSpec[] = [
+        { id: "update", title: "Correct value", description: "Provide the corrected value and reprocess", icon: Landmark, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["iban"] },
+        { id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+      ];
       return {
         sectionTitle: SECTION_LABELS.resolveFieldMismatch,
+        noDefaultSelection: (useDropdown || noKV) ? undefined : undefined,
         fields: [
-          { id: "iban", type: "ibanSearch" as const, showFor: ["update"] },
+          useDropdown
+            ? { id: "iban", type: "ibanDropdown" as const, bankAccounts, showFor: ["update"] }
+            : { id: "iban", type: "ibanSearch" as const, showFor: ["update"] },
         ],
-        actions: [
-          { id: "update", title: "Correct value", description: "Provide the corrected value and reprocess", icon: Landmark, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["iban"] },
-          { id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
-        ],
+        actions: (useDropdown || noKV) ? ibanActions.filter((a) => a.id !== "keepval") : ibanActions,
       };
     }
 
@@ -670,13 +796,15 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
         : comparator === "Does Not Contain" ? `Must contain ${value}`
         : comparator === "Is Not Empty" ? "Empty value expected"
         : "Expected value";
+      const genericActions: ResolutionActionSpec[] = [
+        { id: "apply", title: "Apply Expected Value", description: "Update the field to the configured expected value", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess },
+        { id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+      ];
       return {
         sectionTitle: SECTION_LABELS.resolveFieldMismatch,
+        noDefaultSelection: noKV ? true : undefined,
         fields: [],
-        actions: [
-          { id: "apply", title: "Apply Expected Value", description: "Update the field to the configured expected value", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess },
-          { id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
-        ],
+        actions: noKV ? genericActions.filter((a) => a.id !== "keepval") : genericActions,
       };
     }
 
@@ -690,15 +818,17 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
 
     if (isPO) {
       if (comparator === "Is Not Empty") {
+        const poNotEmptyActions: ResolutionActionSpec[] = [
+          { id: "delete_po", title: "Delete PO Number from Document", description: "Remove the PO number from the invoice header", icon: Ban, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess },
+          { id: "keepval", title: "Keep Current Value", description: "The captured PO number is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+        ];
         return {
           sectionTitle: SECTION_LABELS.resolveFieldMismatch,
+          noDefaultSelection: noKV ? true : undefined,
           fields: [
             { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote, showFor: ["keepval"] },
           ],
-          actions: [
-            { id: "delete_po", title: "Delete PO Number from Document", description: "Remove the PO number from the invoice header", icon: Ban, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess },
-            { id: "keepval", title: "Keep Current Value", description: "The captured PO number is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
-          ],
+          actions: noKV ? poNotEmptyActions.filter((a) => a.id !== "keepval") : poNotEmptyActions,
         };
       } else {
         sectionFields.push({ id: "po", type: "search", label: FIELD_LABELS.correctedValue, placeholder: "Search open purchase orders...", showFor: ["update"] });
@@ -716,7 +846,14 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
 
     sectionFields.push({ id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote, showFor: ["keepval"] });
     actions.push({ id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] });
-    return { sectionTitle: SECTION_LABELS.resolveFieldMismatch, fields: sectionFields, actions };
+    const finalActions = noKV ? actions.filter((a) => a.id !== "keepval") : actions;
+    const finalFields = noKV ? sectionFields.filter((f) => f.showFor?.includes("keepval") ? false : true) : sectionFields;
+    return {
+      sectionTitle: SECTION_LABELS.resolveFieldMismatch,
+      noDefaultSelection: noKV ? true : undefined,
+      fields: finalFields,
+      actions: finalActions,
+    };
   },
   "Supplier Identification Issue": (exc) => ({
     sectionTitle: SECTION_LABELS.supplierIdentification,
@@ -734,17 +871,19 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
   }),
   "Supplier Issue": (exc) => {
     const sc = exc.supportingConditionText || "";
+    const noKV = NO_KEEPVAL_INVOICES.has(exc?.invoice || "");
     if (sc.startsWith("Supplier Name")) {
+      const supplierActions: ResolutionActionSpec[] = [
+        { id: "correct", title: "Correct value", description: "Select the correct supplier from master data and reprocess", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["supplierPick"] },
+        { id: "keepval", title: "Keep Current Value", description: "The supplier on the document is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+      ];
       return {
         sectionTitle: SECTION_LABELS.supplierReview,
         fields: [
           { id: "supplierPick", type: "supplierSearch" as const, label: "Supplier", showFor: ["correct"] },
           { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote, showFor: ["keepval"] },
         ],
-        actions: [
-          { id: "correct", title: "Correct value", description: "Select the correct supplier from master data and reprocess", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["supplierPick"] },
-          { id: "keepval", title: "Keep Current Value", description: "The supplier on the document is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
-        ],
+        actions: noKV ? supplierActions.filter((a) => a.id !== "keepval") : supplierActions,
       };
     }
     return {
@@ -796,7 +935,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
       return {
         sectionTitle: SECTION_LABELS.documentContextReview,
         fields: [
-          { id: "lineTypes", type: "lineTypeTable" as const, lineTypeLines: LINE_TYPE_LINES, showFor: ["correct"] },
+          { id: "lineTypes", type: "lineTypeTable" as const, lineTypeLines: SINGLE_LINE_TYPE_INVOICES.has(exc?.invoice || "") ? LINE_TYPE_LINES_1 : LINE_TYPE_LINES, showFor: ["correct"] },
           { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote, showFor: ["keepval"] },
         ],
         actions: [
@@ -845,18 +984,22 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
     ],
     actions: [],
   }),
-  "UOM Mismatch": () => ({
-    sectionTitle: SECTION_LABELS.uomReview,
-    hideDocumentValue: true,
-    fields: [
-      { id: "uomLines", type: "uomLineTable" as const, uomLines: UOM_LINES, showFor: ["correct"] },
-      { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote, showFor: ["keepval"] },
-    ],
-    actions: [
+  "UOM Mismatch": (exc) => {
+    const noKV = NO_KEEPVAL_INVOICES.has(exc?.invoice || "");
+    const uomActions: ResolutionActionSpec[] = [
       { id: "correct", title: "Correct value", description: "Select the correct UOM for each affected line item and reprocess", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["uomLines"] },
       { id: "keepval", title: "Keep Current Value", description: "The current document UOM values are correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
-    ],
-  }),
+    ];
+    return {
+      sectionTitle: SECTION_LABELS.uomReview,
+      hideDocumentValue: true,
+      fields: [
+        { id: "uomLines", type: "uomLineTable" as const, uomLines: SINGLE_UOM_INVOICES.has(exc?.invoice || "") ? UOM_LINES_1 : UOM_LINES, showFor: ["correct"] },
+        { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote, showFor: ["keepval"] },
+      ],
+      actions: noKV ? uomActions.filter((a) => a.id !== "keepval") : uomActions,
+    };
+  },
   "Payment Terms Issue": () => ({
     sectionTitle: SECTION_LABELS.paymentTermsReview,
     fields: [

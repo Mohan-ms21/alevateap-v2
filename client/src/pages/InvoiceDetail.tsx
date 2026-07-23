@@ -1056,6 +1056,153 @@ function getInvoiceMock(invoiceId: string) {
     };
   }
 
+  if (invoiceId === "INV-2024-1453") {
+    return {
+      processingMode: "rules-only" as const,
+      auditTrail: [
+        { timestamp: "2026-07-17 09:10:00", event: "Document Received via Email", user: "System", icon: Mail, color: "text-blue-600" },
+        { timestamp: "2026-07-17 09:10:05", event: "Phase 1: Data Quality Rules — Passed", user: "Business Rules Engine", icon: FileCheck, color: "text-slate-600" },
+        { timestamp: "2026-07-17 09:10:06", event: "Phase 4: Variance & Controls — Amount Validation Exception Raised", user: "Business Rules Engine", icon: AlertTriangle, color: "text-amber-600" },
+        { timestamp: "2026-07-17 09:10:07", event: "Exception Assigned — AP Specialist (Emily Rodriguez)", user: "System", icon: Users, color: "text-blue-600" },
+        { timestamp: "2026-07-24 10:30:00", event: "Exception resolved — Business Rule \"Total amount validation\" exception \"Calculation / Amount Error\" was resolved by Emily Rodriguez. Action: Correct value. Document Header Amount changed from 28,450.00 to 25,863.64. Document sent for reprocessing.", user: "Emily Rodriguez", icon: CheckCircle, color: "text-green-600" },
+      ],
+    };
+  }
+
+  if (invoiceId === "INV-2024-1420") {
+    return {
+      processingMode: "rules-only" as const,
+      auditTrail: [
+        { timestamp: "2026-07-10 11:22:00", event: "Document Received via Email", user: "System", icon: Mail, color: "text-blue-600" },
+        { timestamp: "2026-07-10 11:22:04", event: "Phase 1: Data Quality Rules — Passed", user: "Business Rules Engine", icon: FileCheck, color: "text-slate-600" },
+        { timestamp: "2026-07-10 11:22:05", event: "Phase 2: Matching Rules — Field Value Exception Raised", user: "Business Rules Engine", icon: AlertTriangle, color: "text-amber-600" },
+        { timestamp: "2026-07-10 11:22:06", event: "Exception Assigned — AP Specialist", user: "System", icon: Users, color: "text-blue-600" },
+        { timestamp: "2026-07-24 11:15:00", event: "Exception resolved — Business Rule \"PO reference validation\" exception \"Field Value Mismatch\" was resolved by Emily Rodriguez. Action: Keep Current Value. PO Number kept as 4500001234.", user: "Emily Rodriguez", icon: CheckCircle, color: "text-green-600" },
+      ],
+    };
+  }
+
+  if (invoiceId === "INV-2024-1405") {
+    return {
+      processingMode: "rules-only" as const,
+      auditTrail: [
+        { timestamp: "2026-01-26 08:40:00", event: "Document Received via Email", user: "System", icon: Mail, color: "text-blue-600" },
+        { timestamp: "2026-01-26 08:40:05", event: "Phase 1: Data Quality Rules — PO Reference Check Exception Raised", user: "Business Rules Engine", icon: AlertTriangle, color: "text-amber-600" },
+        { timestamp: "2026-01-26 08:40:06", event: "Exception Assigned — Buyer", user: "System", icon: Users, color: "text-blue-600" },
+        { timestamp: "2026-07-24 09:45:00", event: "Document converted to Non-PO — Business Rule \"Missing PO reference check\" exception \"Missing Header PO Reference\" was resolved by Emily Rodriguez. Action: Mark as Non-PO. PO Number was removed from the document header and line items. Document Type changed from PO Invoice to Non-PO Invoice. Document sent for reprocessing.", user: "Emily Rodriguez", icon: CheckCircle, color: "text-green-600" },
+      ],
+    };
+  }
+
+  if (invoiceId === "INV-2024-1401") {
+    return {
+      processingMode: "rules-only" as const,
+      auditTrail: [
+        { timestamp: "2026-01-26 08:50:00", event: "Document Received via Email", user: "System", icon: Mail, color: "text-blue-600" },
+        { timestamp: "2026-01-26 08:50:05", event: "Phase 1: Data Quality Rules — Supplier Identification Exception Raised", user: "Business Rules Engine", icon: AlertTriangle, color: "text-amber-600" },
+        { timestamp: "2026-01-26 08:50:06", event: "Exception Assigned — AP Specialist", user: "System", icon: Users, color: "text-blue-600" },
+        { timestamp: "2026-07-24 10:00:00", event: "Supplier updated — Business Rule \"Supplier identification check\" exception \"Supplier Not Found\" was resolved by Emily Rodriguez. Action: Correct value. Supplier changed from \"Unknown Supplier\" to \"Acme Supplies\" and the document was sent for reprocessing.", user: "Emily Rodriguez", icon: CheckCircle, color: "text-green-600" },
+      ],
+    };
+  }
+
+  if (invoiceId === "INV-2024-1444") {
+    return {
+      processingMode: "rules-only" as const,
+      auditTrail: [
+        { timestamp: "2026-07-19 09:00:00", event: "Document Received via Email", user: "System", icon: Mail, color: "text-blue-600" },
+        { timestamp: "2026-07-19 09:00:05", event: "Phase 1: Data Quality Rules — Field Format Exception Raised", user: "Business Rules Engine", icon: AlertTriangle, color: "text-amber-600" },
+        { timestamp: "2026-07-19 09:00:06", event: "Exception Assigned — AP Specialist", user: "System", icon: Users, color: "text-blue-600" },
+        { timestamp: "2026-07-24 14:20:00", event: "Line values updated — Business Rule \"Delivery note format check\" exception \"Invalid Field Format\" was resolved by Emily Rodriguez. Action: Correct value. Delivery Note was updated on 2 line items: line 10 changed from DN-ABC to DN-100001, line 20 changed from DN-XYZ to DN-100002. Document sent for reprocessing.", user: "Emily Rodriguez", icon: CheckCircle, color: "text-green-600" },
+      ],
+    };
+  }
+
+  if (invoiceId === "INV-2024-1300") {
+    return {
+      processingMode: "rules-only" as const,
+      auditTrail: [
+        { timestamp: "2026-01-26 07:30:00", event: "Document Received via Email", user: "System", icon: Mail, color: "text-blue-600" },
+        { timestamp: "2026-01-26 07:30:05", event: "Phase 1: Compliance Screening — Compliance Hold Placed", user: "Business Rules Engine", icon: AlertTriangle, color: "text-amber-600" },
+        { timestamp: "2026-01-26 07:30:06", event: "Document placed On Hold — Compliance Team Assigned", user: "System", icon: Users, color: "text-blue-600" },
+        { timestamp: "2026-07-24 09:00:00", event: "Hold released — Exception \"Compliance Hold\" was manually released by Emily Rodriguez. Comment: Compliance review completed and cleared. Document sent for reprocessing.", user: "Emily Rodriguez", icon: Shield, color: "text-green-600" },
+      ],
+    };
+  }
+
+  if (invoiceId === "INV-2024-1302") {
+    return {
+      processingMode: "rules-only" as const,
+      auditTrail: [
+        { timestamp: "2026-01-26 07:45:00", event: "Document Received via Email", user: "System", icon: Mail, color: "text-blue-600" },
+        { timestamp: "2026-01-26 07:45:05", event: "Phase 1: Compliance Screening — Legal Hold and Sanctions Hold Placed", user: "Business Rules Engine", icon: AlertTriangle, color: "text-amber-600" },
+        { timestamp: "2026-01-26 07:45:06", event: "Document placed On Hold — Compliance Team Assigned (2 blocking exceptions)", user: "System", icon: Users, color: "text-blue-600" },
+        { timestamp: "2026-07-24 09:15:00", event: "Hold released — Exception \"Legal Hold\" was manually released by Emily Rodriguez. Comment: Legal review completed. Document remains On Hold because another blocking exception is still open.", user: "Emily Rodriguez", icon: Shield, color: "text-amber-600" },
+      ],
+    };
+  }
+
+  if (invoiceId === "INV-2024-1247") {
+    return {
+      processingMode: "rules-only" as const,
+      auditTrail: [
+        { timestamp: "2026-01-21 13:00:00", event: "Document Received via Email", user: "System", icon: Mail, color: "text-blue-600" },
+        { timestamp: "2026-01-21 13:00:05", event: "Phase 1: Data Quality Rules — Date Out of Range Exception Raised", user: "Business Rules Engine", icon: AlertTriangle, color: "text-amber-600" },
+        { timestamp: "2026-01-21 13:00:06", event: "Phase 2: Matching Rules — Suspected Duplicate Exception Raised", user: "Business Rules Engine", icon: AlertTriangle, color: "text-amber-600" },
+        { timestamp: "2026-01-21 13:00:07", event: "Exception Assigned — AP Specialist (David Lee)", user: "System", icon: Users, color: "text-blue-600" },
+        { timestamp: "2026-07-24 11:30:00", event: "Duplicate confirmed — Exception \"Suspected Duplicate\" was resolved by Emily Rodriguez. Action: Confirm Duplicate. Document marked as duplicate of INV-2024-1200 and cancelled.", user: "Emily Rodriguez", icon: Copy, color: "text-red-600" },
+      ],
+    };
+  }
+
+  if (invoiceId === "INV-2024-1403") {
+    return {
+      processingMode: "rules-only" as const,
+      auditTrail: [
+        { timestamp: "2026-01-26 09:10:00", event: "Document Received via Supplier Portal", user: "System", icon: Mail, color: "text-blue-600" },
+        { timestamp: "2026-01-26 09:10:05", event: "Phase 2: Matching Rules — Suspected Duplicate Exception Raised", user: "Business Rules Engine", icon: AlertTriangle, color: "text-amber-600" },
+        { timestamp: "2026-01-26 09:10:06", event: "Exception Assigned — AP Specialist", user: "System", icon: Users, color: "text-blue-600" },
+        { timestamp: "2026-07-24 10:45:00", event: "Document marked as unique — Exception \"Suspected Duplicate\" was resolved by Emily Rodriguez. Action: Mark as Unique. Document was marked as unique and sent for reprocessing.", user: "Emily Rodriguez", icon: CheckCircle, color: "text-green-600" },
+      ],
+    };
+  }
+
+  if (invoiceId === "INV-2024-1400") {
+    return {
+      processingMode: "rules-only" as const,
+      auditTrail: [
+        { timestamp: "2026-01-26 08:30:00", event: "Document Received via Email", user: "System", icon: Mail, color: "text-blue-600" },
+        { timestamp: "2026-01-26 08:30:05", event: "Phase 1: Supplier Screening — Supplier Blocked Exception Raised", user: "Business Rules Engine", icon: AlertTriangle, color: "text-amber-600" },
+        { timestamp: "2026-01-26 08:30:06", event: "Exception Assigned — MDM Specialist", user: "System", icon: Users, color: "text-blue-600" },
+        { timestamp: "2026-07-24 09:30:00", event: "Exception reassigned — Exception \"Supplier Blocked\" was reassigned by Emily Rodriguez. Action: Request MDM Review. Owner changed from AP Specialist group to MDM Specialist group.", user: "Emily Rodriguez", icon: Users, color: "text-blue-600" },
+      ],
+    };
+  }
+
+  if (invoiceId === "INV-2024-1480") {
+    return {
+      processingMode: "rules-only" as const,
+      auditTrail: [
+        { timestamp: "2026-07-22 10:00:00", event: "Document Received via Email", user: "System", icon: Mail, color: "text-blue-600" },
+        { timestamp: "2026-07-22 10:00:05", event: "Phase 1: Data Quality Rules — Source Validation Exception Raised", user: "Business Rules Engine", icon: AlertTriangle, color: "text-amber-600" },
+        { timestamp: "2026-07-22 10:00:06", event: "Exception Assigned — AP Specialist", user: "System", icon: Users, color: "text-blue-600" },
+        { timestamp: "2026-07-24 13:00:00", event: "Source updated — Business Rule \"Source validation\" exception \"Document Context Mismatch\" was resolved by Emily Rodriguez. Action: Correct value. Source changed from Email to Supplier Portal. Document sent for reprocessing.", user: "Emily Rodriguez", icon: CheckCircle, color: "text-green-600" },
+      ],
+    };
+  }
+
+  if (invoiceId === "INV-2024-1408") {
+    return {
+      processingMode: "rules-only" as const,
+      auditTrail: [
+        { timestamp: "2026-01-26 09:30:00", event: "Document Received via Email", user: "System", icon: Mail, color: "text-blue-600" },
+        { timestamp: "2026-01-26 09:30:05", event: "Phase 1: Data Quality Rules — Currency Mismatch Exception Raised", user: "Business Rules Engine", icon: AlertTriangle, color: "text-amber-600" },
+        { timestamp: "2026-01-26 09:30:06", event: "Exception Assigned — AP Specialist", user: "System", icon: Users, color: "text-blue-600" },
+        { timestamp: "2026-07-24 14:00:00", event: "Currency updated — Business Rule \"Currency validation\" exception \"Currency Mismatch\" was resolved by Emily Rodriguez. Action: Correct value. Currency changed from USD to EUR. Document sent for reprocessing.", user: "Emily Rodriguez", icon: CheckCircle, color: "text-green-600" },
+      ],
+    };
+  }
+
   const base = INVOICE_BASE_DATA[invoiceId];
   if (base) {
     const net = Math.round(base.totalGrossAmount / 1.1 * 100) / 100;

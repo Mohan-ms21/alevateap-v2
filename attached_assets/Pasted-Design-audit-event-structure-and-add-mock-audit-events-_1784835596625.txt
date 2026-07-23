@@ -1,0 +1,399 @@
+Design audit event structure and add mock audit events for exception resolutions.
+
+Scope
+
+This is prototype/design-only work.
+
+Do not implement real audit event creation logic.
+Do not implement submit-time audit generation.
+Do not refactor resolution panels.
+Do not change resolution action behavior.
+Do not add backend logic.
+Do not create new APIs.
+Do not modify how exceptions are resolved.
+
+Only do the following:
+
+1. Define a generic audit event structure for exception resolution actions.
+2. Add realistic mock audit events into the existing audit trail / timeline data for existing prototype documents.
+3. Make sure the mock audit entries display correctly in the existing invoice/document audit trail UI.
+
+Goal
+
+The audit trail should show what happened when an exception was resolved or acted on from the Resolution Center.
+
+The mock audit events should demonstrate that the product will be able to capture:
+
+- which exception was acted on
+- which business rule raised the exception
+- who performed the action
+- when the action was performed
+- which resolution action was selected
+- whether the exception was resolved or kept open
+- what values were changed
+- what values were kept
+- whether the document was reprocessed
+- whether the document status changed
+- whether the owner changed
+- any comment entered by the user
+
+Generic audit event model
+
+Create a reusable mock event shape that can support all exception resolution actions.
+
+Suggested event type:
+
+EXCEPTION_RESOLUTION_ACTION
+
+Suggested structure:
+
+{
+  "eventType": "EXCEPTION_RESOLUTION_ACTION",
+  "eventTitle": "Exception resolved",
+  "documentId": "DOC-123",
+  "documentNumber": "INV-2024-1405",
+  "exceptionId": "EXC-456",
+  "assignedExceptionCode": "MISSING_HEADER_PO_REFERENCE",
+  "assignedExceptionLabel": "Missing Header PO Reference",
+  "exceptionStatusBefore": "OPEN",
+  "exceptionStatusAfter": "RESOLVED",
+  "ruleId": "RULE-789",
+  "ruleName": "Missing PO reference check",
+  "ruleType": "DATA_QUALITY",
+  "ruleActionType": "FLAG_FOR_REVIEW",
+  "exceptionAssignmentMode": "AUTO_DETECT",
+  "raisedAgainstField": "PO Number",
+  "matchedConditionText": "PO Number Is Empty",
+  "resolutionActionId": "UPDATE_PO_REFERENCE",
+  "resolutionActionLabel": "Update PO Reference",
+  "resolutionOutcome": "RESOLVED",
+  "performedBy": {
+    "userId": "USER-123",
+    "name": "Emily Rodriguez",
+    "role": "AP Specialist"
+  },
+  "performedAt": "2026-07-24T10:30:00Z",
+  "valueChanges": [
+    {
+      "fieldKey": "poNumber",
+      "fieldLabel": "PO Number",
+      "scope": "HEADER",
+      "oldValue": null,
+      "newValue": "4500001234",
+      "changeType": "UPDATED"
+    }
+  ],
+  "keptValues": [],
+  "comment": "PO added after review.",
+  "statusChange": {
+    "documentStatusBefore": "NEEDS_REVIEW",
+    "documentStatusAfter": "READY_FOR_PROCESSING"
+  },
+  "assignmentChange": null,
+  "reprocessingTriggered": true,
+  "relatedDocumentNumber": null
+}
+
+Use existing field names if the current mock audit model is different, but preserve the same information.
+
+Audit text renderer
+
+If the audit trail currently displays only text entries, add readable mock text generated from the mock data.
+
+Do not build a full renderer if that requires major development. It is enough to add realistic text strings to the existing audit trail mock data.
+
+Example text format:
+
+Business Rule "<Rule Name>" exception "<Exception>" was resolved by <User>. Action: <Resolution Action>. <Value change / kept value / status change>. <Reprocessing note>.
+
+Mock audit examples to add
+
+Add mock audit events across existing prototype documents so the audit trail demonstrates the major resolution patterns.
+
+1. Correct value
+
+Document: INV-2024-1453
+
+Event title:
+Exception resolved
+
+Audit text:
+Business Rule "Total amount validation" exception "Calculation / Amount Error" was resolved by Emily Rodriguez. Action: Correct value. Document Header Amount changed from 28,450.00 to 25,863.64. Document sent for reprocessing.
+
+Structured mock details:
+- exception = Calculation / Amount Error
+- matched condition = Total Amount Does Not Equal Sum of Lines
+- action = Correct value
+- old value = 28,450.00
+- new value = 25,863.64
+- reprocessingTriggered = true
+
+2. Keep Current Value
+
+Document: INV-2024-1420
+
+Event title:
+Exception resolved
+
+Audit text:
+Business Rule "PO reference validation" exception "Field Value Mismatch" was resolved by Emily Rodriguez. Action: Keep Current Value. PO Number kept as 4500001234.
+
+Structured mock details:
+- exception = Field Value Mismatch
+- matched condition = PO Number Is Not Empty
+- action = Keep Current Value
+- kept value = PO Number 4500001234
+- reprocessingTriggered = false
+
+3. Mark as Non-PO
+
+Document: INV-2024-1405
+
+Event title:
+Document converted to Non-PO
+
+Audit text:
+Business Rule "Missing PO reference check" exception "Missing Header PO Reference" was resolved by Emily Rodriguez. Action: Mark as Non-PO. PO Number was removed from the document header and line items. Document Type changed from PO Invoice to Non-PO Invoice. Document sent for reprocessing.
+
+Structured mock details:
+- exception = Missing Header PO Reference
+- matched condition = PO Number Is Empty
+- action = Mark as Non-PO
+- value changes:
+  - Header PO Number cleared
+  - Line PO Numbers cleared
+  - Document Type changed from PO Invoice to Non-PO Invoice
+- reprocessingTriggered = true
+
+4. Supplier corrected
+
+Document: INV-2024-1401
+
+Event title:
+Supplier updated
+
+Audit text:
+Business Rule "Supplier identification check" exception "Supplier Not Found" was resolved by Emily Rodriguez. Action: Correct value. Supplier changed from "Unknown Supplier" to "Acme Supplies" and the document was sent for reprocessing.
+
+Structured mock details:
+- exception = Supplier Not Found
+- matched condition = Supplier Not Found
+- action = Correct value
+- old supplier = Unknown Supplier
+- new supplier = Acme Supplies
+- reprocessingTriggered = true
+
+5. Line-level correction
+
+Document: INV-2024-1444
+
+Event title:
+Line values updated
+
+Audit text:
+Business Rule "Delivery note format check" exception "Invalid Field Format" was resolved by Emily Rodriguez. Action: Correct value. Delivery Note was updated on 2 line items. Document sent for reprocessing.
+
+Structured mock details:
+- exception = Invalid Field Format
+- matched condition = Delivery Note Does Not Match Regex Pattern
+- action = Correct value
+- value changes:
+  - line 10 Delivery Note changed from DN-ABC to DN-10001
+  - line 20 Delivery Note changed from DN-XYZ to DN-10002
+- reprocessingTriggered = true
+
+6. Manual release for hold
+
+Document: INV-2024-1300
+
+Event title:
+Hold released
+
+Audit text:
+Exception "Compliance Hold" was manually released by Emily Rodriguez. Comment: Compliance review completed and cleared. Document sent for reprocessing.
+
+Structured mock details:
+- exception = Compliance Hold
+- action = Manual Release
+- comment = Compliance review completed and cleared.
+- exceptionStatusBefore = OPEN
+- exceptionStatusAfter = RESOLVED
+- documentStatusBefore = ON_HOLD
+- documentStatusAfter = READY_FOR_PROCESSING
+- reprocessingTriggered = true
+
+7. Manual release but document remains on hold
+
+Document: create or use any document with multiple blocking exceptions
+
+Event title:
+Hold released
+
+Audit text:
+Exception "Legal Hold" was manually released by Emily Rodriguez. Comment: Legal review completed. Document remains On Hold because another blocking exception is still open.
+
+Structured mock details:
+- exception = Legal Hold
+- action = Manual Release
+- comment = Legal review completed.
+- exceptionStatusAfter = RESOLVED
+- documentStatusBefore = ON_HOLD
+- documentStatusAfter = ON_HOLD
+- reprocessingTriggered = false
+
+8. Confirm duplicate
+
+Document: INV-2024-1247
+
+Event title:
+Duplicate confirmed
+
+Audit text:
+Exception "Suspected Duplicate" was resolved by Emily Rodriguez. Action: Confirm Duplicate. Document marked as duplicate of INV-2024-1200 and cancelled.
+
+Structured mock details:
+- exception = Suspected Duplicate
+- matched condition = Suspected Duplicate
+- action = Confirm Duplicate
+- relatedDocumentNumber = INV-2024-1200
+- documentStatusAfter = CANCELLED
+- reprocessingTriggered = false
+
+9. Mark as unique
+
+Document: INV-2024-1403
+
+Event title:
+Document marked as unique
+
+Audit text:
+Exception "Suspected Duplicate" was resolved by Emily Rodriguez. Action: Mark as Unique. Document was marked as unique and sent for reprocessing.
+
+Structured mock details:
+- exception = Suspected Duplicate
+- action = Mark as Unique
+- reprocessingTriggered = true
+
+10. Reassigned / request review
+
+Document: INV-2024-1400
+
+Event title:
+Exception reassigned
+
+Audit text:
+Exception "Supplier Blocked" was reassigned by Emily Rodriguez. Action: Request MDM Review. Owner changed from AP Specialist group to MDM Specialist group.
+
+Structured mock details:
+- exception = Supplier Blocked
+- action = Request MDM Review
+- exceptionStatusBefore = OPEN
+- exceptionStatusAfter = OPEN
+- ownerBefore = AP Specialist group
+- ownerAfter = MDM Specialist group
+- reprocessingTriggered = false
+
+11. Source corrected
+
+Document: use an existing Source exception sample
+
+Event title:
+Source updated
+
+Audit text:
+Business Rule "Source validation" exception "Document Context Mismatch" was resolved by Emily Rodriguez. Action: Correct value. Source changed from Email to Supplier Portal. Document sent for reprocessing.
+
+Structured mock details:
+- exception = Document Context Mismatch
+- matched condition = Source Equals Email
+- action = Correct value
+- old value = Email
+- new value = Supplier Portal
+- reprocessingTriggered = true
+
+12. Currency corrected
+
+Document: INV-2024-1408
+
+Event title:
+Currency updated
+
+Audit text:
+Business Rule "Currency validation" exception "Currency Mismatch" was resolved by Emily Rodriguez. Action: Correct value. Currency changed from USD to EUR. Document sent for reprocessing.
+
+Structured mock details:
+- exception = Currency Mismatch
+- matched condition = Currency Mismatch
+- action = Correct value
+- old value = USD
+- new value = EUR
+- reprocessingTriggered = true
+
+13. No quick resolution available
+
+Do not create an audit event for simply opening a panel with no quick resolution actions.
+
+There should be no audit event for:
+- opening the resolution panel
+- viewing the exception
+- closing the panel
+- cancelled action
+- disabled submit
+
+Audit trail UI behavior
+
+Use the existing document timeline / audit trail component.
+
+Do not create a new audit page.
+
+Where audit entries are shown, include enough information for the mockup to demonstrate the value of the event.
+
+Recommended display per audit item:
+
+Title:
+<Event title>
+
+Body:
+<Audit text>
+
+Metadata:
+<User> · <Timestamp>
+
+Optional structured details:
+If the current audit trail supports expandable details, show:
+- Rule
+- Exception
+- Action
+- Changed values
+- Kept values
+- Comment
+- Reprocessing triggered
+
+If the current audit trail does not support expandable details, do not build it now. Just add the readable audit text.
+
+Do not implement
+
+Do not implement real audit creation on submit.
+Do not implement reusable audit helper functions.
+Do not refactor resolution panels.
+Do not add API calls.
+Do not add backend persistence.
+Do not change current resolution action behavior.
+Do not create audit events when user opens, closes, or cancels a panel.
+
+Validation checklist
+
+After implementation:
+
+1. Existing invoice/document audit trails include mock exception resolution events.
+2. Audit events show which exception was resolved or acted on.
+3. Audit events show the business rule name where applicable.
+4. Audit events show the user and timestamp.
+5. Audit events show changed values for correction actions.
+6. Audit events show kept values for Keep Current Value actions.
+7. Audit events show comments for Manual Release.
+8. Audit events show related duplicate document for Confirm Duplicate.
+9. Audit events show owner change for reassignment/request review.
+10. Audit events appear only as mock data in existing audit trails.
+11. No real audit generation logic is implemented.
+12. No resolution panel behavior is changed.

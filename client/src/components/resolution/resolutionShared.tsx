@@ -773,6 +773,46 @@ const MOCK_IBANS = [
 
 type IbanEntry = (typeof MOCK_IBANS)[0];
 
+export function IbanDropdown({ id, bankAccounts, onChange }: {
+  id: string;
+  bankAccounts: { iban: string; bankName: string; type: string }[];
+  onChange: (value: string) => void;
+}) {
+  const [selected, setSelected] = useState<string>("");
+
+  const handleChange = (iban: string) => {
+    setSelected(iban);
+    onChange(iban);
+  };
+
+  const selectedAccount = bankAccounts.find((a) => a.iban === selected);
+
+  return (
+    <Select value={selected} onValueChange={handleChange}>
+      <SelectTrigger className="h-auto py-2.5" data-testid={`select-iban-${id}`}>
+        {selectedAccount ? (
+          <div className="text-left">
+            <p className="text-sm font-mono">{selectedAccount.iban}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{selectedAccount.bankName} · {selectedAccount.type}</p>
+          </div>
+        ) : (
+          <SelectValue placeholder="Select IBAN" />
+        )}
+      </SelectTrigger>
+      <SelectContent>
+        {bankAccounts.map((account) => (
+          <SelectItem key={account.iban} value={account.iban} className="py-2.5 cursor-pointer" data-testid={`option-iban-${account.iban.replace(/\s/g, "")}`}>
+            <div>
+              <p className="text-sm font-mono">{account.iban}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">{account.bankName} · {account.type}</p>
+            </div>
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
 export function IbanSearch({ id, onChange }: {
   id: string;
   onChange: (value: string) => void;
@@ -950,10 +990,14 @@ export function IssueSummaryStatement({ exception, hideDocumentValue }: { except
           {conditionSentence}
         </p>
       </div>
-      {!hideDocumentValue && (
+      {(!hideDocumentValue || exception.matchLineNumber != null) && (
         <div className="pl-6 space-y-0.5">
           <p className="text-xs text-muted-foreground">Found in document</p>
-          <p className="text-sm font-medium" data-testid="text-document-value">{documentValue}</p>
+          {exception.matchLineNumber != null ? (
+            <p className="text-sm font-medium" data-testid="text-document-line">On line number {exception.matchLineNumber}</p>
+          ) : (
+            <p className="text-sm font-medium" data-testid="text-document-value">{documentValue}</p>
+          )}
         </div>
       )}
     </div>

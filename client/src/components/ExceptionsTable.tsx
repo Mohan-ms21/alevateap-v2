@@ -140,6 +140,7 @@ export interface Exception {
   blocks?: string;
   blockedBy?: string;
   dateMatchingRows?: [string, string][];
+  matchLineNumber?: number;
 }
 
 const AVAILABLE_ASSIGNEES = [

@@ -2062,9 +2062,6 @@ const validationConditionLibrary: ValidationConditionDef[] = [
       { value: "lt", label: "Less Than" },
       { value: "equals", label: "Equals" },
       { value: "is_zero", label: "Is Zero" },
-      { value: "gt_po_lines", label: "Greater Than PO Line Items" },
-      { value: "lt_po_lines", label: "Less Than PO Line Items" },
-      { value: "not_equals_po_lines", label: "Does Not Match PO Line Items" }
     ],
     defaultOperator: "is_zero"
   },

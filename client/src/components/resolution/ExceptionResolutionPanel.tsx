@@ -56,6 +56,7 @@ import {
   FieldCorrectionInput,
   FieldCorrectionSearch,
   FieldCorrectionSelect,
+  IbanDropdown,
   IbanSearch,
   IssueSummaryStatement,
   ResolutionActionCard,
@@ -359,6 +360,15 @@ export default function ExceptionResolutionPanel({ isOpen, onClose, exception, o
           <SupplierSearch
             key={field.id}
             id={field.id}
+            onChange={(v) => setValues((prev) => ({ ...prev, [field.id]: v }))}
+          />
+        );
+      case "ibanDropdown":
+        return (
+          <IbanDropdown
+            key={field.id}
+            id={field.id}
+            bankAccounts={field.bankAccounts ?? []}
             onChange={(v) => setValues((prev) => ({ ...prev, [field.id]: v }))}
           />
         );

@@ -805,6 +805,7 @@ export default function Exceptions() {
       dueDate: "2026-02-10",
       entityId: "US-100",
       receivedDate: "2026-01-26",
+      matchLineNumber: 3,
     },
     {
       id: "EXC-1411-001",
@@ -843,6 +844,7 @@ export default function Exceptions() {
       dueDate: "2026-02-11",
       entityId: "US-100",
       receivedDate: "2026-01-26",
+      matchLineNumber: 2,
     },
     {
       id: "EXC-1413-001",
@@ -1514,6 +1516,7 @@ export default function Exceptions() {
       entityId: "DE-100",
       receivedDate: "2026-07-17",
       problematicValue: "WBS-INTL-2024-0091",
+      matchLineNumber: 1,
     },
     // ── Project Code (WBS) / Matches Regex Pattern ────────────────────────────
     {
@@ -1534,6 +1537,7 @@ export default function Exceptions() {
       entityId: "DE-100",
       receivedDate: "2026-07-17",
       problematicValue: "TEMP-WBS-2024-009",
+      matchLineNumber: 4,
     },
     // ── Project Code (WBS) / Does Not Match Regex Pattern ────────────────────
     {
@@ -1554,6 +1558,7 @@ export default function Exceptions() {
       entityId: "US-100",
       receivedDate: "2026-07-17",
       problematicValue: "WB-24-91",
+      matchLineNumber: 2,
     },
     // ── Project Code (WBS) / Contains ────────────────────────────────────────
     {
@@ -1574,6 +1579,7 @@ export default function Exceptions() {
       entityId: "US-100",
       receivedDate: "2026-07-17",
       problematicValue: "WBS-TEMP-2024-0091",
+      matchLineNumber: 3,
     },
     // ── Delivery Note / Is Empty ──────────────────────────────────────────────
     {
@@ -2019,64 +2025,6 @@ export default function Exceptions() {
       receivedDate: "2026-07-17",
       problematicValue: "0",
     },
-    {
-      id: "EXC-1463-001",
-      invoice: "INV-2024-1463",
-      vendor: "Stratos Aerospace Parts",
-      type: "Line Item Structure Issue",
-      supportingConditionText: "Line Item Count Greater Than PO Line Items",
-      status: "Needs Review",
-      assignedTo: "AP Specialist",
-      taskOwner: "AP Specialist",
-      taskOwnerRole: "User Group",
-      severity: "high",
-      resolutionStatus: "open",
-      daysOpen: 3,
-      amount: 16400,
-      dueDate: "2026-08-24",
-      entityId: "DE-100",
-      receivedDate: "2026-07-17",
-      problematicValue: "7",
-    },
-    {
-      id: "EXC-1464-001",
-      invoice: "INV-2024-1464",
-      vendor: "Clearpath Consulting",
-      type: "Line Item Structure Issue",
-      supportingConditionText: "Line Item Count Less Than PO Line Items",
-      status: "Needs Review",
-      assignedTo: "AP Specialist",
-      taskOwner: "AP Specialist",
-      taskOwnerRole: "User Group",
-      severity: "medium",
-      resolutionStatus: "open",
-      daysOpen: 1,
-      amount: 7600,
-      dueDate: "2026-08-25",
-      entityId: "US-100",
-      receivedDate: "2026-07-17",
-      problematicValue: "3",
-    },
-    {
-      id: "EXC-1466-001",
-      invoice: "INV-2024-1466",
-      vendor: "Alphasource Materials GmbH",
-      type: "Line Item Structure Issue",
-      supportingConditionText: "Line Item Count Does Not Match PO Line Items",
-      status: "Needs Review",
-      assignedTo: "AP Specialist",
-      taskOwner: "AP Specialist",
-      taskOwnerRole: "User Group",
-      severity: "high",
-      resolutionStatus: "open",
-      daysOpen: 3,
-      amount: 22800,
-      dueDate: "2026-08-27",
-      entityId: "DE-100",
-      receivedDate: "2026-07-19",
-      problematicValue: "9",
-    },
-
     // ── Supplier Country ─────────────────────────────────────────────────────
     {
       id: "EXC-1467-001", invoice: "INV-2024-1467", vendor: "Narva Trade LLC",
