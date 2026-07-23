@@ -50,7 +50,6 @@ test.describe("Exception resolution modals", () => {
     await openResolveFor(page, "INV-2024-1300", "EXC-1300-001");
 
     await expect(page.getByTestId("text-resolution-modal-title")).toHaveText("Resolve: Compliance Hold");
-    await expect(page.getByTestId("text-resolution-condition")).toHaveText("Supplier Country Is One Of IR, KP");
 
     // No action selector shown for single-action holds; button disabled until note filled.
     await expect(page.getByTestId("button-resolution-submit")).toBeDisabled();

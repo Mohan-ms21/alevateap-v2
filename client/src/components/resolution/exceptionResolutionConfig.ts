@@ -111,6 +111,7 @@ export interface ResolutionPanelConfig {
   fields: ResolutionSectionSpec[];
   actions: ResolutionActionSpec[];
   hideDocumentValue?: boolean;
+  hideIssueSummary?: boolean;
 }
 
 export const NOTE_FALLBACK: ResolutionSectionSpec = {
@@ -229,6 +230,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
   "Compliance Hold": () => ({
     sectionTitle: SECTION_LABELS.complianceReview,
     hideDocumentValue: true,
+    hideIssueSummary: true,
     fields: [
       { id: "warn", type: "alert" as const, variant: "warning" as const, text: "Document held for compliance review." },
       { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote },
@@ -240,6 +242,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
   "Legal Hold": () => ({
     sectionTitle: SECTION_LABELS.legalClearance,
     hideDocumentValue: true,
+    hideIssueSummary: true,
     fields: [
       { id: "warn", type: "alert" as const, variant: "warning" as const, text: "Document held due to legal instruction or legal risk." },
       { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote },
@@ -251,6 +254,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
   "AP Processing Hold": () => ({
     sectionTitle: SECTION_LABELS.apProcessingReview,
     hideDocumentValue: true,
+    hideIssueSummary: true,
     fields: [
       { id: "warn", type: "alert" as const, variant: "warning" as const, text: "Document held by AP from further processing." },
       { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote },
@@ -262,6 +266,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
   "Supplier Investigation": () => ({
     sectionTitle: SECTION_LABELS.supplierInvestigation,
     hideDocumentValue: true,
+    hideIssueSummary: true,
     fields: [
       { id: "warn", type: "alert" as const, variant: "warning" as const, text: "Document held while supplier details are investigated." },
       { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote },
@@ -273,6 +278,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
   Disputed: () => ({
     sectionTitle: SECTION_LABELS.disputeResolution,
     hideDocumentValue: true,
+    hideIssueSummary: true,
     fields: [
       { id: "warn", type: "alert" as const, variant: "warning" as const, text: "Document held due to a business dispute." },
       { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote },
@@ -284,6 +290,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
   "Variance Hold": () => ({
     sectionTitle: SECTION_LABELS.varianceComparison,
     hideDocumentValue: true,
+    hideIssueSummary: true,
     fields: [
       { id: "warn", type: "alert" as const, variant: "warning" as const, text: "Document held due to financial or matching variance." },
       { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote },
@@ -295,6 +302,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
   "Quality Hold": () => ({
     sectionTitle: SECTION_LABELS.qualityReview,
     hideDocumentValue: true,
+    hideIssueSummary: true,
     fields: [
       { id: "warn", type: "alert" as const, variant: "warning" as const, text: "Document held due to goods or service quality concern." },
       { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote },
@@ -306,6 +314,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
   "Internal Inquiry": () => ({
     sectionTitle: SECTION_LABELS.internalInquiry,
     hideDocumentValue: true,
+    hideIssueSummary: true,
     fields: [
       { id: "warn", type: "alert" as const, variant: "warning" as const, text: "Document held for internal clarification." },
       { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote },
