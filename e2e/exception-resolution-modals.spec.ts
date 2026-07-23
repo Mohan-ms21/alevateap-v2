@@ -30,8 +30,9 @@ test.describe("Exception resolution modals", () => {
     await openResolveFor(page, "INV-2024-1305", "EXC-1305-001");
 
     await expect(page.getByTestId("text-resolution-modal-title")).toHaveText("Resolve: Variance Hold");
+    await expect(page.getByTestId("text-resolution-condition")).toHaveText("Total Amount Does Not Equal Sum of Lines");
 
-    // Manual Release is the only action and requires a note.
+    // Accept Variance is the default selected action and requires a note.
     await expect(page.getByTestId("button-resolution-submit")).toBeDisabled();
     await page.getByTestId("textarea-resolution-note").fill("Variance approved by AP manager.");
     await expect(page.getByTestId("button-resolution-submit")).toBeEnabled();
@@ -45,16 +46,21 @@ test.describe("Exception resolution modals", () => {
     await expect(page.getByTestId("metric-resolved-today")).toHaveText("9");
   });
 
-  test("Compliance Hold: manual release gated by mandatory note", async ({ page }) => {
+  test("Compliance Hold: release gated by checklist and note", async ({ page }) => {
     await openResolveFor(page, "INV-2024-1300", "EXC-1300-001");
 
     await expect(page.getByTestId("text-resolution-modal-title")).toHaveText("Resolve: Compliance Hold");
+    await expect(page.getByTestId("text-resolution-condition")).toHaveText("Supplier Country Is One Of IR, KP");
 
-    // No action selector shown for single-action holds; button disabled until note filled.
+    // Release Compliance Hold selected by default; requires checklist + note.
     await expect(page.getByTestId("button-resolution-submit")).toBeDisabled();
     await page.getByTestId("textarea-resolution-note").fill("All compliance checks cleared.");
+    await expect(page.getByTestId("button-resolution-submit")).toBeDisabled();
+
+    await page.getByTestId("checkbox-resolution-checklist-0").click();
+    await page.getByTestId("checkbox-resolution-checklist-1").click();
+    await page.getByTestId("checkbox-resolution-checklist-2").click();
     await expect(page.getByTestId("button-resolution-submit")).toBeEnabled();
-    await expect(page.getByTestId("button-resolution-submit")).toHaveText("Manual Release");
 
     await page.getByTestId("button-resolution-submit").click();
     await expect(page.getByText("Exception resolved. Document processing can continue.").first()).toBeVisible();
@@ -70,10 +76,10 @@ test.describe("Exception resolution modals", () => {
     await expect(modal.getByText("Existing Document", { exact: true })).toBeVisible();
     await expect(modal.getByText("INV-2024-1198")).toBeVisible();
 
-    // Selecting Confirm Duplicate shows a warning and the CTA reflects the action.
+    // Selecting Confirm Duplicate shows a warning and changes the CTA.
     await page.getByTestId("action-card-duplicate").click();
     await expect(page.getByTestId("alert-action-warning")).toBeVisible();
-    await expect(page.getByTestId("button-resolution-submit")).toHaveText("Confirm Duplicate");
+    await expect(page.getByTestId("button-resolution-submit")).toHaveText("Submit");
 
     await page.getByTestId("button-resolution-submit").click();
     await expect(page.getByText("Document confirmed as duplicate.").first()).toBeVisible();

@@ -111,7 +111,6 @@ export interface ResolutionPanelConfig {
   fields: ResolutionSectionSpec[];
   actions: ResolutionActionSpec[];
   hideDocumentValue?: boolean;
-  hideIssueSummary?: boolean;
 }
 
 export const NOTE_FALLBACK: ResolutionSectionSpec = {
@@ -229,98 +228,102 @@ const DELIVERY_LINES_BAD: ResolutionSectionSpec["deliveryLines"] = [
 export const exceptionResolutionConfig: Record<string, (exc: Exception) => ResolutionPanelConfig> = {
   "Compliance Hold": () => ({
     sectionTitle: SECTION_LABELS.complianceReview,
-    hideDocumentValue: true,
-    hideIssueSummary: true,
     fields: [
-      { id: "warn", type: "alert" as const, variant: "warning" as const, text: "Document held for compliance review." },
-      { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote },
+      { id: "checklist", type: "checklist", label: "Compliance checklist", items: ["Compliance check completed", "Sanctions / policy risk cleared", "Tax / regulatory review cleared"] },
+      { id: "note", type: "note", label: FIELD_LABELS.resolutionNote },
     ],
     actions: [
-      { id: "release", title: "Manual Release", description: "Release the hold after completing the required compliance review", icon: ShieldCheck, cta: CTA_LABELS.manualRelease, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+      { id: "release", title: "Release Compliance Hold", description: "Compliance review complete, release the document for processing", icon: ShieldCheck, cta: CTA_LABELS.releaseHold, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["checklist", "note"] },
+      { id: "keep", title: CTA_LABELS.keepOnHold, description: "Compliance review still in progress, keep the document blocked", icon: PauseCircle, cta: CTA_LABELS.keepOnHold, outcome: "keep_open", toastTitle: TOAST_LABELS.remainsOnHold, requires: ["note"] },
     ],
   }),
   "Legal Hold": () => ({
     sectionTitle: SECTION_LABELS.legalClearance,
-    hideDocumentValue: true,
-    hideIssueSummary: true,
     fields: [
-      { id: "warn", type: "alert" as const, variant: "warning" as const, text: "Document held due to legal instruction or legal risk." },
-      { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote },
+      { id: "note", type: "note", label: FIELD_LABELS.resolutionNote },
+      { id: "reference", type: "input", label: "Reference number (optional)", placeholder: "e.g. LGL-2026-0042" },
     ],
     actions: [
-      { id: "release", title: "Manual Release", description: "Release the hold after receiving legal clearance", icon: ShieldCheck, cta: CTA_LABELS.manualRelease, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+      { id: "release", title: "Release Legal Hold", description: "Legal clearance received, release the document", icon: Scale, cta: CTA_LABELS.releaseHold, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+      { id: "keep", title: CTA_LABELS.keepOnHold, description: "Awaiting legal instruction, keep the document blocked", icon: PauseCircle, cta: CTA_LABELS.keepOnHold, outcome: "keep_open", toastTitle: TOAST_LABELS.remainsOnHold, requires: ["note"] },
     ],
   }),
   "AP Processing Hold": () => ({
     sectionTitle: SECTION_LABELS.apProcessingReview,
-    hideDocumentValue: true,
-    hideIssueSummary: true,
     fields: [
-      { id: "warn", type: "alert" as const, variant: "warning" as const, text: "Document held by AP from further processing." },
-      { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote },
+      { id: "note", type: "note", label: FIELD_LABELS.resolutionNote },
+      { id: "owner", type: "select", label: FIELD_LABELS.reassignTo, options: OWNER_OPTIONS, showFor: ["reassign"] },
     ],
     actions: [
-      { id: "release", title: "Manual Release", description: "Release the hold after the AP-controlled issue is resolved", icon: ShieldCheck, cta: CTA_LABELS.manualRelease, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+      { id: "resolved", title: "Mark AP Issue Resolved", description: "The AP processing issue has been addressed", icon: CheckCircle, cta: CTA_LABELS.updateHold, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+      { id: "reassign", title: "Reassign to AP Manager", description: "Route this hold to a different owner for handling", icon: UserCog, cta: CTA_LABELS.updateHold, outcome: "reassign", toastTitle: TOAST_LABELS.holdReassigned, requires: ["owner"], newOwner: "AP Manager" },
+      { id: "keep", title: CTA_LABELS.keepOnHold, description: "Issue not yet resolved, keep the document blocked", icon: PauseCircle, cta: CTA_LABELS.updateHold, outcome: "keep_open", toastTitle: TOAST_LABELS.remainsOnHold, requires: ["note"] },
     ],
   }),
-  "Supplier Investigation": () => ({
+  "Supplier Investigation": (exc) => ({
     sectionTitle: SECTION_LABELS.supplierInvestigation,
-    hideDocumentValue: true,
-    hideIssueSummary: true,
     fields: [
-      { id: "warn", type: "alert" as const, variant: "warning" as const, text: "Document held while supplier details are investigated." },
-      { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote },
+      { id: "supplier", type: "kv", label: "Supplier summary", rows: [["Supplier", exc.vendor], ["Supplier status", "Active - Under Investigation"], ["Bank details", "Changed within last 30 days"]] },
+      { id: "warn", type: "alert", variant: "warning", text: HELPER_TEXT.bankDetailsChanged },
     ],
     actions: [
-      { id: "release", title: "Manual Release", description: "Release the hold after the supplier investigation is complete", icon: ShieldCheck, cta: CTA_LABELS.manualRelease, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+      { id: "confirm", title: "Confirm Supplier and Continue", description: "Supplier verified, release the document for processing", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue },
+      { id: "mdm", title: "Request MDM Update", description: "Ask Master Data Management to verify the supplier record", icon: Send, cta: CTA_LABELS.submit, outcome: "reassign", toastTitle: TOAST_LABELS.requestSent, newOwner: "MDM Specialist" },
+      { id: "keep", title: "Keep Under Investigation", description: "Investigation ongoing, keep the document blocked", icon: PauseCircle, cta: CTA_LABELS.submit, outcome: "keep_open", toastTitle: TOAST_LABELS.remainsOnHold },
     ],
   }),
   Disputed: () => ({
     sectionTitle: SECTION_LABELS.disputeResolution,
-    hideDocumentValue: true,
-    hideIssueSummary: true,
     fields: [
-      { id: "warn", type: "alert" as const, variant: "warning" as const, text: "Document held due to a business dispute." },
-      { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote },
+      { id: "note", type: "note", label: FIELD_LABELS.resolutionNote },
     ],
     actions: [
-      { id: "release", title: "Manual Release", description: "Release the hold after the dispute has been resolved", icon: ShieldCheck, cta: CTA_LABELS.manualRelease, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+      { id: "resolved", title: "Dispute Resolved - Continue", description: "Dispute settled with the supplier, continue processing", icon: CheckCircle, cta: CTA_LABELS.submitResolution, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+      { id: "return", title: "Return to AP", description: "Send back to AP for further handling", icon: ArrowRightLeft, cta: CTA_LABELS.submitResolution, outcome: "reassign", toastTitle: TOAST_LABELS.returnedToAp, newOwner: "AP Specialist" },
+      { id: "keep", title: "Keep Disputed", description: "Dispute unresolved, keep the document blocked", icon: PauseCircle, cta: CTA_LABELS.submitResolution, outcome: "keep_open", toastTitle: TOAST_LABELS.remainsOnHold, requires: ["note"] },
     ],
   }),
-  "Variance Hold": () => ({
-    sectionTitle: SECTION_LABELS.varianceComparison,
-    hideDocumentValue: true,
-    hideIssueSummary: true,
-    fields: [
-      { id: "warn", type: "alert" as const, variant: "warning" as const, text: "Document held due to financial or matching variance." },
-      { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote },
-    ],
-    actions: [
-      { id: "release", title: "Manual Release", description: "Release the hold after the variance has been reviewed and resolved", icon: ShieldCheck, cta: CTA_LABELS.manualRelease, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
-    ],
-  }),
+  "Variance Hold": (exc) => {
+    const expected = Math.round(exc.amount * 0.9 * 100) / 100;
+    const diff = Math.round((exc.amount - expected) * 100) / 100;
+    return {
+      sectionTitle: SECTION_LABELS.varianceComparison,
+      fields: [
+        { id: "cmp", type: "compare", cards: [
+          { title: "Document Amount", rows: [["Total", fmt(exc.amount)]] },
+          { title: "Expected / PO Amount", rows: [["Total", fmt(expected)]] },
+        ] },
+        { id: "warn", type: "alert", variant: "warning", text: `Variance of ${fmt(diff)} detected. Total amount does not equal the sum of lines.` },
+      ],
+      actions: [
+        { id: "accept", title: "Accept Variance", description: "Approve the difference and continue processing", icon: CheckCircle, cta: CTA_LABELS.submitResolution, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+        { id: "shortpay", title: "Short Pay", description: `Pay the expected amount of ${fmt(expected)} instead of the document amount`, icon: Banknote, cta: CTA_LABELS.submitResolution, outcome: "resolve", toastTitle: TOAST_LABELS.resolved, toastDescription: `Payable amount updated to ${fmt(expected)}.` },
+        { id: "credit", title: "Request Credit", description: "Ask the supplier for a credit note covering the difference", icon: Mail, cta: CTA_LABELS.submitResolution, outcome: "keep_open", toastTitle: TOAST_LABELS.creditRequested },
+      ],
+    };
+  },
   "Quality Hold": () => ({
     sectionTitle: SECTION_LABELS.qualityReview,
-    hideDocumentValue: true,
-    hideIssueSummary: true,
     fields: [
-      { id: "warn", type: "alert" as const, variant: "warning" as const, text: "Document held due to goods or service quality concern." },
-      { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote },
+      { id: "acceptance", type: "kv", label: "Goods / service acceptance", rows: [["Goods received", "Yes - partial inspection"], ["Inspection result", "UOM mismatch flagged by system"], ["Buyer sign-off", "Pending"]] },
+      { id: "note", type: "note", label: FIELD_LABELS.resolutionNote },
     ],
     actions: [
-      { id: "release", title: "Manual Release", description: "Release the hold after the quality concern has been reviewed", icon: ShieldCheck, cta: CTA_LABELS.manualRelease, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+      { id: "accept", title: "Confirm Accepted", description: "Goods or services accepted, release the document", icon: CheckCircle, cta: CTA_LABELS.submitReview, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+      { id: "reject", title: "Reject Goods / Services", description: "Quality issue confirmed, mark the document as disputed", icon: Ban, cta: CTA_LABELS.submitReview, outcome: "convert_hold", toastTitle: TOAST_LABELS.placedOnHold, toastDescription: "Marked as disputed pending supplier resolution.", requires: ["note"], holdType: "Disputed" },
+      { id: "keep", title: CTA_LABELS.keepOnHold, description: "Quality review still in progress", icon: PauseCircle, cta: CTA_LABELS.submitReview, outcome: "keep_open", toastTitle: TOAST_LABELS.remainsOnHold },
     ],
   }),
   "Internal Inquiry": () => ({
     sectionTitle: SECTION_LABELS.internalInquiry,
-    hideDocumentValue: true,
-    hideIssueSummary: true,
     fields: [
-      { id: "warn", type: "alert" as const, variant: "warning" as const, text: "Document held for internal clarification." },
-      { id: "note", type: "note" as const, label: FIELD_LABELS.resolutionNote },
+      { id: "note", type: "note", label: FIELD_LABELS.resolutionNote },
+      { id: "owner", type: "select", label: FIELD_LABELS.reassignTo, options: OWNER_OPTIONS, showFor: ["reassign"] },
     ],
     actions: [
-      { id: "release", title: "Manual Release", description: "Release the hold after the internal clarification is complete", icon: ShieldCheck, cta: CTA_LABELS.manualRelease, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+      { id: "resolved", title: "Inquiry Resolved", description: "Internal question answered, release the document", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+      { id: "reassign", title: CTA_LABELS.reassign, description: "Route the inquiry to a different owner", icon: UserCog, cta: CTA_LABELS.submit, outcome: "reassign", toastTitle: TOAST_LABELS.inquiryReassigned, requires: ["owner"] },
+      { id: "keep", title: CTA_LABELS.keepOpen, description: "Awaiting internal response", icon: PauseCircle, cta: CTA_LABELS.submit, outcome: "keep_open", toastTitle: TOAST_LABELS.inquiryRemainsOpen },
     ],
   }),
   "Supplier Blocked": (exc) => {
