@@ -52,7 +52,13 @@ test.describe("Exception resolution modals", () => {
     await expect(page.getByTestId("text-resolution-modal-title")).toHaveText("Resolve: Compliance Hold");
     await expect(page.getByTestId("text-resolution-condition")).toHaveText("Supplier Country Is One Of IR, KP");
 
-    // Release Compliance Hold selected by default; requires checklist + note.
+    // INV-2024-1300: only one action card ("Release Compliance Hold"), no pre-selection.
+    await expect(page.getByTestId("button-resolution-submit")).toBeDisabled();
+
+    // Reviewer must explicitly select the action first.
+    await page.getByTestId("action-card-release").click();
+
+    // Action selected but checklist + note still required.
     await expect(page.getByTestId("button-resolution-submit")).toBeDisabled();
     await page.getByTestId("textarea-resolution-note").fill("All compliance checks cleared.");
     await expect(page.getByTestId("button-resolution-submit")).toBeDisabled();

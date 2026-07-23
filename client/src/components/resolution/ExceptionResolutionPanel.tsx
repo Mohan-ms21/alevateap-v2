@@ -144,7 +144,7 @@ export default function ExceptionResolutionPanel({ isOpen, onClose, exception, o
 
   useEffect(() => {
     if (isOpen && config) {
-      setSelectedAction(config.actions[0]?.id || "");
+      setSelectedAction(config.noDefaultSelection ? "" : (config.actions[0]?.id || ""));
       const defaults: Record<string, string> = {};
       config.fields.forEach((f) => { if (f.defaultValue) defaults[f.id] = f.defaultValue; });
       setValues(defaults);
@@ -164,7 +164,7 @@ export default function ExceptionResolutionPanel({ isOpen, onClose, exception, o
 
   if (!exception || !config) return null;
 
-  const action = config.actions.find((a) => a.id === selectedAction) || config.actions[0] || null;
+  const action = config.actions.find((a) => a.id === selectedAction) || (config.noDefaultSelection ? null : config.actions[0] ?? null);
   const fields = getVisibleFields(config, action?.id ?? "");
   const canSubmit = action ? canSubmitAction(action, fields, values, checked) : false;
 
@@ -440,7 +440,7 @@ export default function ExceptionResolutionPanel({ isOpen, onClose, exception, o
                       title={a.title}
                       description={a.description}
                       icon={a.icon}
-                      selected={a.id === action.id}
+                      selected={a.id === (action?.id ?? "")}
                       future={a.future}
                       onSelect={setSelectedAction}
                     />
@@ -468,7 +468,7 @@ export default function ExceptionResolutionPanel({ isOpen, onClose, exception, o
             <Button variant="outline" onClick={onClose} data-testid="button-resolution-cancel">
               {action ? CTA_LABELS.cancel : "Close"}
             </Button>
-            {action && (
+            {(action || config.noDefaultSelection) && (
               <Button onClick={handleSubmit} disabled={!canSubmit} data-testid="button-resolution-submit">
                 Submit
               </Button>

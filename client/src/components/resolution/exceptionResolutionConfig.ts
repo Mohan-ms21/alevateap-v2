@@ -111,6 +111,7 @@ export interface ResolutionPanelConfig {
   fields: ResolutionSectionSpec[];
   actions: ResolutionActionSpec[];
   hideDocumentValue?: boolean;
+  noDefaultSelection?: boolean;
 }
 
 export const NOTE_FALLBACK: ResolutionSectionSpec = {
@@ -226,18 +227,21 @@ const DELIVERY_LINES_BAD: ResolutionSectionSpec["deliveryLines"] = [
 ];
 
 export const exceptionResolutionConfig: Record<string, (exc: Exception) => ResolutionPanelConfig> = {
-  "Compliance Hold": () => ({
-    sectionTitle: SECTION_LABELS.complianceReview,
-    hideDocumentValue: true,
-    fields: [
-      { id: "checklist", type: "checklist", label: "Compliance checklist", items: ["Compliance check completed", "Sanctions / policy risk cleared", "Tax / regulatory review cleared"] },
-      { id: "note", type: "note", label: FIELD_LABELS.resolutionNote },
-    ],
-    actions: [
-      { id: "release", title: "Release Compliance Hold", description: "Compliance review complete, release the document for processing", icon: ShieldCheck, cta: CTA_LABELS.releaseHold, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["checklist", "note"] },
-      { id: "keep", title: CTA_LABELS.keepOnHold, description: "Compliance review still in progress, keep the document blocked", icon: PauseCircle, cta: CTA_LABELS.keepOnHold, outcome: "keep_open", toastTitle: TOAST_LABELS.remainsOnHold, requires: ["note"] },
-    ],
-  }),
+  "Compliance Hold": (exc) => {
+    const releaseAction = { id: "release", title: "Release Compliance Hold", description: "Compliance review complete, release the document for processing", icon: ShieldCheck, cta: CTA_LABELS.releaseHold, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["checklist", "note"] };
+    const keepAction = { id: "keep", title: CTA_LABELS.keepOnHold, description: "Compliance review still in progress, keep the document blocked", icon: PauseCircle, cta: CTA_LABELS.keepOnHold, outcome: "keep_open", toastTitle: TOAST_LABELS.remainsOnHold, requires: ["note"] };
+    const isInv1300 = exc?.invoice === "INV-2024-1300";
+    return {
+      sectionTitle: SECTION_LABELS.complianceReview,
+      hideDocumentValue: true,
+      noDefaultSelection: isInv1300 ? true : undefined,
+      fields: [
+        { id: "checklist", type: "checklist", label: "Compliance checklist", items: ["Compliance check completed", "Sanctions / policy risk cleared", "Tax / regulatory review cleared"] },
+        { id: "note", type: "note", label: FIELD_LABELS.resolutionNote },
+      ],
+      actions: isInv1300 ? [releaseAction] : [releaseAction, keepAction],
+    };
+  },
   "Legal Hold": () => ({
     sectionTitle: SECTION_LABELS.legalClearance,
     hideDocumentValue: true,
