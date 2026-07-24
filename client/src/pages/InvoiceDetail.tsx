@@ -1941,6 +1941,8 @@ export default function InvoiceDetail() {
     return [];
   });
 
+  const [commentAuditEvents, setCommentAuditEvents] = useState<{ timestamp: string; event: string; user: string; color: string }[]>([]);
+
   useEffect(() => {
     try { localStorage.setItem(auditExtraStorageKey, JSON.stringify(extraAuditEvents)); } catch {}
   }, [extraAuditEvents, auditExtraStorageKey]);
@@ -2579,6 +2581,7 @@ export default function InvoiceDetail() {
   const auditTrail: AuditEvent[] = [
     ...baseAuditTrail,
     ...extraAuditEvents.map(e => ({ ...e, icon: Paperclip })),
+    ...commentAuditEvents.map(e => ({ ...e, icon: MessageSquare })),
   ];
 
   const processingMode = aiMode;
@@ -2979,7 +2982,17 @@ export default function InvoiceDetail() {
                     showAddAttachmentDialog={showAddAttachmentDialog} setShowAddAttachmentDialog={setShowAddAttachmentDialog}
                     primaryFileInputRef={primaryFileInputRef} additionalFileInputRef={additionalFileInputRef}
                     supplierContacts={supplierContacts} approvalChain={approvalChain}
-                    comments={comments} onAddComment={(c) => setComments(prev => [...prev, c])} onAddReply={(parentId, reply) => setComments(prev => prev.map(c => c.id === parentId ? { ...c, replies: [...(c.replies ?? []), reply] } : c))} newComment={newComment} setNewComment={setNewComment} isInternalComment={isInternalComment} setIsInternalComment={setIsInternalComment}
+                    comments={comments} onAddComment={(c) => {
+                        setComments(prev => [...prev, c]);
+                        const label = c.isInternal ? 'Internal Note' : 'Supplier Message';
+                        const excerpt = c.content.length > 80 ? c.content.slice(0, 80) + '…' : c.content;
+                        setCommentAuditEvents(prev => [...prev, {
+                          timestamp: c.timestamp,
+                          event: `${label} added: "${excerpt}"`,
+                          user: c.user,
+                          color: 'text-blue-600',
+                        }]);
+                      }} onAddReply={(parentId, reply) => setComments(prev => prev.map(c => c.id === parentId ? { ...c, replies: [...(c.replies ?? []), reply] } : c))} newComment={newComment} setNewComment={setNewComment} isInternalComment={isInternalComment} setIsInternalComment={setIsInternalComment}
                     auditTrail={auditTrail} overrideAuditTrail={mockOverride?.auditTrail} expandedAgentActions={expandedAgentActions} toggleAgentAction={toggleAgentAction}
                     showAddApproverDialog={showAddApproverDialog} setShowAddApproverDialog={setShowAddApproverDialog}
                     selectedInsertPosition={selectedInsertPosition} setSelectedInsertPosition={setSelectedInsertPosition}
@@ -3026,7 +3039,17 @@ export default function InvoiceDetail() {
                     showAddAttachmentDialog={showAddAttachmentDialog} setShowAddAttachmentDialog={setShowAddAttachmentDialog}
                     primaryFileInputRef={primaryFileInputRef} additionalFileInputRef={additionalFileInputRef}
                     supplierContacts={supplierContacts} approvalChain={approvalChain}
-                  comments={comments} onAddComment={(c) => setComments(prev => [...prev, c])} onAddReply={(parentId, reply) => setComments(prev => prev.map(c => c.id === parentId ? { ...c, replies: [...(c.replies ?? []), reply] } : c))} newComment={newComment} setNewComment={setNewComment} isInternalComment={isInternalComment} setIsInternalComment={setIsInternalComment}
+                  comments={comments} onAddComment={(c) => {
+                        setComments(prev => [...prev, c]);
+                        const label = c.isInternal ? 'Internal Note' : 'Supplier Message';
+                        const excerpt = c.content.length > 80 ? c.content.slice(0, 80) + '…' : c.content;
+                        setCommentAuditEvents(prev => [...prev, {
+                          timestamp: c.timestamp,
+                          event: `${label} added: "${excerpt}"`,
+                          user: c.user,
+                          color: 'text-blue-600',
+                        }]);
+                      }} onAddReply={(parentId, reply) => setComments(prev => prev.map(c => c.id === parentId ? { ...c, replies: [...(c.replies ?? []), reply] } : c))} newComment={newComment} setNewComment={setNewComment} isInternalComment={isInternalComment} setIsInternalComment={setIsInternalComment}
                   auditTrail={auditTrail} overrideAuditTrail={mockOverride?.auditTrail} expandedAgentActions={expandedAgentActions} toggleAgentAction={toggleAgentAction}
                   showAddApproverDialog={showAddApproverDialog} setShowAddApproverDialog={setShowAddApproverDialog}
                   selectedInsertPosition={selectedInsertPosition} setSelectedInsertPosition={setSelectedInsertPosition}
