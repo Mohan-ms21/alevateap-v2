@@ -5738,16 +5738,6 @@ function InvoiceContent({
                           <Button variant="ghost" size="sm" className="text-xs text-muted-foreground h-7" onClick={() => handleReply(comment)} data-testid={`button-reply-${comment.id}`}>
                             <Reply className="h-3 w-3 mr-1" />Reply
                           </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className={`text-xs h-7 ${myReactions.has(comment.id) ? 'text-[#FA1468]' : 'text-muted-foreground'}`}
-                            onClick={() => handleReact(comment.id)}
-                            data-testid={`button-react-${comment.id}`}
-                          >
-                            <ThumbsUp className="h-3 w-3 mr-1" />
-                            {(reactions[comment.id] ?? 0) > 0 ? reactions[comment.id] : 'React'}
-                          </Button>
                         </div>
 
                         {/* Threaded replies */}
