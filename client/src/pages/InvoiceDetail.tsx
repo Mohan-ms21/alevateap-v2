@@ -6940,6 +6940,26 @@ function InvoiceContent({
                   },
                 ] : [];
 
+                const allCommentsFlat: Comment[] = comments.flatMap(c => [c, ...(c.replies ?? [])]);
+                const commentFullAuditEvents: FullAuditEvent[] = allCommentsFlat.map((c, i) => {
+                  const label = c.isInternal ? "Internal Note Added" : "Supplier Message Added";
+                  const excerpt = c.content.length > 120 ? c.content.slice(0, 120) + "…" : c.content;
+                  return {
+                    id: `comment-${c.id ?? i}`,
+                    phase: "Comments",
+                    phaseKey: "comments",
+                    phaseColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
+                    icon: MessageSquare,
+                    iconBg: "bg-blue-100 text-blue-600 dark:bg-blue-900/40 dark:text-blue-300",
+                    event: label,
+                    actor: c.user,
+                    timestamp: c.timestamp,
+                    outcome: "info" as const,
+                    detail: excerpt,
+                    eventType: "user-actions" as const,
+                  };
+                });
+
                 const mergedFullAuditEvents: FullAuditEvent[] = [
                   ...(overrideAuditTrail
                     ? mockOverrideFullAuditEvents
@@ -6956,6 +6976,7 @@ function InvoiceContent({
                   ...businessRuleFlagReviewEvents,
                   ...businessRuleWarningNoteEvents,
                   ...attachmentAuditEntries.map(e => ({ ...e, icon: Paperclip })),
+                  ...commentFullAuditEvents,
                 ].sort((a, b) => a.timestamp.localeCompare(b.timestamp));
 
                 const phaseOptions = [
@@ -6968,6 +6989,7 @@ function InvoiceContent({
                   { value: "auto-approval", label: "Auto-Approval" },
                   { value: "routing", label: "Approval Routing" },
                   { value: "attachments", label: "Attachments" },
+                  { value: "comments", label: "Comments" },
                   { value: "payment", label: "Payment" },
                 ];
 
