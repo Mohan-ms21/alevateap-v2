@@ -112,6 +112,15 @@ export interface DuplicateMatch {
   paidDate?: string;
 }
 
+export interface DuplicateCandidate {
+  invoiceNumber: string;
+  vendor: string;
+  amount: number;
+  invoiceDate: string;
+  status: string;
+  matchFields: string[];
+}
+
 export interface Exception {
   id: string;
   invoice: string;
@@ -131,6 +140,7 @@ export interface Exception {
   receivedDate?: string;
   affectedLines?: InvoiceLine[];
   duplicateMatch?: DuplicateMatch;
+  duplicateCandidates?: DuplicateCandidate[];
   problematicValue?: string;
   invoiceDate?: string;
   taskOwner?: string | null;

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AlertTriangle, Building2, Search, X, type LucideIcon } from "lucide-react";
+import { AlertTriangle, Building2, Check, Search, X, type LucideIcon } from "lucide-react";
 import type { Exception } from "@/components/ExceptionsTable";
 import { Button } from "@/components/ui/button";
 import {
@@ -1000,6 +1000,168 @@ export function IssueSummaryStatement({ exception, hideDocumentValue }: { except
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+export interface DuplicateCandidate {
+  invoiceNumber: string;
+  vendor: string;
+  amount: number;
+  invoiceDate: string;
+  status: string;
+  matchFields: string[];
+}
+
+function fmtShortDate(dateStr: string): string {
+  try {
+    const d = new Date(dateStr + "T00:00:00");
+    return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  } catch {
+    return dateStr;
+  }
+}
+
+const MAX_VISIBLE_CANDIDATES = 5;
+
+export function DuplicateCandidateSelector({
+  candidates,
+  selectedId,
+  onSelect,
+  showAll,
+  onShowAll,
+}: {
+  candidates: DuplicateCandidate[];
+  selectedId: string;
+  onSelect: (id: string) => void;
+  showAll?: boolean;
+  onShowAll?: () => void;
+}) {
+  const visible = showAll ? candidates : candidates.slice(0, MAX_VISIBLE_CANDIDATES);
+  const hasMore = !showAll && candidates.length > MAX_VISIBLE_CANDIDATES;
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <p className="text-xs font-medium text-muted-foreground">Matching documents</p>
+        <Badge variant="secondary" className="text-xs">
+          {candidates.length} {candidates.length === 1 ? "match" : "matches"} found
+        </Badge>
+      </div>
+      <div className="space-y-1.5">
+        {visible.map((c) => {
+          const isSelected = c.invoiceNumber === selectedId;
+          return (
+            <button
+              key={c.invoiceNumber}
+              type="button"
+              onClick={() => onSelect(c.invoiceNumber)}
+              className={`w-full text-left rounded-md border p-2.5 transition-colors ${
+                isSelected
+                  ? "border-primary bg-primary/5 dark:bg-primary/10"
+                  : "border-border bg-card hover-elevate"
+              }`}
+              data-testid={`button-duplicate-candidate-${c.invoiceNumber}`}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="space-y-0.5 min-w-0">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    {isSelected && <Check className="h-3 w-3 text-primary shrink-0" />}
+                    <p className="text-sm font-semibold leading-tight">{c.invoiceNumber}</p>
+                  </div>
+                  <p className="text-xs text-muted-foreground truncate">
+                    {c.vendor} · {fmtShortDate(c.invoiceDate)} · {formatCurrency(c.amount)}
+                  </p>
+                </div>
+                <div className="flex flex-col items-end gap-1 shrink-0">
+                  <StatusBadge status={c.status} size="sm" />
+                  <p className="text-xs text-muted-foreground">
+                    {c.matchFields.length} field {c.matchFields.length === 1 ? "match" : "matches"}
+                  </p>
+                </div>
+              </div>
+            </button>
+          );
+        })}
+        {hasMore && (
+          <button
+            type="button"
+            className="w-full text-xs text-primary text-center py-1.5 hover:underline"
+            onClick={onShowAll}
+          >
+            View all matches ({candidates.length})
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function DuplicateComparisonSection({
+  currentDoc,
+  candidate,
+}: {
+  currentDoc: { invoiceNumber: string; vendor: string; invoiceDate?: string; amount: number };
+  candidate: DuplicateCandidate;
+}) {
+  const matchSet = new Set(candidate.matchFields.map((f) => f.toLowerCase()));
+  const fmt = formatCurrency;
+
+  const fields: { label: string; currentVal: string; candidateVal: string; matchKey: string }[] = [
+    { label: "Document number", currentVal: currentDoc.invoiceNumber, candidateVal: candidate.invoiceNumber, matchKey: "document number" },
+    { label: "Supplier", currentVal: currentDoc.vendor, candidateVal: candidate.vendor, matchKey: "supplier" },
+    { label: "Document date", currentVal: fmtShortDate(currentDoc.invoiceDate || ""), candidateVal: fmtShortDate(candidate.invoiceDate), matchKey: "document date" },
+    { label: "Amount", currentVal: fmt(currentDoc.amount), candidateVal: fmt(candidate.amount), matchKey: "amount" },
+  ];
+
+  const matchCount = candidate.matchFields.length;
+  const totalFields = fields.length;
+
+  return (
+    <div className="space-y-2">
+      <p className="text-xs font-medium text-muted-foreground">Field comparison</p>
+      <div className="flex items-center gap-2 p-2.5 rounded-md text-xs font-medium border bg-muted/50 text-foreground border-border">
+        <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+        {matchCount} of {totalFields} fields match
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <Card className="p-3 space-y-2.5">
+          <p className="text-xs font-semibold text-muted-foreground">This Document</p>
+          {fields.map(({ label, currentVal }) => (
+            <div key={label} className="space-y-0.5">
+              <p className="text-xs text-muted-foreground">{label}</p>
+              <p className="text-sm font-medium break-words">{currentVal || "—"}</p>
+            </div>
+          ))}
+          <div className="space-y-0.5">
+            <p className="text-xs text-muted-foreground">Status</p>
+            <p className="text-sm text-muted-foreground">—</p>
+          </div>
+        </Card>
+        <Card className="p-3 space-y-2.5">
+          <p className="text-xs font-semibold text-muted-foreground">Selected Duplicate</p>
+          {fields.map(({ label, candidateVal, matchKey }) => {
+            const matches = matchSet.has(matchKey);
+            return (
+              <div key={label} className="space-y-0.5">
+                <p className="text-xs text-muted-foreground">{label}</p>
+                <div className="flex items-center gap-1 flex-wrap">
+                  <p className="text-sm font-medium break-words">{candidateVal || "—"}</p>
+                  {matches && (
+                    <Badge className="text-xs py-0 h-4 bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300 border-0 no-default-active-elevate shrink-0">
+                      MATCH
+                    </Badge>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+          <div className="space-y-0.5">
+            <p className="text-xs text-muted-foreground">Status</p>
+            <StatusBadge status={candidate.status} size="sm" />
+          </div>
+        </Card>
+      </div>
     </div>
   );
 }

@@ -1025,6 +1025,9 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
   }),
 };
 
+// "Duplicate Detected" uses the same resolution flow as "Suspected Duplicate"
+exceptionResolutionConfig["Duplicate Detected"] = exceptionResolutionConfig["Suspected Duplicate"];
+
 export const CATALOG_EXCEPTION_TYPES = new Set(Object.keys(exceptionResolutionConfig));
 
 /** Shared validation: which visible fields an action requires, and whether each is satisfied. */

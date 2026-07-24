@@ -32,7 +32,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { ExternalLink, MoreHorizontal, Search, User, Users, UserCheck, XCircle, X, Send } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import type { Exception } from "@/components/ExceptionsTable";
+import type { Exception, DuplicateCandidate } from "@/components/ExceptionsTable";
 import { CTA_LABELS } from "./resolutionLabels";
 import type { StatusContext } from "@/types/invoice";
 import {
@@ -66,6 +66,8 @@ import {
   ResolutionMessageCard,
   ResolutionNote,
   WbsLineTable,
+  DuplicateCandidateSelector,
+  DuplicateComparisonSection,
 } from "./resolutionShared";
 
 export { CATALOG_EXCEPTION_TYPES };
@@ -135,6 +137,10 @@ export default function ExceptionResolutionPanel({ isOpen, onClose, exception, o
   const [cancelSubject, setCancelSubject] = useState("");
   const [cancelBody, setCancelBody] = useState("");
 
+  // Duplicate candidate state
+  const [selectedCandidateId, setSelectedCandidateId] = useState<string>("");
+  const [showAllCandidates, setShowAllCandidates] = useState(false);
+
   const { toast } = useToast();
 
   const config = useMemo(() => {
@@ -150,6 +156,16 @@ export default function ExceptionResolutionPanel({ isOpen, onClose, exception, o
       config.fields.forEach((f) => { if (f.defaultValue) defaults[f.id] = f.defaultValue; });
       setValues(defaults);
       setChecked({});
+      // Init duplicate candidate selection — pick the first (highest confidence) candidate
+      const isDup = exception?.type === "Suspected Duplicate" || exception?.type === "Duplicate Detected";
+      if (isDup && exception?.duplicateCandidates?.length) {
+        setSelectedCandidateId(exception.duplicateCandidates[0].invoiceNumber);
+      } else if (isDup && exception?.duplicateMatch) {
+        setSelectedCandidateId(exception.duplicateMatch.invoiceNumber);
+      } else {
+        setSelectedCandidateId("");
+      }
+      setShowAllCandidates(false);
     }
   }, [isOpen, config]);
 
@@ -165,9 +181,24 @@ export default function ExceptionResolutionPanel({ isOpen, onClose, exception, o
 
   if (!exception || !config) return null;
 
+  const isDuplicateException = exception.type === "Suspected Duplicate" || exception.type === "Duplicate Detected";
+
+  const duplicateCandidates: DuplicateCandidate[] = isDuplicateException
+    ? exception.duplicateCandidates && exception.duplicateCandidates.length > 0
+      ? exception.duplicateCandidates
+      : exception.duplicateMatch
+        ? [{ invoiceNumber: exception.duplicateMatch.invoiceNumber, vendor: exception.duplicateMatch.vendor, amount: exception.duplicateMatch.amount, invoiceDate: exception.duplicateMatch.invoiceDate, status: exception.duplicateMatch.status, matchFields: ["Supplier", "Document Date", "Amount"], confidence: "High" as const }]
+        : []
+    : [];
+
+  const selectedCandidate = duplicateCandidates.find((c) => c.invoiceNumber === selectedCandidateId) ?? null;
+
   const action = config.actions.find((a) => a.id === selectedAction) || (config.noDefaultSelection ? null : config.actions[0] ?? null);
   const fields = getVisibleFields(config, action?.id ?? "");
-  const canSubmit = action ? canSubmitAction(action, fields, values, checked) : false;
+  const baseCanSubmit = action ? canSubmitAction(action, fields, values, checked) : false;
+  const canSubmit = isDuplicateException && action?.id === "duplicate"
+    ? baseCanSubmit && !!selectedCandidateId
+    : baseCanSubmit;
 
   const handleSubmit = () => {
     if (!action) return;
@@ -438,7 +469,32 @@ export default function ExceptionResolutionPanel({ isOpen, onClose, exception, o
                 <IssueSummaryStatement exception={exception} hideDocumentValue={config.hideDocumentValue || config.fields.some((f) => f.type === "deliveryLineTable" || f.type === "wbsLineTable" || f.type === "lineTypeTable" || f.type === "uomLineTable")} />
               </div>
 
-              {fields.map(renderSection)}
+              {isDuplicateException ? (
+                <div className="space-y-4">
+                  {duplicateCandidates.length > 0 && (
+                    <DuplicateCandidateSelector
+                      candidates={duplicateCandidates}
+                      selectedId={selectedCandidateId}
+                      onSelect={setSelectedCandidateId}
+                      showAll={showAllCandidates}
+                      onShowAll={() => setShowAllCandidates(true)}
+                    />
+                  )}
+                  {selectedCandidate && (
+                    <DuplicateComparisonSection
+                      currentDoc={{
+                        invoiceNumber: exception.invoice,
+                        vendor: exception.vendor,
+                        invoiceDate: exception.invoiceDate,
+                        amount: exception.amount,
+                      }}
+                      candidate={selectedCandidate}
+                    />
+                  )}
+                </div>
+              ) : (
+                fields.map(renderSection)
+              )}
 
               {config.actions.length > 0 && (
                 <div className="space-y-2">
@@ -458,8 +514,18 @@ export default function ExceptionResolutionPanel({ isOpen, onClose, exception, o
                 </div>
               )}
 
-              {action?.warning && (
-                <ResolutionMessageCard variant="error" text={action.warning} testId="alert-action-warning" />
+              {isDuplicateException && action?.id === "duplicate" ? (
+                selectedCandidateId && (
+                  <ResolutionMessageCard
+                    variant="error"
+                    text={`Confirming as duplicate will cancel this document and link it to ${selectedCandidateId}.`}
+                    testId="alert-action-warning"
+                  />
+                )
+              ) : (
+                action?.warning && (
+                  <ResolutionMessageCard variant="error" text={action.warning} testId="alert-action-warning" />
+                )
               )}
             </div>
 

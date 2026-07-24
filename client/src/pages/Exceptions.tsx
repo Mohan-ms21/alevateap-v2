@@ -237,7 +237,12 @@ export default function Exceptions() {
         invoiceDate: "2026-01-20",
         status: "Paid",
         paidDate: "2026-01-23"
-      }
+      },
+      duplicateCandidates: [
+        { invoiceNumber: "INV-2024-1199", vendor: "Cloud Services", amount: 8200, invoiceDate: "2026-01-20", status: "Paid", matchFields: ["Supplier", "Document Date", "Amount"] },
+        { invoiceNumber: "INV-2024-1187", vendor: "Cloud Services", amount: 8200, invoiceDate: "2026-01-19", status: "Posted", matchFields: ["Supplier", "Amount"] },
+        { invoiceNumber: "INV-2024-1175", vendor: "Cloud Services Ltd.", amount: 8150, invoiceDate: "2026-01-20", status: "Approved", matchFields: ["Document Date"] },
+      ]
     },
     { 
       id: "EXC-243-001", 

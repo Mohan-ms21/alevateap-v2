@@ -80,18 +80,49 @@ test.describe("Exception resolution modals", () => {
 
     await expect(page.getByTestId("text-resolution-modal-title")).toHaveText("Resolve: Suspected Duplicate");
     const modal = page.getByTestId("modal-exception-resolution");
+    // Panel shows candidate selector (single match) and the two-column comparison
+    await expect(modal.getByText("1 match found")).toBeVisible();
     await expect(modal.getByText("This Document", { exact: true })).toBeVisible();
-    await expect(modal.getByText("Existing Document", { exact: true })).toBeVisible();
-    await expect(modal.getByText("INV-2024-1198")).toBeVisible();
+    await expect(modal.getByText("Selected Duplicate", { exact: true })).toBeVisible();
+    await expect(modal.getByText("INV-2024-1198").first()).toBeVisible();
 
-    // Selecting Confirm Duplicate shows a warning and changes the CTA.
+    // Selecting Confirm Duplicate shows a warning linking to the selected duplicate.
     await page.getByTestId("action-card-duplicate").click();
     await expect(page.getByTestId("alert-action-warning")).toBeVisible();
+    await expect(page.getByTestId("alert-action-warning")).toContainText("INV-2024-1198");
     await expect(page.getByTestId("button-resolution-submit")).toHaveText("Submit");
 
     await page.getByTestId("button-resolution-submit").click();
     await expect(page.getByText("Document confirmed as duplicate.").first()).toBeVisible();
     await expect(page.getByTestId("button-resolve-EXC-1403-001")).toHaveCount(0);
+  });
+
+  test("Suspected Duplicate multi-candidate: 3 matches, default selection, candidate switching", async ({ page }) => {
+    await openResolveFor(page, "INV-2024-1242", "EXC-242-001");
+
+    await expect(page.getByTestId("text-resolution-modal-title")).toHaveText("Resolve: Duplicate Detected");
+    const modal = page.getByTestId("modal-exception-resolution");
+
+    // Shows count and all three candidates
+    await expect(modal.getByText("3 matches found")).toBeVisible();
+    await expect(modal.getByTestId("button-duplicate-candidate-INV-2024-1199")).toBeVisible();
+    await expect(modal.getByTestId("button-duplicate-candidate-INV-2024-1187")).toBeVisible();
+    await expect(modal.getByTestId("button-duplicate-candidate-INV-2024-1175")).toBeVisible();
+
+    // Highest-confidence candidate (INV-2024-1199) is selected by default
+    await expect(modal.getByText("INV-2024-1199").first()).toBeVisible();
+    await expect(modal.getByText("Selected Duplicate", { exact: true })).toBeVisible();
+    await expect(modal.getByText("This Document", { exact: true })).toBeVisible();
+
+    // Switch to medium-confidence candidate — comparison updates
+    await page.getByTestId("button-duplicate-candidate-INV-2024-1187").click();
+    await expect(modal.getByText("2 of 4 fields match")).toBeVisible();
+
+    // Confirm Duplicate shows warning mentioning selected candidate
+    await page.getByTestId("action-card-duplicate").click();
+    await expect(page.getByTestId("alert-action-warning")).toBeVisible();
+    await expect(page.getByTestId("alert-action-warning")).toContainText("INV-2024-1187");
+    await expect(page.getByTestId("button-resolution-submit")).toBeEnabled();
   });
 
   test("Supplier Blocked: convert to hold resolves the exception", async ({ page }) => {

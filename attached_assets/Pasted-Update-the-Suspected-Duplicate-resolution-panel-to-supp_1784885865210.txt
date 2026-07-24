@@ -1,0 +1,363 @@
+Update the Suspected Duplicate resolution panel to support multiple possible duplicate documents.
+
+Context
+
+The current duplicate resolution panel shows a good side-by-side comparison between the current document and one existing duplicate document. However, duplicate check can return multiple possible duplicate documents for the same incoming document.
+
+We need to keep the strong comparison design, but extend it so users can review multiple duplicate candidates without overloading the slide-in panel.
+
+Use the current Replit resolution slide-in design style, not the older Figma modal style.
+
+Do not redesign the Resolution Center page.
+Do not change other exception resolution panels.
+Only update the Suspected Duplicate / Duplicate Detected resolution panel.
+
+Goal
+
+When the user opens Resolve for a Suspected Duplicate exception, the panel should:
+
+1. Show the current document summary.
+2. Show matched rule and issue summary using the existing Replit pattern.
+3. Show that multiple duplicate candidates may exist.
+4. Let the user select one duplicate candidate.
+5. Show detailed side-by-side comparison only for the selected candidate.
+6. Allow the user to either Mark as Unique or Confirm Duplicate.
+7. Keep the UI compact and readable in the right-side slide-in.
+
+Panel title
+
+Use:
+
+Resolve: Suspected Duplicate
+
+Subtitle:
+
+Quick resolution for <Document Number>
+
+Document summary
+
+Use the existing Replit document summary card style.
+
+Show:
+- Supplier
+- Document number
+- Status badge
+- Amount
+- Due date if available
+
+Matched rule / issue summary
+
+Use the existing Replit issue summary pattern:
+
+Matched rule: <Rule Name>
+
+Document Is Suspected Duplicate
+
+Found in document
+<Document Number>
+
+Example:
+
+Matched rule: Duplicate Detection
+
+Document Is Suspected Duplicate
+
+Found in document
+INV-2024-1242
+
+Do not show “System-detected” as the user-facing reason.
+
+Duplicate candidates section
+
+Add a new section before the side-by-side comparison.
+
+Section title:
+
+Possible duplicates
+
+Show a small count:
+
+3 matches found
+
+If only one match exists, show:
+
+1 match found
+
+Below this, show a compact selectable list of duplicate candidates.
+
+Each duplicate candidate row/card should show:
+
+- Document number
+- Supplier
+- Document date
+- Amount
+- Status
+- Match confidence or match count if available
+
+Example compact row:
+
+INV-2024-1199
+Cloud Services · Jan 20, 2026 · $8,200.00
+Paid · 3 field matches
+
+Another example:
+
+INV-2024-1187
+Cloud Services · Jan 19, 2026 · $8,200.00
+Approved · 2 field matches
+
+Candidate selection behavior
+
+1. The highest-confidence duplicate candidate should be selected by default.
+2. Clicking a candidate updates the side-by-side comparison below.
+3. The selected candidate should have a clear selected state using the current Replit visual style.
+4. If only one duplicate candidate exists, it should be selected by default.
+5. Confirm Duplicate must be enabled only when a duplicate candidate is selected.
+
+For V1, show up to 5 duplicate candidates in the panel.
+
+If more than 5 candidates exist, show the top 5 and add a small text/action:
+
+View all matches
+
+For prototype, View all matches can expand the full list inline. No separate page or API is needed.
+
+Candidate sorting
+
+Sort duplicate candidates by confidence descending.
+
+If confidence score is not available, use the number of matched fields.
+
+If still tied, sort by most recent document date first.
+
+Duplicate comparison section
+
+Keep the existing side-by-side comparison design, but make it compare the current document against the selected duplicate candidate.
+
+Section title:
+
+Duplicate comparison
+
+Show the existing warning banner:
+
+High probability duplicate
+
+If confidence varies, use:
+
+High probability duplicate
+
+or
+
+Possible duplicate
+
+based on selected candidate.
+
+Left card:
+
+This Document
+
+Right card:
+
+Selected Duplicate
+
+Do not use “Existing Document” if there are multiple candidates, because the selected candidate can change. Use:
+
+Selected Duplicate
+
+Side-by-side comparison fields
+
+Show the most relevant duplicate fields:
+
+- Document number
+- Supplier
+- Document date
+- Amount
+- Status for selected duplicate
+- Optional: PO number if available
+- Optional: Currency if available
+
+Use match badges next to fields that match.
+
+Example:
+
+Supplier
+Cloud Services
+MATCH
+
+Document Date
+Jan 20, 2026
+MATCH
+
+Amount
+$8,200.00
+MATCH
+
+If a field does not match, do not show MATCH. Use normal text.
+
+If a field is missing, show:
+
+No value found
+
+Action buttons
+
+At the bottom of the duplicate comparison section, show two actions:
+
+Mark as Unique
+
+Confirm Duplicate
+
+Behavior:
+
+Mark as Unique:
+The current document is not a duplicate.
+
+On submit:
+- Resolve the Suspected Duplicate exception.
+- Mark the current document as unique in prototype state.
+- Send the document for reprocessing.
+- Show toast:
+  Document marked as unique and sent for reprocessing.
+
+Confirm Duplicate:
+The current document is a duplicate of the selected duplicate candidate.
+
+On submit:
+- Resolve the Suspected Duplicate exception.
+- Link the current document to the selected duplicate document as the duplicate source.
+- Mark current document as cancelled or rejected/cancelled based on the existing prototype status model.
+- Show toast:
+  Document confirmed as duplicate of <Selected Duplicate Document Number>.
+
+Confirmation for Confirm Duplicate
+
+Because this is a destructive action, show a confirmation warning before final submit.
+
+Use a compact warning area near the Confirm Duplicate action or a second confirmation state.
+
+Text:
+
+Confirming as duplicate will cancel this document and link it to <Selected Duplicate Document Number>.
+
+The user should clearly see which duplicate candidate they are confirming against.
+
+Footer behavior
+
+Use the current Replit slide-in footer style.
+
+Footer buttons:
+- Cancel
+- Submit
+
+The selected action determines submit behavior.
+
+Alternative accepted:
+If the current duplicate panel already uses direct action buttons without a separate Submit button, keep that pattern. But still ensure Confirm Duplicate clearly applies to the selected duplicate candidate.
+
+Mock data
+
+Update the Suspected Duplicate prototype data so at least one document has multiple duplicate candidates.
+
+Use document:
+
+INV-2024-1242
+
+Current document:
+- Supplier: Cloud Services
+- Document date: Jan 20, 2026
+- Amount: $8,200.00
+- Status: Needs Review
+
+Duplicate candidates:
+
+Candidate 1:
+- Document number: INV-2024-1199
+- Supplier: Cloud Services
+- Document date: Jan 20, 2026
+- Amount: $8,200.00
+- Status: Paid
+- Match fields: Supplier, Document Date, Amount
+- Confidence: High
+
+Candidate 2:
+- Document number: INV-2024-1187
+- Supplier: Cloud Services
+- Document date: Jan 19, 2026
+- Amount: $8,200.00
+- Status: Posted
+- Match fields: Supplier, Amount
+- Confidence: Medium
+
+Candidate 3:
+- Document number: INV-2024-1175
+- Supplier: Cloud Services Ltd.
+- Document date: Jan 20, 2026
+- Amount: $8,150.00
+- Status: Approved
+- Match fields: Document Date
+- Confidence: Low
+
+Candidate 1 should be selected by default.
+
+Current Replit design alignment
+
+Use the current Replit slide-in style shown in the Calculation / Amount Error panel:
+
+- Right-side slide-in
+- Clean section spacing
+- Matched rule block
+- Issue summary card
+- Rounded cards
+- Serrala pink for selected action / primary action
+- Warning accent for duplicate risk
+- No large redesign
+
+Do not copy the older Figma modal layout directly.
+Adapt the useful parts:
+- side-by-side comparison
+- match badges
+- selected duplicate document card
+- duplicate warning
+
+But make it fit the current Replit resolution panel style.
+
+Do not remove
+
+Do not remove:
+- Existing Document Summary
+- Matched rule section
+- Resolution action behavior
+- Existing duplicate comparison cards
+- Existing Mark as Unique and Confirm Duplicate actions
+
+Only extend the design for multiple candidates.
+
+Audit mock behavior, if currently shown
+
+If the user confirms duplicate, audit text should mention the selected duplicate document:
+
+Exception "Suspected Duplicate" was resolved by Emily Rodriguez. Action: Confirm Duplicate. Document marked as duplicate of INV-2024-1199 and cancelled.
+
+If the user marks as unique:
+
+Exception "Suspected Duplicate" was resolved by Emily Rodriguez. Action: Mark as Unique. Document was marked as unique and sent for reprocessing.
+
+No real audit generation is needed unless already part of mock state.
+
+Validation checklist
+
+After implementation, verify:
+
+1. Suspected Duplicate resolution panel opens in the right-side slide-in.
+2. The panel shows Possible duplicates with a count.
+3. Multiple duplicate candidates are shown in a compact selectable list.
+4. The highest-confidence candidate is selected by default.
+5. Selecting a different candidate updates the side-by-side comparison.
+6. The comparison shows This Document and Selected Duplicate.
+7. Match badges appear only on fields that match.
+8. Confirm Duplicate clearly applies to the selected duplicate candidate.
+9. Confirm Duplicate is disabled if no candidate is selected.
+10. Mark as Unique does not require selecting a candidate.
+11. Confirm Duplicate shows warning text that the current document will be cancelled.
+12. More than 5 candidates are handled without overloading the panel.
+13. The design uses the current Replit slide-in style, not the older modal style.
+14. Other exception resolution panels are unchanged.
