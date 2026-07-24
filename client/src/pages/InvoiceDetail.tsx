@@ -4192,7 +4192,7 @@ function InvoiceContent({
   const [auditEventFilter, setAuditEventFilter] = useState("all");
 
   const handleReply = (comment: Comment) => {
-    const prefix = `@${comment.user.split(' ')[0]} `;
+    const prefix = `@${comment.user} `;
     setReplyingToId(comment.id);
     setReplyText(prefix);
     setTimeout(() => {
@@ -4250,21 +4250,21 @@ function InvoiceContent({
   ];
 
   const renderCommentContent = (content: string) => {
-    const parts = content.split(/(@\w+)/g);
+    // Match @Full Name (second word must be capitalised) or @singleword
+    const parts = content.split(/(@\w+(?:\s+[A-Z]\w+)?)/g);
     return parts.map((part, i) =>
-      /^@\w+$/.test(part)
+      /^@\w+(?:\s+[A-Z]\w+)?$/.test(part)
         ? <span key={i} className="text-[#FA1468] font-medium">{part}</span>
         : <span key={i}>{part}</span>
     );
   };
 
   const handleSelectMention = (memberName: string) => {
-    const firstName = memberName.split(' ')[0];
     const el = composeRef.current;
     const cursor = el?.selectionStart ?? newComment.length;
     const textBefore = newComment.slice(0, cursor);
     const textAfter = newComment.slice(cursor);
-    const replaced = textBefore.replace(/@(\w*)$/, `@${firstName} `);
+    const replaced = textBefore.replace(/@(\w*)$/, `@${memberName} `);
     setNewComment(replaced + textAfter);
     setMentionDropdownOpen(false);
     setMentionQuery('');
