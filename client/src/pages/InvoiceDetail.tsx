@@ -5786,36 +5786,7 @@ function InvoiceContent({
               {/* Compose area — clear mode selector instead of toggle */}
               <Card>
                 <CardContent className="p-0">
-                  {/* Mode selector tabs */}
-                  <div className="flex border-b">
-                    <button
-                      className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-sm font-medium border-b-2 transition-colors ${isInternalComment ? 'border-[#FA1468] text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
-                      onClick={() => setIsInternalComment(true)}
-                      data-testid="tab-internal-note"
-                    >
-                      <Lock className="h-3.5 w-3.5" />
-                      Internal Note
-                      <span className="text-[10px] text-muted-foreground font-normal">· Team only</span>
-                    </button>
-                    <div className="w-px bg-border self-stretch" />
-                    <button
-                      className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-sm font-medium border-b-2 transition-colors ${!isInternalComment ? 'border-[#FA1468] text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
-                      onClick={() => setIsInternalComment(false)}
-                      data-testid="tab-supplier-message"
-                    >
-                      <Globe className="h-3.5 w-3.5" />
-                      Supplier Message
-                      <span className="text-[10px] text-muted-foreground font-normal">· Visible via portal</span>
-                    </button>
-                  </div>
-
                   <div className="p-4 space-y-3">
-                    {!isInternalComment && (
-                      <div className="flex items-center gap-2 p-2 rounded-md bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 text-xs text-blue-700 dark:text-blue-300">
-                        <Globe className="h-3.5 w-3.5 flex-shrink-0" />
-                        This message will be sent to the supplier and visible in their portal.
-                      </div>
-                    )}
                     <Textarea
                       ref={composeRef}
                       placeholder={isInternalComment ? "Add an internal note for your team..." : "Send a message to the supplier..."}
