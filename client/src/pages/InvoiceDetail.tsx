@@ -1941,8 +1941,6 @@ export default function InvoiceDetail() {
     return [];
   });
 
-  const [commentAuditEvents, setCommentAuditEvents] = useState<{ timestamp: string; event: string; user: string; color: string }[]>([]);
-
   useEffect(() => {
     try { localStorage.setItem(auditExtraStorageKey, JSON.stringify(extraAuditEvents)); } catch {}
   }, [extraAuditEvents, auditExtraStorageKey]);
@@ -2312,11 +2310,20 @@ export default function InvoiceDetail() {
     ],
   };
 
-  const [comments, setComments] = useState<Comment[]>([
+  const seedComments: Comment[] = [
     { id: "1", user: "John Smith", userInitials: "JS", timestamp: "2024-01-15 15:30", content: "Price variance detected on line item #3. @Maria Garcia can you verify?", isInternal: true, mentions: ["Maria Garcia"] },
     { id: "2", user: "Maria Garcia", userInitials: "MG", timestamp: "2024-01-15 16:45", content: "Contacted supplier. Price increase confirmed due to supply chain issues.", isInternal: true, mentions: [] },
     { id: "3", user: "Sarah Johnson", userInitials: "SJ", timestamp: "2024-01-16 09:15", content: "Price justification letter attached.", isInternal: false, mentions: [] },
-  ]);
+  ];
+  const [comments, setComments] = useState<Comment[]>(seedComments);
+
+  const [commentAuditEvents, setCommentAuditEvents] = useState<{ timestamp: string; event: string; user: string; color: string }[]>(
+    seedComments.map(c => {
+      const label = c.isInternal ? 'Internal Note' : 'Supplier Message';
+      const excerpt = c.content.length > 80 ? c.content.slice(0, 80) + '…' : c.content;
+      return { timestamp: c.timestamp, event: `${label} added: "${excerpt}"`, user: c.user, color: 'text-blue-600' };
+    })
+  );
 
   const baseAuditTrail: AuditEvent[] = mockOverride?.auditTrail ?? [
     { timestamp: "2024-01-15 14:35:22", event: "Document Received via Email", user: "System", icon: Mail, color: "text-blue-600" },
