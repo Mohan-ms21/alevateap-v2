@@ -4241,6 +4241,8 @@ function InvoiceContent({
 
   const [mentionDropdownOpen, setMentionDropdownOpen] = useState(false);
   const [mentionQuery, setMentionQuery] = useState('');
+  const [replyMentionDropdownOpen, setReplyMentionDropdownOpen] = useState(false);
+  const [replyMentionQuery, setReplyMentionQuery] = useState('');
 
   const TEAM_MEMBERS = [
     { name: "John Smith", initials: "JS" },
@@ -4268,6 +4270,21 @@ function InvoiceContent({
     setNewComment(replaced + textAfter);
     setMentionDropdownOpen(false);
     setMentionQuery('');
+    setTimeout(() => {
+      el?.focus();
+      el?.setSelectionRange(replaced.length, replaced.length);
+    }, 10);
+  };
+
+  const handleSelectReplyMention = (memberName: string, commentId: string) => {
+    const el = replyRefs.current[commentId];
+    const cursor = el?.selectionStart ?? replyText.length;
+    const textBefore = replyText.slice(0, cursor);
+    const textAfter = replyText.slice(cursor);
+    const replaced = textBefore.replace(/@(\w*)$/, `@${memberName} `);
+    setReplyText(replaced + textAfter);
+    setReplyMentionDropdownOpen(false);
+    setReplyMentionQuery('');
     setTimeout(() => {
       el?.focus();
       el?.setSelectionRange(replaced.length, replaced.length);
@@ -5768,15 +5785,56 @@ function InvoiceContent({
                                 <AvatarFallback className="text-[10px] bg-muted">MS</AvatarFallback>
                               </Avatar>
                               <div className="flex-1 space-y-2">
-                                <Textarea
-                                  ref={el => { replyRefs.current[comment.id] = el; }}
-                                  value={replyText}
-                                  onChange={e => setReplyText(e.target.value)}
-                                  onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) handlePostReply(comment.id, comment.isInternal); if (e.key === 'Escape') handleCancelReply(); }}
-                                  placeholder={`Reply to ${comment.user.split(' ')[0]}...`}
-                                  className="resize-none text-sm min-h-[60px]"
-                                  data-testid={`input-reply-${comment.id}`}
-                                />
+                                <div className="relative">
+                                  <Textarea
+                                    ref={el => { replyRefs.current[comment.id] = el; }}
+                                    value={replyText}
+                                    onChange={e => {
+                                      const val = e.target.value;
+                                      setReplyText(val);
+                                      const cursor = e.target.selectionStart ?? val.length;
+                                      const before = val.slice(0, cursor);
+                                      const match = before.match(/@(\w*)$/);
+                                      if (match) {
+                                        setReplyMentionQuery(match[1]);
+                                        setReplyMentionDropdownOpen(true);
+                                      } else {
+                                        setReplyMentionDropdownOpen(false);
+                                        setReplyMentionQuery('');
+                                      }
+                                    }}
+                                    onKeyDown={e => {
+                                      if (e.key === 'Escape') { setReplyMentionDropdownOpen(false); handleCancelReply(); }
+                                      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) handlePostReply(comment.id, comment.isInternal);
+                                    }}
+                                    placeholder={`Reply to ${comment.user.split(' ')[0]}...`}
+                                    className="resize-none text-sm min-h-[60px]"
+                                    data-testid={`input-reply-${comment.id}`}
+                                  />
+                                  {replyMentionDropdownOpen && replyingToId === comment.id && (() => {
+                                    const filtered = TEAM_MEMBERS.filter(m =>
+                                      m.name.toLowerCase().includes(replyMentionQuery.toLowerCase())
+                                    );
+                                    if (filtered.length === 0) return null;
+                                    return (
+                                      <div className="absolute z-50 bottom-full mb-1 left-0 w-56 rounded-md border bg-popover shadow-md overflow-hidden">
+                                        {filtered.map(member => (
+                                          <button
+                                            key={member.name}
+                                            className="flex items-center gap-2 w-full px-3 py-2 text-sm hover-elevate text-left"
+                                            onMouseDown={(e) => { e.preventDefault(); handleSelectReplyMention(member.name, comment.id); }}
+                                            data-testid={`reply-mention-option-${member.name.toLowerCase().replace(/\s+/g, '-')}`}
+                                          >
+                                            <Avatar className="h-6 w-6 flex-shrink-0">
+                                              <AvatarFallback className="text-[10px] bg-muted">{member.initials}</AvatarFallback>
+                                            </Avatar>
+                                            <span>{member.name}</span>
+                                          </button>
+                                        ))}
+                                      </div>
+                                    );
+                                  })()}
+                                </div>
                                 <div className="flex items-center justify-end gap-2">
                                   <Button variant="ghost" size="sm" className="text-xs" onClick={handleCancelReply} data-testid={`button-cancel-reply-${comment.id}`}>Cancel</Button>
                                   <Button size="sm" className="bg-[#FA1468] text-white text-xs" disabled={!replyText.trim()} onClick={() => handlePostReply(comment.id, comment.isInternal)} data-testid={`button-post-reply-${comment.id}`}>
