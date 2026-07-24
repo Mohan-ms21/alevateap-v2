@@ -2854,7 +2854,7 @@ export default function InvoiceDetail() {
                     showAddAttachmentDialog={showAddAttachmentDialog} setShowAddAttachmentDialog={setShowAddAttachmentDialog}
                     primaryFileInputRef={primaryFileInputRef} additionalFileInputRef={additionalFileInputRef}
                     supplierContacts={supplierContacts} approvalChain={approvalChain}
-                    comments={comments} onAddComment={(c) => setComments(prev => [...prev, c])} onAddReply={(parentId, reply) => setComments(prev => prev.map(c => c.id === parentId ? { ...c, replies: [...(c.replies ?? []), reply] } : c))} newComment={newComment} setNewComment={setNewComment} isInternalComment={isInternalComment} setIsInternalComment={setIsInternalComment}
+                    comments={comments} onAddComment={(c) => setComments(prev => [c, ...prev])} onAddReply={(parentId, reply) => setComments(prev => prev.map(c => c.id === parentId ? { ...c, replies: [...(c.replies ?? []), reply] } : c))} newComment={newComment} setNewComment={setNewComment} isInternalComment={isInternalComment} setIsInternalComment={setIsInternalComment}
                     auditTrail={auditTrail} expandedAgentActions={expandedAgentActions} toggleAgentAction={toggleAgentAction}
                     showAddApproverDialog={showAddApproverDialog} setShowAddApproverDialog={setShowAddApproverDialog}
                     selectedInsertPosition={selectedInsertPosition} setSelectedInsertPosition={setSelectedInsertPosition}
@@ -2901,7 +2901,7 @@ export default function InvoiceDetail() {
                     showAddAttachmentDialog={showAddAttachmentDialog} setShowAddAttachmentDialog={setShowAddAttachmentDialog}
                     primaryFileInputRef={primaryFileInputRef} additionalFileInputRef={additionalFileInputRef}
                     supplierContacts={supplierContacts} approvalChain={approvalChain}
-                  comments={comments} onAddComment={(c) => setComments(prev => [...prev, c])} onAddReply={(parentId, reply) => setComments(prev => prev.map(c => c.id === parentId ? { ...c, replies: [...(c.replies ?? []), reply] } : c))} newComment={newComment} setNewComment={setNewComment} isInternalComment={isInternalComment} setIsInternalComment={setIsInternalComment}
+                  comments={comments} onAddComment={(c) => setComments(prev => [c, ...prev])} onAddReply={(parentId, reply) => setComments(prev => prev.map(c => c.id === parentId ? { ...c, replies: [...(c.replies ?? []), reply] } : c))} newComment={newComment} setNewComment={setNewComment} isInternalComment={isInternalComment} setIsInternalComment={setIsInternalComment}
                   auditTrail={auditTrail} expandedAgentActions={expandedAgentActions} toggleAgentAction={toggleAgentAction}
                   showAddApproverDialog={showAddApproverDialog} setShowAddApproverDialog={setShowAddApproverDialog}
                   selectedInsertPosition={selectedInsertPosition} setSelectedInsertPosition={setSelectedInsertPosition}
@@ -5713,6 +5713,7 @@ function InvoiceContent({
               <Card>
                 <CardContent className="p-0">
                   {comments
+                    .slice().reverse()
                     .map((comment, idx, arr) => (
                     <div
                       key={comment.id}
