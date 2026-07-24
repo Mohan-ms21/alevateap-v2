@@ -1255,6 +1255,8 @@ export default function InvoiceDetail() {
   const totalPages = 2;
   const [newComment, setNewComment] = useState("");
   const [isInternalComment, setIsInternalComment] = useState(true);
+  const [mentionDropdownOpen, setMentionDropdownOpen] = useState(false);
+  const [mentionQuery, setMentionQuery] = useState('');
   const [expandedAgentActions, setExpandedAgentActions] = useState<string[]>([]);
   const [lineFilter, setLineFilter] = useState<"all" | "po" | "non-po">("all");
   const [showAddApproverDialog, setShowAddApproverDialog] = useState(false);
@@ -4239,12 +4241,46 @@ function InvoiceContent({
     });
   };
 
+  const TEAM_MEMBERS = [
+    { name: "John Smith", initials: "JS" },
+    { name: "Maria Garcia", initials: "MG" },
+    { name: "Sarah Johnson", initials: "SJ" },
+    { name: "Mohanraja Sivakumar", initials: "MS" },
+  ];
+
+  const renderCommentContent = (content: string) => {
+    const parts = content.split(/(@\w+)/g);
+    return parts.map((part, i) =>
+      /^@\w+$/.test(part)
+        ? <span key={i} className="text-[#FA1468] font-medium">{part}</span>
+        : <span key={i}>{part}</span>
+    );
+  };
+
+  const handleSelectMention = (memberName: string) => {
+    const firstName = memberName.split(' ')[0];
+    const el = composeRef.current;
+    const cursor = el?.selectionStart ?? newComment.length;
+    const textBefore = newComment.slice(0, cursor);
+    const textAfter = newComment.slice(cursor);
+    const replaced = textBefore.replace(/@(\w*)$/, `@${firstName} `);
+    setNewComment(replaced + textAfter);
+    setMentionDropdownOpen(false);
+    setMentionQuery('');
+    setTimeout(() => {
+      el?.focus();
+      el?.setSelectionRange(replaced.length, replaced.length);
+    }, 10);
+  };
+
   const handleMention = () => {
     const el = composeRef.current;
     if (!el) return;
     const start = el.selectionStart ?? newComment.length;
     const updated = newComment.slice(0, start) + '@' + newComment.slice(start);
     setNewComment(updated);
+    setMentionQuery('');
+    setMentionDropdownOpen(true);
     setTimeout(() => {
       el.focus();
       el.setSelectionRange(start + 1, start + 1);
@@ -5695,16 +5731,7 @@ function InvoiceContent({
                           )}
                           <span className="text-xs text-muted-foreground ml-auto">{comment.timestamp}</span>
                         </div>
-                        <p className="text-sm mt-1.5 leading-relaxed text-foreground/90">{comment.content}</p>
-                        {comment.mentions.length > 0 && (
-                          <div className="flex items-center gap-1 mt-2 flex-wrap">
-                            {comment.mentions.map((mention, i) => (
-                              <Badge key={i} variant="outline" className="text-[10px] text-[#FA1468] border-[#FA1468]/30 bg-[#FA1468]/5 no-default-hover-elevate no-default-active-elevate">
-                                <AtSign className="h-2.5 w-2.5 mr-0.5" />{mention}
-                              </Badge>
-                            ))}
-                          </div>
-                        )}
+                        <p className="text-sm mt-1.5 leading-relaxed text-foreground/90">{renderCommentContent(comment.content)}</p>
                         <div className="flex items-center gap-1 mt-2 invisible group-hover:visible">
                           <Button variant="ghost" size="sm" className="text-xs text-muted-foreground h-7" onClick={() => handleReply(comment)} data-testid={`button-reply-${comment.id}`}>
                             <Reply className="h-3 w-3 mr-1" />Reply
@@ -5734,16 +5761,7 @@ function InvoiceContent({
                                     <span className="text-xs font-semibold">{reply.user}</span>
                                     <span className="text-[10px] text-muted-foreground">{reply.timestamp}</span>
                                   </div>
-                                  <p className="text-sm mt-0.5 leading-relaxed">{reply.content}</p>
-                                  {reply.mentions.length > 0 && (
-                                    <div className="flex items-center gap-1 mt-1 flex-wrap">
-                                      {reply.mentions.map((m, i) => (
-                                        <Badge key={i} variant="outline" className="text-[10px] text-[#FA1468] border-[#FA1468]/30 bg-[#FA1468]/5 no-default-hover-elevate no-default-active-elevate">
-                                          <AtSign className="h-2.5 w-2.5 mr-0.5" />{m}
-                                        </Badge>
-                                      ))}
-                                    </div>
-                                  )}
+                                  <p className="text-sm mt-0.5 leading-relaxed">{renderCommentContent(reply.content)}</p>
                                 </div>
                               </div>
                             ))}
@@ -5787,15 +5805,54 @@ function InvoiceContent({
               <Card>
                 <CardContent className="p-0">
                   <div className="p-4 space-y-3">
-                    <Textarea
-                      ref={composeRef}
-                      placeholder={isInternalComment ? "Add an internal note for your team..." : "Send a message to the supplier..."}
-                      value={newComment}
-                      onChange={(e) => setNewComment(e.target.value)}
-                      onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) handlePostComment(); }}
-                      className="resize-none text-sm min-h-[80px]"
-                      data-testid="input-new-comment-full"
-                    />
+                    <div className="relative">
+                      <Textarea
+                        ref={composeRef}
+                        placeholder={isInternalComment ? "Add an internal note for your team..." : "Send a message to the supplier..."}
+                        value={newComment}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setNewComment(val);
+                          const cursor = e.target.selectionStart ?? val.length;
+                          const before = val.slice(0, cursor);
+                          const match = before.match(/@(\w*)$/);
+                          if (match) {
+                            setMentionQuery(match[1]);
+                            setMentionDropdownOpen(true);
+                          } else {
+                            setMentionDropdownOpen(false);
+                            setMentionQuery('');
+                          }
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Escape') { setMentionDropdownOpen(false); }
+                          if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) handlePostComment();
+                        }}
+                        className="resize-none text-sm min-h-[80px]"
+                        data-testid="input-new-comment-full"
+                      />
+                      {mentionDropdownOpen && (() => {
+                        const filtered = TEAM_MEMBERS.filter(m =>
+                          m.name.toLowerCase().includes(mentionQuery.toLowerCase())
+                        );
+                        if (filtered.length === 0) return null;
+                        return (
+                          <div className="absolute z-50 bottom-full mb-1 left-0 w-56 rounded-md border bg-popover shadow-md overflow-hidden" data-testid="mention-dropdown">
+                            {filtered.map(member => (
+                              <button
+                                key={member.name}
+                                className="flex items-center gap-2 w-full px-3 py-2 text-sm hover-elevate text-left"
+                                onMouseDown={(e) => { e.preventDefault(); handleSelectMention(member.name); }}
+                                data-testid={`mention-option-${member.name.toLowerCase().replace(/\s+/g, '-')}`}
+                              >
+                                <span className="flex-shrink-0 h-6 w-6 rounded-full bg-muted flex items-center justify-center text-[10px] font-medium">{member.initials}</span>
+                                <span>{member.name}</span>
+                              </button>
+                            ))}
+                          </div>
+                        );
+                      })()}
+                    </div>
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1">
                         <Button variant="ghost" size="sm" className="text-xs text-muted-foreground" onClick={handleMention} data-testid="button-mention">

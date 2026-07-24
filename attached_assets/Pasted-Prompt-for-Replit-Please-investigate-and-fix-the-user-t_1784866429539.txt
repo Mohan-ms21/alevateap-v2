@@ -1,0 +1,41 @@
+Prompt for Replit
+Please investigate and fix the user-tagging functionality in the Comments component.
+Current issue
+When a user is tagged in a comment, the tagged person appears twice:
+1.	Once as plain text inside the comment, for example: @maria
+2.	A second time as a separate mention badge/chip below the comment
+The attached screenshot illustrates the issue.
+Expected behavior
+When the user types @ in the comment field:
+•	Display an autocomplete list containing all available users.
+•	Allow the user to filter the list by continuing to type the user’s name.
+•	Selecting a user should insert a single mention into the comment.
+•	The tagged user’s name must be displayed only once in the final rendered comment.
+•	The mention may be visually highlighted, but it must remain part of the comment text rather than being rendered again as a separate badge underneath it.
+Example:
+@maria please find the supporting docs attached
+The @maria portion may have a different style, but there should not be another @maria badge below the comment.
+Technical requirements
+Please review both the comment editor and the comment-rendering logic. The problem may be caused by the application rendering:
+•	The mention stored inside the comment text; and
+•	The mention metadata as a separate UI element.
+Use the mention metadata only to identify and style the tagged portion of the comment, not to render an additional mention badge.
+Also verify that:
+•	All active/available users are returned when @ is typed.
+•	A selected user is stored using a stable user ID, not only the displayed name.
+•	Existing comment text is preserved after selecting a mention.
+•	The mention is not duplicated after saving, refreshing the page, or reopening the comment.
+•	Multiple different users can be tagged in the same comment.
+•	Tagging the same user more than once only displays the mentions that were intentionally entered in the text.
+•	Comments without mentions continue to work normally.
+•	Existing notification behavior for tagged users is preserved.
+Acceptance criteria
+1.	Typing @ opens a list of all available users.
+2.	Typing characters after @ filters the user list.
+3.	Selecting a user inserts their mention at the current cursor position.
+4.	Each mention appears only once in the rendered comment.
+5.	No separate mention badge or duplicate name appears below the comment.
+6.	The behavior remains correct after saving and refreshing the page.
+7.	Mention notifications and existing comment functionality are not negatively affected.
+8.	Add or update automated tests covering mention suggestions, selection, rendering, persistence, and multiple mentions.
+
