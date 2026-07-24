@@ -1255,8 +1255,6 @@ export default function InvoiceDetail() {
   const totalPages = 2;
   const [newComment, setNewComment] = useState("");
   const [isInternalComment, setIsInternalComment] = useState(true);
-  const [mentionDropdownOpen, setMentionDropdownOpen] = useState(false);
-  const [mentionQuery, setMentionQuery] = useState('');
   const [expandedAgentActions, setExpandedAgentActions] = useState<string[]>([]);
   const [lineFilter, setLineFilter] = useState<"all" | "po" | "non-po">("all");
   const [showAddApproverDialog, setShowAddApproverDialog] = useState(false);
@@ -4240,6 +4238,9 @@ function InvoiceContent({
       return next;
     });
   };
+
+  const [mentionDropdownOpen, setMentionDropdownOpen] = useState(false);
+  const [mentionQuery, setMentionQuery] = useState('');
 
   const TEAM_MEMBERS = [
     { name: "John Smith", initials: "JS" },
