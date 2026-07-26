@@ -681,26 +681,42 @@ function CombinedPanel({
   const [newApproverName, setNewApproverName] = useState("");
   const [insertAfterLevel, setInsertAfterLevel] = useState("1");
 
-  // Per-allocation decisions
-  const [allocDecisions, setAllocDecisions] = useState<Record<string, AllocDecision>>({});
-
   const claimedByMe = task.claimedByUserId != null;
   const isGroupUnclaimed = task.isGroupTask && !task.claimedByUserId;
   const canAct = !task.isGroupTask || claimedByMe;
-
-  const hasAllocations = (task.protoAllocations?.length ?? 0) > 0;
-  const pendingAllocs = task.protoAllocations?.filter((a) => a.status === "pending") ?? [];
-
-  const decidedCount = Object.values(allocDecisions).filter((v) => v !== null).length;
-  const approveCount = Object.values(allocDecisions).filter((v) => v === "approve").length;
-  const rejectCount = Object.values(allocDecisions).filter((v) => v === "reject").length;
-  const allPendingDecided = pendingAllocs.length > 0 && decidedCount === pendingAllocs.length;
 
   const assignedLines = useMemo(() => {
     if (!task.assignedLineIds) return doc.lines;
     return doc.lines.filter((l) => task.assignedLineIds!.includes(l.id));
   }, [task.assignedLineIds, doc.lines]);
   const scopeTotal = assignedLines.reduce((s, l) => s + l.amount, 0);
+
+  // Build grouped accounting view — one row per CC / GL / PC, or a single row for full-doc
+  type AccountingGroup = { key: string; label: string; amount: number; lineCount: number };
+  const accountingGroups = useMemo<AccountingGroup[]>(() => {
+    const allocs = task.protoAllocations;
+    if (allocs && allocs.length > 0) {
+      const getKey = (a: ProtoAllocation) =>
+        task.scope === "gl_account" ? (a.glAccount ?? "—") : (a.costCenter ?? a.glAccount ?? task.scopeCode ?? "—");
+      const map = new Map<string, { amount: number; count: number }>();
+      for (const a of allocs) {
+        const k = getKey(a);
+        const cur = map.get(k);
+        if (cur) { cur.amount += a.amount; cur.count += 1; }
+        else map.set(k, { amount: a.amount, count: 1 });
+      }
+      return Array.from(map.entries()).map(([key, v]) => ({ key, label: key, amount: v.amount, lineCount: v.count }));
+    }
+    if (task.scope === "full_document") {
+      return [{ key: "full", label: "Full Invoice", amount: doc.totalAmount, lineCount: doc.lines.length }];
+    }
+    return [{
+      key: task.scopeCode ?? task.scope,
+      label: task.scopeCode ?? task.scope,
+      amount: task.scopeAmount ?? scopeTotal,
+      lineCount: assignedLines.length,
+    }];
+  }, [task.protoAllocations, task.scope, task.scopeCode, task.scopeAmount, doc.totalAmount, doc.lines.length, assignedLines, scopeTotal]);
 
   const pillLabel = assignmentPillLabel(task);
   const pillCls =
@@ -743,23 +759,6 @@ function CombinedPanel({
     }
     toast({ title: "Rejected", description: `${doc.invoiceNumber} returned to AP.` });
     onDecide("rejected");
-  };
-
-  const handleSubmitMixed = () => {
-    if (!canAct) {
-      toast({ title: "Assign first", variant: "destructive" });
-      return;
-    }
-    if (rejectCount > 0 && !reason.trim()) {
-      setReasonError(true);
-      reasonRef.current?.focus();
-      return;
-    }
-    toast({
-      title: "Decision submitted",
-      description: `${approveCount} allocation${approveCount !== 1 ? "s" : ""} approved, ${rejectCount} rejected.`,
-    });
-    onDecide("approved");
   };
 
   const handleSendRequest = () => {
@@ -946,154 +945,57 @@ function CombinedPanel({
             </div>
           )}
 
-          {/* Allocations section */}
-          {hasAllocations && (
-            <div className="space-y-2">
-              <p className="text-xs uppercase tracking-wide text-muted-foreground font-medium">
-                Allocations &middot; {task.protoAllocations!.length}
-              </p>
-
-              {task.protoAllocations!.map((alloc) => {
-                const isPending = alloc.status === "pending";
-                const decision = allocDecisions[alloc.id] ?? null;
-
-                return (
-                  <div
-                    key={alloc.id}
-                    className={`rounded-md border ${
-                      alloc.status === "approved"
-                        ? "border-green-200 dark:border-green-800 bg-green-50/30 dark:bg-green-950/10"
-                        : alloc.status === "rejected"
-                          ? "border-destructive/30 bg-destructive/5"
-                          : alloc.status === "invalidated"
-                            ? "border-amber-200 dark:border-amber-800 bg-amber-50/30 dark:bg-amber-950/10 opacity-70"
-                            : decision === "approve"
-                              ? "border-green-300 dark:border-green-700 bg-green-50/50 dark:bg-green-950/20"
-                              : decision === "reject"
-                                ? "border-destructive/40 bg-destructive/5"
-                                : "border-border"
-                    }`}
-                    data-testid={`row-alloc-${alloc.id}`}
-                  >
-                    <div className="flex items-start gap-2 p-3">
-                      <div className="flex-shrink-0 mt-0.5">
-                        {!isPending ? (
-                          allocStatusIcon(alloc.status)
-                        ) : decision === "approve" ? (
-                          <CheckCircle2 className="h-4 w-4 text-green-600 flex-shrink-0" />
-                        ) : decision === "reject" ? (
-                          <XCircle className="h-4 w-4 text-destructive flex-shrink-0" />
-                        ) : (
-                          <Square className="h-4 w-4 text-muted-foreground/40 flex-shrink-0" />
-                        )}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded text-muted-foreground">
-                                {alloc.number}
-                              </span>
-                              <span className="text-sm font-medium truncate">{alloc.lineDescription}</span>
-                            </div>
-                            <div className="flex items-center gap-2 mt-0.5">
-                              <span className="text-xs text-muted-foreground font-mono">
-                                {alloc.costCenter ?? alloc.glAccount ?? ""}
-                              </span>
-                              <span className="text-xs text-muted-foreground">
-                                {fmtNum(alloc.amount)} / {fmtNum(alloc.parentLineAmount)}
-                              </span>
-                            </div>
-                          </div>
-                          <div className="flex-shrink-0 text-right">
-                            <p className="text-sm font-bold tabular-nums">{fmtNum(alloc.amount)}</p>
-                            {!isPending && allocStatusBadge(alloc.status)}
-                          </div>
-                        </div>
-                        {alloc.rejectionReason && (
-                          <p className="text-xs text-destructive mt-1 italic">
-                            "{alloc.rejectionReason}"
-                          </p>
-                        )}
-                        {alloc.timestamp && (
-                          <p className="text-xs text-muted-foreground/70 mt-0.5">{alloc.timestamp}</p>
-                        )}
-                        {isPending && canAct && (
-                          <div className="flex items-center gap-1.5 mt-2.5">
-                            <Button
-                              size="sm"
-                              variant={decision === "approve" ? "default" : "outline"}
-                              className={`h-7 text-xs gap-1 flex-1 ${decision === "approve" ? "bg-green-600 hover:bg-green-700 border-green-600" : "border-green-300 text-green-700 dark:border-green-700 dark:text-green-400"}`}
-                              onClick={() =>
-                                setAllocDecisions((d) => ({
-                                  ...d,
-                                  [alloc.id]: d[alloc.id] === "approve" ? null : "approve",
-                                }))
-                              }
-                              data-testid={`button-alloc-approve-${alloc.id}`}
-                            >
-                              <CheckSquare className="h-3.5 w-3.5" />
-                              Approve
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant={decision === "reject" ? "destructive" : "outline"}
-                              className={`h-7 text-xs gap-1 flex-1 ${decision === "reject" ? "" : "border-red-300 text-destructive dark:border-red-800"}`}
-                              onClick={() =>
-                                setAllocDecisions((d) => ({
-                                  ...d,
-                                  [alloc.id]: d[alloc.id] === "reject" ? null : "reject",
-                                }))
-                              }
-                              data-testid={`button-alloc-reject-${alloc.id}`}
-                            >
-                              <XCircle className="h-3.5 w-3.5" />
-                              Reject
-                            </Button>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-
-              {decidedCount > 0 && (
-                <div className="flex items-center justify-between text-sm px-1">
-                  <span className="text-muted-foreground">
-                    {decidedCount} of {pendingAllocs.length} decided
-                  </span>
-                  <span>
-                    {approveCount > 0 && <span className="text-green-600 font-medium mr-2">{approveCount} approve</span>}
-                    {rejectCount > 0 && <span className="text-destructive font-medium">{rejectCount} reject</span>}
-                  </span>
+          {/* Accounting scope — grouped by CC / GL / PC or full-invoice */}
+          <div className="space-y-1.5">
+            <p className="text-xs uppercase tracking-wide text-muted-foreground font-medium">
+              {task.scope === "gl_account"
+                ? "GL Accounts"
+                : task.scope === "profit_center"
+                  ? "Profit Centers"
+                  : task.scope === "cost_center"
+                    ? "Cost Centers"
+                    : "Invoice Scope"}
+              {accountingGroups.length > 1 && <span className="ml-1">· {accountingGroups.length}</span>}
+            </p>
+            {accountingGroups.map((group) => (
+              <div
+                key={group.key}
+                className="rounded-md border border-border bg-muted/30 px-3 py-2.5 flex items-center justify-between gap-3"
+                data-testid={`row-acct-group-${group.key}`}
+              >
+                <div className="min-w-0">
+                  <p className="text-sm font-mono font-semibold leading-tight">{group.label}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    {group.lineCount} {group.lineCount === 1 ? "line" : "lines"}
+                  </p>
                 </div>
-              )}
-            </div>
-          )}
+                <p className="text-sm font-bold tabular-nums flex-shrink-0">
+                  {fmtAmt(group.amount, doc.currency)}
+                </p>
+              </div>
+            ))}
+          </div>
 
           {/* Rejection / comment reason */}
-          {(!hasAllocations || rejectCount > 0) && (
-            <div className="space-y-1.5">
-              <p className="text-xs uppercase tracking-wide text-muted-foreground font-medium">
-                {rejectCount > 0 ? "Rejection Reason" : "Comment / Rejection Reason"}
-              </p>
-              <Textarea
-                ref={reasonRef}
-                placeholder={rejectCount > 0 ? "Required for rejected allocations..." : "Reason for return (required for rejection)"}
-                className={`min-h-[72px] resize-none text-sm ${reasonError && !reason.trim() ? "border-destructive ring-1 ring-destructive" : ""}`}
-                value={reason}
-                onChange={(e) => {
-                  setReason(e.target.value);
-                  if (e.target.value.trim()) setReasonError(false);
-                }}
-                data-testid="textarea-rejection-reason"
-              />
-              {reasonError && !reason.trim() && (
-                <p className="text-sm text-destructive">A rejection reason is required.</p>
-              )}
-            </div>
-          )}
+          <div className="space-y-1.5">
+            <p className="text-xs uppercase tracking-wide text-muted-foreground font-medium">
+              Comment / Rejection Reason
+            </p>
+            <Textarea
+              ref={reasonRef}
+              placeholder="Reason for return (required for rejection)"
+              className={`min-h-[72px] resize-none text-sm ${reasonError && !reason.trim() ? "border-destructive ring-1 ring-destructive" : ""}`}
+              value={reason}
+              onChange={(e) => {
+                setReason(e.target.value);
+                if (e.target.value.trim()) setReasonError(false);
+              }}
+              data-testid="textarea-rejection-reason"
+            />
+            {reasonError && !reason.trim() && (
+              <p className="text-sm text-destructive">A rejection reason is required.</p>
+            )}
+          </div>
 
           {/* Approval chain */}
           {task.protoLevels && task.protoLevels.length > 0 && (
@@ -1108,76 +1010,28 @@ function CombinedPanel({
       </div>
 
       {/* ── Sticky footer ── */}
-      <div className="flex-shrink-0 border-t px-5 py-3 space-y-2">
-        {hasAllocations && pendingAllocs.length > 0 ? (
-          <div className="space-y-2">
-            {!allPendingDecided && (
-              <p className="text-sm text-muted-foreground text-center">
-                Decide each pending allocation above, then submit.
-              </p>
-            )}
-            {allPendingDecided && (
-              <div className="flex items-center gap-2">
-                {approveCount > 0 && rejectCount === 0 && (
-                  <Button
-                    className="flex-1 bg-green-600 hover:bg-green-700 text-white text-sm h-10"
-                    onClick={handleSubmitMixed}
-                    disabled={!canAct}
-                    data-testid="button-approve"
-                  >
-                    <CheckCircle2 className="h-4 w-4 mr-1.5" />
-                    Approve ({approveCount})
-                  </Button>
-                )}
-                {rejectCount > 0 && approveCount === 0 && (
-                  <Button
-                    variant="outline"
-                    className="flex-1 border-destructive/40 text-destructive text-sm h-10"
-                    onClick={handleSubmitMixed}
-                    disabled={!canAct}
-                    data-testid="button-reject"
-                  >
-                    <XCircle className="h-4 w-4 mr-1.5" />
-                    Reject ({rejectCount})
-                  </Button>
-                )}
-                {approveCount > 0 && rejectCount > 0 && (
-                  <Button
-                    className="flex-1 text-sm h-10"
-                    onClick={handleSubmitMixed}
-                    disabled={!canAct}
-                    data-testid="button-submit-mixed"
-                  >
-                    <Layers className="h-4 w-4 mr-1.5" />
-                    Submit — {approveCount} approve, {rejectCount} reject
-                  </Button>
-                )}
-              </div>
-            )}
-          </div>
-        ) : (
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              className="flex-1 border-destructive/40 text-destructive text-sm h-10"
-              onClick={handleReject}
-              disabled={!canAct}
-              data-testid="button-reject"
-            >
-              <XCircle className="h-4 w-4 mr-1.5" />
-              Reject
-            </Button>
-            <Button
-              className="flex-1 bg-green-600 hover:bg-green-700 text-white text-sm h-10"
-              onClick={handleApprove}
-              disabled={!canAct}
-              data-testid="button-approve"
-            >
-              <CheckCircle2 className="h-4 w-4 mr-1.5" />
-              Approve
-            </Button>
-          </div>
-        )}
+      <div className="flex-shrink-0 border-t px-5 py-3">
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            className="flex-1 border-destructive/40 text-destructive text-sm h-10"
+            onClick={handleReject}
+            disabled={!canAct}
+            data-testid="button-reject"
+          >
+            <XCircle className="h-4 w-4 mr-1.5" />
+            Reject
+          </Button>
+          <Button
+            className="flex-1 bg-green-600 hover:bg-green-700 text-white text-sm h-10"
+            onClick={handleApprove}
+            disabled={!canAct}
+            data-testid="button-approve"
+          >
+            <CheckCircle2 className="h-4 w-4 mr-1.5" />
+            Approve
+          </Button>
+        </div>
       </div>
 
       {/* ── Request Info dialog ── */}
