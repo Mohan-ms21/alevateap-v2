@@ -555,7 +555,108 @@ function ProtoChainPanel({
   );
 }
 
-// ─── Combined document preview + decision panel ───────────────────────────────
+// ─── PDF viewer panel ─────────────────────────────────────────────────────────
+function MockPdfViewer({ doc }: { doc: ApprovalDocument }) {
+  return (
+    <div
+      className="flex-shrink-0 bg-muted/30 h-full overflow-y-auto flex items-start justify-center p-4"
+      style={{ width: "44%" }}
+      data-testid="pdf-viewer"
+    >
+      <div className="w-full max-w-xl bg-white dark:bg-zinc-950 shadow-md rounded-sm border border-border min-h-[600px]">
+        {/* PDF Header */}
+        <div className="px-8 pt-8 pb-6 border-b border-border/60">
+          <div className="flex justify-between items-start">
+            <div>
+              <div className="text-xl font-bold tracking-wide text-foreground uppercase">
+                Invoice
+              </div>
+              <div className="text-muted-foreground text-sm mt-1 font-mono">
+                {doc.invoiceNumber}
+              </div>
+            </div>
+            <div className="text-right">
+              <div className="text-sm font-semibold text-foreground">{doc.vendor}</div>
+              <div className="text-xs text-muted-foreground mt-0.5">Supplier</div>
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-4 mt-6">
+            <div>
+              <div className="text-xs uppercase tracking-wide text-muted-foreground/70 mb-0.5">Invoice Date</div>
+              <div className="text-sm font-medium">{doc.docDate}</div>
+            </div>
+            <div>
+              <div className="text-xs uppercase tracking-wide text-muted-foreground/70 mb-0.5">Due Date</div>
+              <div className="text-sm font-medium">{doc.dueDate}</div>
+            </div>
+            <div>
+              <div className="text-xs uppercase tracking-wide text-muted-foreground/70 mb-0.5">Entity</div>
+              <div className="text-sm font-medium">{doc.entity}</div>
+            </div>
+            <div>
+              <div className="text-xs uppercase tracking-wide text-muted-foreground/70 mb-0.5">Currency</div>
+              <div className="text-sm font-medium">{doc.currency}</div>
+            </div>
+            <div>
+              <div className="text-xs uppercase tracking-wide text-muted-foreground/70 mb-0.5">Type</div>
+              <div className="text-sm font-medium">{doc.docType}</div>
+            </div>
+            {doc.poRef && (
+              <div>
+                <div className="text-xs uppercase tracking-wide text-muted-foreground/70 mb-0.5">PO Reference</div>
+                <div className="text-sm font-medium font-mono">{doc.poRef}</div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Line items table */}
+        <div className="px-8 py-6">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-border/60">
+                <th className="text-left pb-2 font-medium text-xs uppercase tracking-wide text-muted-foreground/70 w-8">#</th>
+                <th className="text-left pb-2 font-medium text-xs uppercase tracking-wide text-muted-foreground/70">Description</th>
+                <th className="text-left pb-2 font-medium text-xs uppercase tracking-wide text-muted-foreground/70 w-24">GL / CC</th>
+                <th className="text-right pb-2 font-medium text-xs uppercase tracking-wide text-muted-foreground/70 w-24">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              {doc.lines.map((line) => (
+                <tr key={line.id} className="border-b border-border/30 last:border-0">
+                  <td className="py-2.5 text-muted-foreground">{line.lineNumber}</td>
+                  <td className="py-2.5 text-foreground">{line.description}</td>
+                  <td className="py-2.5 text-muted-foreground font-mono text-xs">
+                    {line.costCenter ?? line.glAccount ?? line.profitCenter ?? "—"}
+                  </td>
+                  <td className="py-2.5 text-right font-mono font-medium tabular-nums">
+                    {fmtNum(line.amount)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <div className="mt-4 pt-4 border-t border-border/60 flex justify-between items-center">
+            <span className="text-xs uppercase tracking-wide text-muted-foreground/70">
+              Invoice Total
+            </span>
+            <span className="text-base font-bold tabular-nums">
+              {fmtAmt(doc.totalAmount, doc.currency)}
+            </span>
+          </div>
+        </div>
+
+        {/* PDF footer mark */}
+        <div className="px-8 pb-6 text-xs text-muted-foreground/40 text-center border-t border-border/30 pt-3 mt-2">
+          Source document · {doc.invoiceNumber} · {doc.vendor}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Decision panel (right) ───────────────────────────────────────────────────
 function CombinedPanel({
   task,
   doc,
@@ -707,7 +808,7 @@ function CombinedPanel({
   ) ?? [];
 
   return (
-    <div className="flex flex-col h-full overflow-hidden border-l flex-1" data-testid="pdf-viewer">
+    <div className="flex flex-col h-full overflow-hidden border-l flex-shrink-0" style={{ width: "28%" }}>
       {/* ── Sticky header ── */}
       <div className="flex-shrink-0 border-b bg-background px-5 pt-4 pb-3 space-y-3">
         {/* Row 1: Invoice + vendor + assignment pill + actions */}
@@ -797,83 +898,8 @@ function CombinedPanel({
       {/* ── Scrollable body ── */}
       <div className="flex-1 overflow-y-auto">
 
-        {/* ── Document section ── */}
-        <div className="px-5 py-4 border-b border-border/60">
-          {/* Metadata grid */}
-          <div className="grid grid-cols-3 gap-x-6 gap-y-3 mb-5">
-            <div>
-              <div className="text-xs uppercase tracking-wide text-muted-foreground/70 mb-0.5">Invoice Date</div>
-              <div className="text-sm font-medium">{doc.docDate}</div>
-            </div>
-            <div>
-              <div className="text-xs uppercase tracking-wide text-muted-foreground/70 mb-0.5">Due Date</div>
-              <div className="text-sm font-medium">{doc.dueDate}</div>
-            </div>
-            <div>
-              <div className="text-xs uppercase tracking-wide text-muted-foreground/70 mb-0.5">Entity</div>
-              <div className="text-sm font-medium">{doc.entity}</div>
-            </div>
-            <div>
-              <div className="text-xs uppercase tracking-wide text-muted-foreground/70 mb-0.5">Currency</div>
-              <div className="text-sm font-medium">{doc.currency}</div>
-            </div>
-            <div>
-              <div className="text-xs uppercase tracking-wide text-muted-foreground/70 mb-0.5">Type</div>
-              <div className="text-sm font-medium">{doc.docType}</div>
-            </div>
-            {doc.poRef && (
-              <div>
-                <div className="text-xs uppercase tracking-wide text-muted-foreground/70 mb-0.5">PO Reference</div>
-                <div className="text-sm font-medium font-mono">{doc.poRef}</div>
-              </div>
-            )}
-          </div>
-
-          {/* Line items */}
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-border/60">
-                <th className="text-left pb-2 font-medium text-xs uppercase tracking-wide text-muted-foreground/70 w-8">#</th>
-                <th className="text-left pb-2 font-medium text-xs uppercase tracking-wide text-muted-foreground/70">Description</th>
-                <th className="text-left pb-2 font-medium text-xs uppercase tracking-wide text-muted-foreground/70 w-24">GL / CC</th>
-                <th className="text-right pb-2 font-medium text-xs uppercase tracking-wide text-muted-foreground/70 w-24">Amount</th>
-              </tr>
-            </thead>
-            <tbody>
-              {doc.lines.map((line) => (
-                <tr key={line.id} className={`border-b border-border/30 last:border-0 ${
-                  task.assignedLineIds && !task.assignedLineIds.includes(line.id)
-                    ? "opacity-40"
-                    : ""
-                }`}>
-                  <td className="py-2.5 text-muted-foreground">{line.lineNumber}</td>
-                  <td className="py-2.5 text-foreground">{line.description}</td>
-                  <td className="py-2.5 text-muted-foreground font-mono text-xs">
-                    {line.costCenter ?? line.glAccount ?? line.profitCenter ?? "—"}
-                  </td>
-                  <td className="py-2.5 text-right font-mono font-medium tabular-nums">
-                    {fmtNum(line.amount)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-
-          <div className="mt-3 pt-3 border-t border-border/60 flex justify-between items-center">
-            {task.scope !== "full_document" && (
-              <span className="text-xs text-muted-foreground">
-                Your scope: <span className="font-semibold text-foreground">{fmtAmt(scopeTotal, doc.currency)}</span>
-              </span>
-            )}
-            <div className={`flex items-center gap-2 ${task.scope === "full_document" ? "ml-auto" : ""}`}>
-              <span className="text-xs uppercase tracking-wide text-muted-foreground/70">Invoice Total</span>
-              <span className="text-base font-bold tabular-nums">{fmtAmt(doc.totalAmount, doc.currency)}</span>
-            </div>
-          </div>
-        </div>
-
         {/* ── Decision section ── */}
-        <div className="px-5 py-4 space-y-4">
+        <div className="px-4 py-3 space-y-3">
 
           {/* Group task banner */}
           {isGroupUnclaimed && (
@@ -1500,7 +1526,22 @@ export default function ApprovalsWorkspace({ actingUserId }: ApprovalsWorkspaceP
         </div>
       </div>
 
-      {/* ── Right: Combined document + decision panel ── */}
+      {/* ── Center: PDF viewer (44%) ── */}
+      {selectedView && selectedDoc ? (
+        <MockPdfViewer doc={selectedDoc} />
+      ) : (
+        <div
+          className="flex-shrink-0 bg-muted/20 flex items-center justify-center h-full text-muted-foreground"
+          style={{ width: "44%" }}
+        >
+          <div className="text-center">
+            <FileText className="h-10 w-10 mx-auto mb-2 opacity-30" />
+            <p className="text-sm">Select a task to preview</p>
+          </div>
+        </div>
+      )}
+
+      {/* ── Right: Decision panel (28%) ── */}
       {selectedView && selectedDoc ? (
         <CombinedPanel
           key={selectedView.task.id}
@@ -1510,12 +1551,10 @@ export default function ApprovalsWorkspace({ actingUserId }: ApprovalsWorkspaceP
         />
       ) : (
         <div
-          className="flex items-center justify-center h-full text-muted-foreground text-sm border-l flex-1"
+          className="flex items-center justify-center h-full text-muted-foreground text-sm border-l flex-shrink-0"
+          style={{ width: "28%" }}
         >
-          <div className="text-center">
-            <FileText className="h-10 w-10 mx-auto mb-2 opacity-30" />
-            <p className="text-sm">Select a task to review</p>
-          </div>
+          Select a task to review
         </div>
       )}
     </div>
