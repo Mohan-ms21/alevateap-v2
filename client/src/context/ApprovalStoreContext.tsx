@@ -1,21 +1,23 @@
 import { createContext, useContext, useState, ReactNode } from "react";
-import type { ApprovalState, ApprovalTask } from "@/approval/engine";
+import type { ApprovalState, ApprovalTask, ProtoAllocation, ProtoApprovalLevel } from "@/approval/engine";
 
 // ─── Platform users ───────────────────────────────────────────────────────────
 const USERS: ApprovalState["platformUsers"] = [
-  { id: "mc", name: "Michael Chen",  initials: "MC", active: true, roles: ["Approver", "Cost Center Owner"] },
-  { id: "dp", name: "Diane Park",    initials: "DP", active: true, roles: ["Approver"] },
-  { id: "tm", name: "Tom Martinez",  initials: "TM", active: true, roles: ["Approver"] },
-  { id: "lm", name: "Lisa Miller",   initials: "LM", active: true, roles: ["Approver"] },
-  { id: "og", name: "Olivia Garcia", initials: "OG", active: true, roles: ["Approver"] },
-  { id: "rk", name: "Robert Kim",    initials: "RK", active: true, roles: ["Approver"] },
-  { id: "jk", name: "James Kwon",    initials: "JK", active: true, roles: ["Approver"] },
-  { id: "sc", name: "Sarah Chen",    initials: "SC", active: true, roles: ["Approver", "AP Manager"] },
-  { id: "lp", name: "Lisa Patel",    initials: "LP", active: true, roles: ["Approver"] },
+  { id: "mc", name: "Michael Chen",   initials: "MC", active: true, roles: ["Approver", "Cost Center Owner"] },
+  { id: "dp", name: "Diane Park",     initials: "DP", active: true, roles: ["Approver"] },
+  { id: "tm", name: "Tom Martinez",   initials: "TM", active: true, roles: ["Approver"] },
+  { id: "lm", name: "Lisa Miller",    initials: "LM", active: true, roles: ["Approver"] },
+  { id: "og", name: "Olivia Garcia",  initials: "OG", active: true, roles: ["Approver"] },
+  { id: "rk", name: "Robert Kim",     initials: "RK", active: true, roles: ["Approver"] },
+  { id: "jk", name: "James Kwon",     initials: "JK", active: true, roles: ["Approver"] },
+  { id: "sc", name: "Sarah Chen",     initials: "SC", active: true, roles: ["Approver", "AP Manager"] },
+  { id: "lp", name: "Lisa Patel",     initials: "LP", active: true, roles: ["Approver"] },
+  { id: "lw", name: "Lisa Wang",      initials: "LW", active: true, roles: ["Approver", "Cost Center Owner"] },
+  { id: "jm", name: "Jennifer Martinez", initials: "JM", active: true, roles: ["Approver", "Finance Director"] },
 ];
 
-// ─── Documents ────────────────────────────────────────────────────────────────
-const DOCS: ApprovalState["documents"] = [
+// ─── Existing documents (unchanged) ──────────────────────────────────────────
+const EXISTING_DOCS: ApprovalState["documents"] = [
   {
     id: "doc-1002",
     invoiceNumber: "INV-2026-1002",
@@ -46,11 +48,11 @@ const DOCS: ApprovalState["documents"] = [
     dueDate: "2026-07-31",
     poRef: "PO-1003",
     lines: [
-      { id: "l10", lineNumber: 1,  description: "Facilities management – CC-1000", amount: 42100, costCenter: "CC-1000" },
-      { id: "l11", lineNumber: 2,  description: "Facilities management – CC-2000", amount: 31400, costCenter: "CC-2000" },
-      { id: "l12", lineNumber: 3,  description: "Maintenance reserve",             amount: 25200, costCenter: "CC-1000" },
-      { id: "l13", lineNumber: 4,  description: "Site operations – CC-3000",       amount: 19800, costCenter: "CC-3000" },
-      { id: "l14", lineNumber: 5,  description: "Admin overhead",                  amount: 14550, costCenter: "CC-4000" },
+      { id: "l10", lineNumber: 1, description: "Facilities management – CC-1000", amount: 42100, costCenter: "CC-1000" },
+      { id: "l11", lineNumber: 2, description: "Facilities management – CC-2000", amount: 31400, costCenter: "CC-2000" },
+      { id: "l12", lineNumber: 3, description: "Maintenance reserve",             amount: 25200, costCenter: "CC-1000" },
+      { id: "l13", lineNumber: 4, description: "Site operations – CC-3000",       amount: 19800, costCenter: "CC-3000" },
+      { id: "l14", lineNumber: 5, description: "Admin overhead",                  amount: 14550, costCenter: "CC-4000" },
     ],
   },
   {
@@ -102,9 +104,9 @@ const DOCS: ApprovalState["documents"] = [
     dueDate: "2026-07-31",
     poRef: "PO-1012",
     lines: [
-      { id: "l40", lineNumber: 1, description: "Software licences",   amount: 15000, glAccount: "GL-6100" },
-      { id: "l41", lineNumber: 2, description: "Cloud hosting",        amount:  8000, glAccount: "GL-6200" },
-      { id: "l42", lineNumber: 3, description: "Support & maintenance",amount: 12000, glAccount: "GL-6100" },
+      { id: "l40", lineNumber: 1, description: "Software licences",    amount: 15000, glAccount: "GL-6100" },
+      { id: "l41", lineNumber: 2, description: "Cloud hosting",         amount:  8000, glAccount: "GL-6200" },
+      { id: "l42", lineNumber: 3, description: "Support & maintenance", amount: 12000, glAccount: "GL-6100" },
     ],
   },
   {
@@ -135,14 +137,233 @@ const DOCS: ApprovalState["documents"] = [
     dueDate: "2026-07-31",
     poRef: "PO-1030",
     lines: [
-      { id: "l60", lineNumber: 1, description: "Factory expansion",      amount: 67000, costCenter: "CC-1000" },
-      { id: "l61", lineNumber: 2, description: "Equipment installation", amount: 28000, costCenter: "CC-4000" },
+      { id: "l60", lineNumber: 1, description: "Factory expansion",       amount: 67000, costCenter: "CC-1000" },
+      { id: "l61", lineNumber: 2, description: "Equipment installation",  amount: 28000, costCenter: "CC-4000" },
     ],
   },
 ];
 
-// ─── Tasks for Michael Chen (mc) ─────────────────────────────────────────────
-const MC_TASKS: ApprovalTask[] = [
+// ─── Prototype scenario documents (INV-APP-001 to INV-APP-012) ───────────────
+const PROTO_DOCS: ApprovalState["documents"] = [
+  // A001: Full document approval, 2 levels
+  {
+    id: "doc-app-001",
+    invoiceNumber: "INV-APP-001",
+    vendor: "Meridian Software Partners",
+    totalAmount: 28500,
+    currency: "USD",
+    entity: "US-100",
+    docType: "Invoice",
+    docDate: "2026-07-10",
+    dueDate: "2026-08-09",
+    poRef: "PO-APP-001",
+    lines: [
+      { id: "a001-l1", lineNumber: 1, description: "Enterprise licence (annual)",   amount: 15000, glAccount: "GL-6100" },
+      { id: "a001-l2", lineNumber: 2, description: "Professional services",         amount:  8500, glAccount: "GL-6200" },
+      { id: "a001-l3", lineNumber: 3, description: "Training & onboarding package", amount:  5000, glAccount: "GL-6300" },
+    ],
+  },
+
+  // A002: Allocation split – Michael CC-1000 + Lisa Wang CC-2000
+  {
+    id: "doc-app-002",
+    invoiceNumber: "INV-APP-002",
+    vendor: "Cascade Solutions Inc.",
+    totalAmount: 15000,
+    currency: "USD",
+    entity: "US-100",
+    docType: "Invoice",
+    docDate: "2026-07-11",
+    dueDate: "2026-08-10",
+    poRef: "PO-APP-002",
+    lines: [
+      { id: "a002-l1", lineNumber: 1, description: "Office equipment batch",  amount: 10000, costCenter: "CC-1000" },
+      { id: "a002-l2", lineNumber: 2, description: "IT peripherals",          amount:  5000, costCenter: "CC-1000" },
+    ],
+  },
+
+  // A003: Mixed decision demo – 4 pending allocations
+  {
+    id: "doc-app-003",
+    invoiceNumber: "INV-APP-003",
+    vendor: "Titan Manufacturing Co.",
+    totalAmount: 17000,
+    currency: "USD",
+    entity: "US-100",
+    docType: "Invoice",
+    docDate: "2026-07-12",
+    dueDate: "2026-08-11",
+    poRef: "PO-APP-003",
+    lines: [
+      { id: "a003-l1", lineNumber: 1, description: "Production materials A",  amount:  8000, costCenter: "CC-1000" },
+      { id: "a003-l2", lineNumber: 2, description: "Production materials B",  amount:  9000, costCenter: "CC-2000" },
+    ],
+  },
+
+  // A004: Partially approved – 1 approved + 1 pending
+  {
+    id: "doc-app-004",
+    invoiceNumber: "INV-APP-004",
+    vendor: "Aether Systems Ltd.",
+    totalAmount: 9500,
+    currency: "USD",
+    entity: "US-100",
+    docType: "Invoice",
+    docDate: "2026-07-13",
+    dueDate: "2026-08-12",
+    poRef: "PO-APP-004",
+    lines: [
+      { id: "a004-l1", lineNumber: 1, description: "Systems integration work", amount: 9500, costCenter: "CC-1000" },
+    ],
+  },
+
+  // A005: Allocation rejection – 1 approved + 1 rejected (completed state)
+  {
+    id: "doc-app-005",
+    invoiceNumber: "INV-APP-005",
+    vendor: "Pacific Rim Imports",
+    totalAmount: 13000,
+    currency: "USD",
+    entity: "US-100",
+    docType: "Invoice",
+    docDate: "2026-07-14",
+    dueDate: "2026-08-13",
+    poRef: "PO-APP-005",
+    lines: [
+      { id: "a005-l1", lineNumber: 1, description: "Import freight charges",  amount:  8000, costCenter: "CC-1000" },
+      { id: "a005-l2", lineNumber: 2, description: "Customs & handling fees", amount:  5000, costCenter: "CC-3000" },
+    ],
+  },
+
+  // A006: Add Approver demo – 4 levels, Michael at Level 2
+  {
+    id: "doc-app-006",
+    invoiceNumber: "INV-APP-006",
+    vendor: "Global Dynamics Corp.",
+    totalAmount: 45000,
+    currency: "USD",
+    entity: "DE-200",
+    docType: "Invoice",
+    docDate: "2026-07-15",
+    dueDate: "2026-08-14",
+    poRef: "PO-APP-006",
+    lines: [
+      { id: "a006-l1", lineNumber: 1, description: "Consulting services Q3",   amount: 25000, costCenter: "CC-1000" },
+      { id: "a006-l2", lineNumber: 2, description: "Project management fees",  amount: 12000, costCenter: "CC-2000" },
+      { id: "a006-l3", lineNumber: 3, description: "Travel & expenses",        amount:  8000, costCenter: "CC-3000" },
+    ],
+  },
+
+  // A007: Skip approval demo – Finance Controllers group required at Level 2
+  {
+    id: "doc-app-007",
+    invoiceNumber: "INV-APP-007",
+    vendor: "Apex Logistics Partners",
+    totalAmount: 22500,
+    currency: "USD",
+    entity: "US-100",
+    docType: "Invoice",
+    docDate: "2026-07-16",
+    dueDate: "2026-08-15",
+    poRef: "PO-APP-007",
+    lines: [
+      { id: "a007-l1", lineNumber: 1, description: "Freight forwarding",      amount: 12500, costCenter: "CC-1000" },
+      { id: "a007-l2", lineNumber: 2, description: "Warehousing & storage",   amount: 10000, costCenter: "CC-2000" },
+    ],
+  },
+
+  // A008: Bypass without rejection – 4 levels, bypass pending/waiting
+  {
+    id: "doc-app-008",
+    invoiceNumber: "INV-APP-008",
+    vendor: "Sterling Industrial Ltd.",
+    totalAmount: 55000,
+    currency: "USD",
+    entity: "US-100",
+    docType: "Invoice",
+    docDate: "2026-07-17",
+    dueDate: "2026-08-16",
+    poRef: "PO-APP-008",
+    lines: [
+      { id: "a008-l1", lineNumber: 1, description: "Industrial equipment",     amount: 35000, costCenter: "CC-1000" },
+      { id: "a008-l2", lineNumber: 2, description: "Installation & commissioning", amount: 20000, costCenter: "CC-2000" },
+    ],
+  },
+
+  // A009: Bypass after rejection – Level 2 has 1 approved + 1 rejected
+  {
+    id: "doc-app-009",
+    invoiceNumber: "INV-APP-009",
+    vendor: "Northern Star Supplies",
+    totalAmount: 38000,
+    currency: "USD",
+    entity: "US-100",
+    docType: "Invoice",
+    docDate: "2026-07-18",
+    dueDate: "2026-08-17",
+    poRef: "PO-APP-009",
+    lines: [
+      { id: "a009-l1", lineNumber: 1, description: "Raw materials batch A",  amount: 22000, costCenter: "CC-1000" },
+      { id: "a009-l2", lineNumber: 2, description: "Raw materials batch B",  amount: 16000, costCenter: "CC-2000" },
+    ],
+  },
+
+  // A010: User Group assignment – Procurement Leads, unclaimed
+  {
+    id: "doc-app-010",
+    invoiceNumber: "INV-APP-010",
+    vendor: "BlueWave Technologies",
+    totalAmount: 19500,
+    currency: "USD",
+    entity: "US-100",
+    docType: "Invoice",
+    docDate: "2026-07-19",
+    dueDate: "2026-08-18",
+    poRef: "PO-APP-010",
+    lines: [
+      { id: "a010-l1", lineNumber: 1, description: "Network infrastructure",  amount: 12000, glAccount: "GL-6100" },
+      { id: "a010-l2", lineNumber: 2, description: "Security appliances",     amount:  7500, glAccount: "GL-6200" },
+    ],
+  },
+
+  // A011: Invalidated allocation + replacement
+  {
+    id: "doc-app-011",
+    invoiceNumber: "INV-APP-011",
+    vendor: "Spectrum Consulting Group",
+    totalAmount: 11000,
+    currency: "USD",
+    entity: "US-100",
+    docType: "Invoice",
+    docDate: "2026-07-20",
+    dueDate: "2026-08-19",
+    poRef: "PO-APP-011",
+    lines: [
+      { id: "a011-l1", lineNumber: 1, description: "Strategy consulting",     amount: 11000, costCenter: "CC-1000" },
+    ],
+  },
+
+  // A012: Various terminal statuses (no Cancelled)
+  {
+    id: "doc-app-012",
+    invoiceNumber: "INV-APP-012",
+    vendor: "Cobalt Energy Solutions",
+    totalAmount: 25000,
+    currency: "USD",
+    entity: "DE-200",
+    docType: "Invoice",
+    docDate: "2026-07-21",
+    dueDate: "2026-08-20",
+    poRef: "PO-APP-012",
+    lines: [
+      { id: "a012-l1", lineNumber: 1, description: "Energy audit services",   amount: 15000, costCenter: "CC-1000" },
+      { id: "a012-l2", lineNumber: 2, description: "Sustainability report",   amount: 10000, costCenter: "CC-2000" },
+    ],
+  },
+];
+
+// ─── Existing tasks for Michael Chen (mc) ────────────────────────────────────
+const EXISTING_MC_TASKS: ApprovalTask[] = [
   // 1. Full doc group task — CLAIMED by MC, Level 7/7
   {
     id: "t-1002",
@@ -292,18 +513,641 @@ const MC_TASKS: ApprovalTask[] = [
   },
 ];
 
+// ─── Prototype scenario tasks (INV-APP-001 to INV-APP-012) ───────────────────
+const PROTO_MC_TASKS: ApprovalTask[] = [
+  // A001: Full document approval, 2 levels, direct assignment
+  {
+    id: "t-app-001",
+    documentId: "doc-app-001",
+    scope: "full_document",
+    assignedToUserId: "mc",
+    isGroupTask: false,
+    slaLabel: "12d left",
+    slaUrgency: "normal",
+    ruleName: "Standard software invoice review",
+    currentLevel: 1,
+    totalLevels: 2,
+    chain: [
+      { label: "MC", name: "You", status: "current" },
+      { label: "Level 2", name: "Finance Director", status: "future" },
+    ],
+    protoLevels: [
+      {
+        level: 1,
+        status: "active",
+        assignments: [
+          { id: "a001-asgn-1", assigneeName: "Michael Chen", assigneeInitials: "MC", status: "pending", isRequired: true },
+        ],
+      },
+      {
+        level: 2,
+        status: "waiting",
+        assignments: [
+          { id: "a001-asgn-2", assigneeName: "Jennifer Martinez", assigneeInitials: "JM", status: "waiting", isRequired: true },
+        ],
+      },
+    ],
+  },
+
+  // A002: Allocation split – Michael CC-1000 + Lisa Wang CC-2000 at Level 1
+  {
+    id: "t-app-002",
+    documentId: "doc-app-002",
+    scope: "cost_center",
+    scopeCode: "CC-1000",
+    scopeOwnerLabel: "Michael Chen",
+    assignedToUserId: "mc",
+    isGroupTask: false,
+    slaLabel: "10d left",
+    slaUrgency: "normal",
+    ruleName: "Cost center allocation split review",
+    currentLevel: 1,
+    totalLevels: 2,
+    chain: [
+      { label: "MC", name: "You (CC-1000)", status: "current" },
+      { label: "LW", name: "Lisa Wang (CC-2000)", status: "pending_group" },
+      { label: "Level 2", name: "Finance Director", status: "future" },
+    ],
+    scopeAmount: 11000,
+    protoAllocations: [
+      {
+        id: "a002-alloc-1",
+        number: "1.1",
+        lineNumber: 1,
+        lineDescription: "Office equipment batch",
+        costCenter: "CC-1000",
+        amount: 6000,
+        parentLineAmount: 10000,
+        status: "pending",
+        approverName: "Michael Chen",
+      },
+      {
+        id: "a002-alloc-2",
+        number: "2.1",
+        lineNumber: 2,
+        lineDescription: "IT peripherals",
+        costCenter: "CC-1000",
+        amount: 5000,
+        parentLineAmount: 5000,
+        status: "pending",
+        approverName: "Michael Chen",
+      },
+    ] as ProtoAllocation[],
+    protoLevels: [
+      {
+        level: 1,
+        status: "active",
+        assignments: [
+          { id: "a002-asgn-1", assigneeName: "Michael Chen", assigneeInitials: "MC", costCenter: "CC-1000", allocCount: 2, allocAmount: 11000, status: "pending" },
+          { id: "a002-asgn-2", assigneeName: "Lisa Wang",    assigneeInitials: "LW", costCenter: "CC-2000", allocCount: 1, allocAmount: 4000,  status: "pending" },
+        ],
+      },
+      {
+        level: 2,
+        status: "waiting",
+        assignments: [
+          { id: "a002-asgn-3", assigneeName: "Jennifer Martinez", assigneeInitials: "JM", status: "waiting" },
+        ],
+      },
+    ] as ProtoApprovalLevel[],
+  },
+
+  // A003: Mixed decision demo – 4 pending allocations
+  {
+    id: "t-app-003",
+    documentId: "doc-app-003",
+    scope: "cost_center",
+    scopeCode: "CC-1000",
+    scopeOwnerLabel: "Michael Chen",
+    assignedToUserId: "mc",
+    isGroupTask: false,
+    slaLabel: "8d left",
+    slaUrgency: "normal",
+    ruleName: "Multi-allocation cost center review",
+    currentLevel: 1,
+    totalLevels: 1,
+    chain: [
+      { label: "MC", name: "You", status: "current" },
+    ],
+    scopeAmount: 17000,
+    protoAllocations: [
+      {
+        id: "a003-alloc-1",
+        number: "1.1",
+        lineNumber: 1,
+        lineDescription: "Production materials A",
+        costCenter: "CC-1000",
+        amount: 5000,
+        parentLineAmount: 8000,
+        status: "pending",
+        approverName: "Michael Chen",
+      },
+      {
+        id: "a003-alloc-2",
+        number: "1.2",
+        lineNumber: 1,
+        lineDescription: "Production materials A",
+        costCenter: "CC-2000",
+        amount: 3000,
+        parentLineAmount: 8000,
+        status: "pending",
+        approverName: "Michael Chen",
+      },
+      {
+        id: "a003-alloc-3",
+        number: "2.1",
+        lineNumber: 2,
+        lineDescription: "Production materials B",
+        costCenter: "CC-1000",
+        amount: 7000,
+        parentLineAmount: 9000,
+        status: "pending",
+        approverName: "Michael Chen",
+      },
+      {
+        id: "a003-alloc-4",
+        number: "2.2",
+        lineNumber: 2,
+        lineDescription: "Production materials B",
+        costCenter: "CC-3000",
+        amount: 2000,
+        parentLineAmount: 9000,
+        status: "pending",
+        approverName: "Michael Chen",
+      },
+    ] as ProtoAllocation[],
+    protoLevels: [
+      {
+        level: 1,
+        status: "active",
+        assignments: [
+          { id: "a003-asgn-1", assigneeName: "Michael Chen", assigneeInitials: "MC", status: "pending", allocCount: 4, allocAmount: 17000 },
+        ],
+      },
+    ] as ProtoApprovalLevel[],
+  },
+
+  // A004: Partially approved – 1 approved alloc + 1 pending alloc
+  {
+    id: "t-app-004",
+    documentId: "doc-app-004",
+    scope: "cost_center",
+    scopeCode: "CC-1000",
+    scopeOwnerLabel: "Michael Chen",
+    assignedToUserId: "mc",
+    isGroupTask: false,
+    slaLabel: "7d left",
+    slaUrgency: "normal",
+    ruleName: "Systems integration review",
+    currentLevel: 1,
+    totalLevels: 2,
+    chain: [
+      { label: "MC", name: "You", status: "current" },
+      { label: "Level 2", name: "Finance Director", status: "future" },
+    ],
+    scopeAmount: 9500,
+    protoAllocations: [
+      {
+        id: "a004-alloc-1",
+        number: "1.1",
+        lineNumber: 1,
+        lineDescription: "Systems integration work",
+        costCenter: "CC-1000",
+        amount: 6000,
+        parentLineAmount: 9500,
+        status: "approved",
+        approverName: "Michael Chen",
+        timestamp: "2026-07-20 09:15",
+      },
+      {
+        id: "a004-alloc-2",
+        number: "1.2",
+        lineNumber: 1,
+        lineDescription: "Systems integration work",
+        costCenter: "CC-2000",
+        amount: 3500,
+        parentLineAmount: 9500,
+        status: "pending",
+        approverName: "Michael Chen",
+      },
+    ] as ProtoAllocation[],
+    protoLevels: [
+      {
+        level: 1,
+        status: "active",
+        assignments: [
+          { id: "a004-asgn-1", assigneeName: "Michael Chen", assigneeInitials: "MC", status: "pending", allocCount: 2, allocAmount: 9500 },
+        ],
+      },
+      {
+        level: 2,
+        status: "waiting",
+        assignments: [
+          { id: "a004-asgn-2", assigneeName: "Jennifer Martinez", assigneeInitials: "JM", status: "waiting" },
+        ],
+      },
+    ] as ProtoApprovalLevel[],
+  },
+
+  // A005: Completed state – 1 approved + 1 rejected allocation
+  {
+    id: "t-app-005",
+    documentId: "doc-app-005",
+    scope: "cost_center",
+    scopeCode: "CC-1000",
+    scopeOwnerLabel: "Michael Chen",
+    assignedToUserId: "mc",
+    isGroupTask: false,
+    slaLabel: "5d left",
+    slaUrgency: "normal",
+    ruleName: "Import and customs review",
+    currentLevel: 1,
+    totalLevels: 1,
+    chain: [
+      { label: "MC", name: "You", status: "current" },
+    ],
+    scopeAmount: 13000,
+    protoAllocations: [
+      {
+        id: "a005-alloc-1",
+        number: "1.1",
+        lineNumber: 1,
+        lineDescription: "Import freight charges",
+        costCenter: "CC-1000",
+        amount: 8000,
+        parentLineAmount: 8000,
+        status: "approved",
+        approverName: "Michael Chen",
+        timestamp: "2026-07-22 11:30",
+      },
+      {
+        id: "a005-alloc-2",
+        number: "2.1",
+        lineNumber: 2,
+        lineDescription: "Customs & handling fees",
+        costCenter: "CC-3000",
+        amount: 5000,
+        parentLineAmount: 5000,
+        status: "rejected",
+        approverName: "Michael Chen",
+        rejectionReason: "Exceeds CC-3000 quarterly budget by $1,200. Please re-code to CC-4000 and resubmit.",
+        timestamp: "2026-07-22 11:32",
+      },
+    ] as ProtoAllocation[],
+    protoLevels: [
+      {
+        level: 1,
+        status: "active",
+        assignments: [
+          { id: "a005-asgn-1", assigneeName: "Michael Chen", assigneeInitials: "MC", status: "pending", allocCount: 2, allocAmount: 13000 },
+        ],
+      },
+    ] as ProtoApprovalLevel[],
+  },
+
+  // A006: Add Approver demo – 4 levels, Michael at Level 2
+  {
+    id: "t-app-006",
+    documentId: "doc-app-006",
+    scope: "full_document",
+    assignedToUserId: "mc",
+    isGroupTask: false,
+    slaLabel: "6d left",
+    slaUrgency: "normal",
+    ruleName: "High-value consulting engagement",
+    currentLevel: 2,
+    totalLevels: 4,
+    chain: [
+      { label: "SC", name: "Sarah Chen", status: "approved", timestamp: "2026-07-18 10:00" },
+      { label: "MC", name: "You", status: "current" },
+      { label: "Level 3", name: "Finance Controllers", status: "future" },
+      { label: "Level 4", name: "CFO", status: "future" },
+    ],
+    protoLevels: [
+      {
+        level: 1,
+        status: "approved",
+        assignments: [
+          { id: "a006-asgn-1", assigneeName: "Sarah Chen", assigneeInitials: "SC", status: "approved", timestamp: "2026-07-18 10:00" },
+        ],
+      },
+      {
+        level: 2,
+        status: "active",
+        assignments: [
+          { id: "a006-asgn-2", assigneeName: "Michael Chen", assigneeInitials: "MC", status: "pending", isRequired: true },
+        ],
+      },
+      {
+        level: 3,
+        status: "waiting",
+        assignments: [
+          { id: "a006-asgn-3", assigneeName: "Finance Controllers", assigneeInitials: "FC", isGroup: true, groupName: "Finance Controllers", status: "waiting", isRequired: true },
+        ],
+      },
+      {
+        level: 4,
+        status: "waiting",
+        assignments: [
+          { id: "a006-asgn-4", assigneeName: "Robert Kim (CFO)", assigneeInitials: "RK", status: "waiting", isRequired: true },
+        ],
+      },
+    ] as ProtoApprovalLevel[],
+  },
+
+  // A007: Skip approval demo – Finance Controllers at Level 2 (Required)
+  {
+    id: "t-app-007",
+    documentId: "doc-app-007",
+    scope: "full_document",
+    assignedToUserId: "mc",
+    isGroupTask: false,
+    slaLabel: "4d left",
+    slaUrgency: "warning",
+    ruleName: "Logistics partner review",
+    currentLevel: 1,
+    totalLevels: 2,
+    chain: [
+      { label: "MC", name: "You", status: "current" },
+      { label: "FC", name: "Finance Controllers (Required)", status: "future" },
+    ],
+    protoLevels: [
+      {
+        level: 1,
+        status: "active",
+        assignments: [
+          { id: "a007-asgn-1", assigneeName: "Michael Chen", assigneeInitials: "MC", status: "pending", isRequired: false },
+        ],
+      },
+      {
+        level: 2,
+        status: "waiting",
+        assignments: [
+          {
+            id: "a007-asgn-2",
+            assigneeName: "Finance Controllers",
+            assigneeInitials: "FC",
+            isGroup: true,
+            groupName: "Finance Controllers",
+            status: "waiting",
+            isRequired: true,
+          },
+        ],
+      },
+    ] as ProtoApprovalLevel[],
+  },
+
+  // A008: Bypass without rejection – 4 levels, Michael active at Level 2
+  {
+    id: "t-app-008",
+    documentId: "doc-app-008",
+    scope: "full_document",
+    assignedToUserId: "mc",
+    isGroupTask: false,
+    slaLabel: "3d left",
+    slaUrgency: "warning",
+    ruleName: "Capital equipment sign-off",
+    currentLevel: 2,
+    totalLevels: 4,
+    chain: [
+      { label: "DP", name: "Diane Park", status: "approved", timestamp: "2026-07-20 08:00" },
+      { label: "MC", name: "You", status: "current" },
+      { label: "Level 3", name: "Finance Director", status: "future" },
+      { label: "Level 4", name: "CFO", status: "future" },
+    ],
+    protoLevels: [
+      {
+        level: 1,
+        status: "approved",
+        assignments: [
+          { id: "a008-asgn-1", assigneeName: "Diane Park", assigneeInitials: "DP", status: "approved", timestamp: "2026-07-20 08:00" },
+        ],
+      },
+      {
+        level: 2,
+        status: "active",
+        assignments: [
+          { id: "a008-asgn-2", assigneeName: "Michael Chen", assigneeInitials: "MC", status: "pending" },
+          { id: "a008-asgn-3", assigneeName: "Finance Manager", assigneeInitials: "FM", status: "pending" },
+        ],
+      },
+      {
+        level: 3,
+        status: "waiting",
+        assignments: [
+          { id: "a008-asgn-4", assigneeName: "Jennifer Martinez", assigneeInitials: "JM", status: "waiting" },
+        ],
+      },
+      {
+        level: 4,
+        status: "waiting",
+        assignments: [
+          { id: "a008-asgn-5", assigneeName: "Robert Kim (CFO)", assigneeInitials: "RK", status: "waiting" },
+        ],
+      },
+    ] as ProtoApprovalLevel[],
+  },
+
+  // A009: Bypass after rejection – Level 2 has 1 approved + 1 rejected
+  {
+    id: "t-app-009",
+    documentId: "doc-app-009",
+    scope: "full_document",
+    assignedToUserId: "mc",
+    isGroupTask: false,
+    slaLabel: "2d left",
+    slaUrgency: "warning",
+    ruleName: "Raw materials procurement sign-off",
+    currentLevel: 2,
+    totalLevels: 3,
+    chain: [
+      { label: "SC", name: "Sarah Chen", status: "approved", timestamp: "2026-07-21 09:00" },
+      { label: "MC", name: "You", status: "current" },
+      { label: "Level 3", name: "Finance Director", status: "future" },
+    ],
+    protoLevels: [
+      {
+        level: 1,
+        status: "approved",
+        assignments: [
+          { id: "a009-asgn-1", assigneeName: "Sarah Chen", assigneeInitials: "SC", status: "approved", timestamp: "2026-07-21 09:00" },
+        ],
+      },
+      {
+        level: 2,
+        status: "active",
+        assignments: [
+          { id: "a009-asgn-2", assigneeName: "Michael Chen",  assigneeInitials: "MC", status: "pending" },
+          { id: "a009-asgn-3", assigneeName: "Budget Owner",  assigneeInitials: "BO", status: "rejected",
+            rejectionReason: "CC-2000 materials exceed approved Q3 budget. Please obtain budget exception approval." },
+        ],
+      },
+      {
+        level: 3,
+        status: "waiting",
+        assignments: [
+          { id: "a009-asgn-4", assigneeName: "Jennifer Martinez", assigneeInitials: "JM", status: "waiting" },
+        ],
+      },
+    ] as ProtoApprovalLevel[],
+  },
+
+  // A010: User Group assignment – Procurement Leads, unclaimed
+  {
+    id: "t-app-010",
+    documentId: "doc-app-010",
+    scope: "full_document",
+    assignedToUserId: "mc",
+    isGroupTask: true,
+    groupName: "Procurement Leads",
+    slaLabel: "11d left",
+    slaUrgency: "normal",
+    ruleName: "Network infrastructure approval",
+    currentLevel: 1,
+    totalLevels: 1,
+    chain: [
+      { label: "PL", name: "Procurement Leads (Group)", status: "pending_group" },
+    ],
+    protoLevels: [
+      {
+        level: 1,
+        status: "active",
+        assignments: [
+          {
+            id: "a010-asgn-1",
+            assigneeName: "Procurement Leads",
+            assigneeInitials: "PL",
+            isGroup: true,
+            groupName: "Procurement Leads",
+            status: "pending",
+            isRequired: true,
+          },
+        ],
+      },
+    ] as ProtoApprovalLevel[],
+  },
+
+  // A011: Invalidated allocation + replacement pending
+  {
+    id: "t-app-011",
+    documentId: "doc-app-011",
+    scope: "cost_center",
+    scopeCode: "CC-1000",
+    scopeOwnerLabel: "Michael Chen",
+    assignedToUserId: "mc",
+    isGroupTask: false,
+    slaLabel: "9d left",
+    slaUrgency: "normal",
+    ruleName: "Consulting services cost center review",
+    currentLevel: 1,
+    totalLevels: 1,
+    chain: [
+      { label: "MC", name: "You", status: "current" },
+    ],
+    scopeAmount: 11000,
+    protoAllocations: [
+      {
+        id: "a011-alloc-1",
+        number: "1.1",
+        lineNumber: 1,
+        lineDescription: "Strategy consulting",
+        costCenter: "CC-OLD",
+        amount: 11000,
+        parentLineAmount: 11000,
+        status: "invalidated",
+        approverName: "Michael Chen",
+      },
+      {
+        id: "a011-alloc-2",
+        number: "1.2",
+        lineNumber: 1,
+        lineDescription: "Strategy consulting",
+        costCenter: "CC-1000",
+        amount: 11000,
+        parentLineAmount: 11000,
+        status: "pending",
+        approverName: "Michael Chen",
+      },
+    ] as ProtoAllocation[],
+    protoLevels: [
+      {
+        level: 1,
+        status: "active",
+        assignments: [
+          { id: "a011-asgn-1", assigneeName: "Michael Chen", assigneeInitials: "MC", status: "pending", allocCount: 1, allocAmount: 11000 },
+        ],
+      },
+    ] as ProtoApprovalLevel[],
+  },
+
+  // A012: Various terminal statuses (no Cancelled)
+  {
+    id: "t-app-012",
+    documentId: "doc-app-012",
+    scope: "full_document",
+    assignedToUserId: "mc",
+    isGroupTask: false,
+    slaLabel: "7d left",
+    slaUrgency: "normal",
+    ruleName: "Energy audit multi-level review",
+    currentLevel: 2,
+    totalLevels: 4,
+    chain: [
+      { label: "SC", name: "Sarah Chen", status: "approved", timestamp: "2026-07-21 10:00" },
+      { label: "MC", name: "You", status: "current" },
+      { label: "Level 3", name: "Skipped", status: "future" },
+      { label: "Level 4", name: "CFO", status: "future" },
+    ],
+    protoLevels: [
+      {
+        level: 1,
+        status: "approved",
+        assignments: [
+          { id: "a012-asgn-1", assigneeName: "Sarah Chen", assigneeInitials: "SC", status: "approved", timestamp: "2026-07-21 10:00" },
+        ],
+      },
+      {
+        level: 2,
+        status: "active",
+        assignments: [
+          { id: "a012-asgn-2", assigneeName: "Michael Chen", assigneeInitials: "MC", status: "pending" },
+          { id: "a012-asgn-3", assigneeName: "Unassigned Slot", assigneeInitials: "—", status: "unassigned" },
+        ],
+      },
+      {
+        level: 3,
+        status: "skipped",
+        assignments: [
+          { id: "a012-asgn-4", assigneeName: "Finance Controllers", assigneeInitials: "FC", isGroup: true, status: "skipped" },
+        ],
+      },
+      {
+        level: 4,
+        status: "waiting",
+        assignments: [
+          { id: "a012-asgn-5", assigneeName: "Robert Kim (CFO)", assigneeInitials: "RK", status: "waiting", isRequired: true },
+        ],
+      },
+    ] as ProtoApprovalLevel[],
+  },
+];
+
 // ─── Context ──────────────────────────────────────────────────────────────────
 interface ApprovalStore {
   state: ApprovalState;
   claimTask: (taskId: string) => void;
+  returnTaskToGroup: (taskId: string) => void;
   decideTask: (taskId: string, decision: "approved" | "rejected") => void;
+  bypassRemaining: (taskId: string, reason?: string) => void;
+  skipProtoAssignment: (taskId: string, assignmentId: string) => void;
+  addProtoApprover: (taskId: string, approverName: string, afterLevel: number) => void;
 }
 
 const INITIAL_STATE: ApprovalState = {
   currentUserId: "mc",
   platformUsers: USERS,
-  documents: DOCS,
-  tasks: MC_TASKS,
+  documents: [...EXISTING_DOCS, ...PROTO_DOCS],
+  tasks: [...EXISTING_MC_TASKS, ...PROTO_MC_TASKS],
 };
 
 const ApprovalStoreContext = createContext<ApprovalStore | null>(null);
@@ -320,6 +1164,15 @@ export function ApprovalStoreProvider({ children }: { children: ReactNode }) {
     }));
   };
 
+  const returnTaskToGroup = (taskId: string) => {
+    setState((s) => ({
+      ...s,
+      tasks: s.tasks.map((t) =>
+        t.id === taskId ? { ...t, claimedByUserId: undefined } : t,
+      ),
+    }));
+  };
+
   const decideTask = (taskId: string, decision: "approved" | "rejected") => {
     setState((s) => ({
       ...s,
@@ -328,8 +1181,75 @@ export function ApprovalStoreProvider({ children }: { children: ReactNode }) {
     void decision;
   };
 
+  const bypassRemaining = (taskId: string, _reason?: string) => {
+    // Prototype: mark all waiting/pending protoLevel assignments as bypassed,
+    // then advance task to terminal state (remove from queue)
+    setState((s) => ({
+      ...s,
+      tasks: s.tasks.map((t) => {
+        if (t.id !== taskId || !t.protoLevels) return t;
+        return {
+          ...t,
+          protoLevels: t.protoLevels.map((lvl) => ({
+            ...lvl,
+            status: lvl.status === "approved" ? "approved" : "bypassed",
+            assignments: lvl.assignments.map((a) => ({
+              ...a,
+              status: (a.status === "approved" ? "approved" : "bypassed") as typeof a.status,
+            })),
+          })),
+        };
+      }),
+    }));
+  };
+
+  const skipProtoAssignment = (taskId: string, assignmentId: string) => {
+    setState((s) => ({
+      ...s,
+      tasks: s.tasks.map((t) => {
+        if (t.id !== taskId || !t.protoLevels) return t;
+        return {
+          ...t,
+          protoLevels: t.protoLevels.map((lvl) => ({
+            ...lvl,
+            assignments: lvl.assignments.map((a) =>
+              a.id === assignmentId ? { ...a, status: "skipped" as const } : a,
+            ),
+          })),
+        };
+      }),
+    }));
+  };
+
+  const addProtoApprover = (taskId: string, approverName: string, afterLevel: number) => {
+    setState((s) => ({
+      ...s,
+      tasks: s.tasks.map((t) => {
+        if (t.id !== taskId || !t.protoLevels) return t;
+        const initials = approverName.split(" ").map((w) => w[0]).join("").toUpperCase().slice(0, 2);
+        const newLevel: import("@/approval/engine").ProtoApprovalLevel = {
+          level: afterLevel + 1,
+          status: "waiting",
+          assignments: [
+            { id: `added-${Date.now()}`, assigneeName: approverName, assigneeInitials: initials, status: "waiting", isRequired: true },
+          ],
+          manuallyAdded: true,
+        };
+        const updated = [...t.protoLevels];
+        updated.splice(afterLevel, 0, newLevel);
+        return {
+          ...t,
+          totalLevels: t.totalLevels + 1,
+          protoLevels: updated.map((lvl, i) => ({ ...lvl, level: i + 1 })),
+        };
+      }),
+    }));
+  };
+
   return (
-    <ApprovalStoreContext.Provider value={{ state, claimTask, decideTask }}>
+    <ApprovalStoreContext.Provider
+      value={{ state, claimTask, returnTaskToGroup, decideTask, bypassRemaining, skipProtoAssignment, addProtoApprover }}
+    >
       {children}
     </ApprovalStoreContext.Provider>
   );
@@ -338,8 +1258,6 @@ export function ApprovalStoreProvider({ children }: { children: ReactNode }) {
 export function useApprovalStore(): ApprovalStore {
   const ctx = useContext(ApprovalStoreContext);
   if (!ctx)
-    throw new Error(
-      "useApprovalStore must be used inside ApprovalStoreProvider",
-    );
+    throw new Error("useApprovalStore must be used inside ApprovalStoreProvider");
   return ctx;
 }

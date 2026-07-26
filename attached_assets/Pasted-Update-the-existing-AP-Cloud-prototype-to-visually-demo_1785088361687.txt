@@ -1,0 +1,795 @@
+Update the existing AP Cloud prototype to visually demonstrate the latest approval UX concepts.
+
+This is a UI/UX prototype only.
+
+Do not implement production workflow logic, backend services, rule engines, API calls, database changes, notification processing, or complex state management.
+
+Use mock data and lightweight local UI state only where needed to demonstrate an interaction.
+
+Reuse the current AP Cloud components, layout, styling, Document Detail page, Approvals page, PDF viewer, approval chain cards, dialogs, side panels, badges, and audit history patterns.
+
+Do not redesign unrelated screens.
+
+The goal is to help Product review and decide the approval experience before creating the final team-facing requirements.
+
+--------------------------------------------------
+1. Prototype-only guardrails
+--------------------------------------------------
+
+Do not build:
+
+- A real approval routing engine
+- Real allocation grouping calculations
+- Real status transition services
+- Real rule execution
+- Real exception generation
+- Real user or group permissions
+- Real document locking
+- Real notification behavior
+- Real audit persistence
+- Cross-session persistence
+- ERP posting behavior
+- Restart Approval Chain behavior
+
+It is acceptable to:
+
+- Use preconfigured mock documents
+- Use local screen state to open dialogs and update visual statuses
+- Add mock approval levels and assignments
+- Add sample audit entries after a prototype action
+- Navigate between prepared document scenarios
+- Reset mock scenarios on page reload
+
+Where an action is demonstrated, only update the visible prototype data needed to show the expected outcome.
+
+--------------------------------------------------
+2. Allocation-level approval presentation
+--------------------------------------------------
+
+Update the approval UI to visually support multi-account assignment.
+
+A document line may contain child coding allocations.
+
+Example:
+
+Line 1 – Consulting services – $10,000
+
+Allocation 1.1
+- GL Account: 6200
+- Cost Center: CC-1000
+- Profit Center: PC-10
+- Allocated amount: $6,000
+
+Allocation 1.2
+- GL Account: 6200
+- Cost Center: CC-2000
+- Profit Center: PC-20
+- Allocated amount: $4,000
+
+The approval view must make it clear that an approver may be responsible for only one allocation, not the full line amount.
+
+For split lines:
+
+- Show the parent document line.
+- Show only the allocations assigned to the current approver.
+- Show the allocated amount.
+- Show the full parent line amount for context.
+- Show a short note such as:
+  “Your assigned amount: $6,000 of $10,000 on this line.”
+
+For unsplit lines:
+
+- Show the line normally.
+- Do not create unnecessary visible allocation rows.
+
+Use these visible allocation statuses:
+
+- Waiting
+- Pending
+- Approved
+- Rejected
+- Skipped
+- Invalidated
+- Superseded
+
+Do not use Cancelled as an approver or allocation approval status.
+
+--------------------------------------------------
+3. Approval page with PDF split view
+--------------------------------------------------
+
+Update the main Approvals page to use a three-area desktop layout:
+
+Left:
+Approval task list
+
+Center:
+Primary document PDF viewer
+
+Right:
+Approval context and decision panel
+
+Suggested layout:
+
+- Left task list: 25%
+- Center PDF viewer: 45%
+- Right approval panel: 30%
+
+Reuse the current PDF viewer.
+
+The right approval panel should be simplified because the approver can see the complete PDF.
+
+Show only:
+
+- Supplier
+- Document number
+- Document total
+- Due date
+- Current approval level
+- Approval scope
+- Assigned amount
+- Assigned allocation count
+- Approval progress
+- Assigned allocations
+- Previous approval comments where relevant
+- Decision controls
+- Open full document
+
+Do not repeat all document fields.
+
+For allocation-level tasks, show only the current approver’s assigned allocations.
+
+For a split line, show:
+
+Line 1 – Consulting services
+Full line amount: $10,000
+
+Your allocation
+CC-1000
+GL 6200
+$6,000
+
+Other allocations on this line: $4,000
+
+Keep unrelated allocations hidden from the decision panel.
+
+--------------------------------------------------
+4. Mixed approval and rejection UX
+--------------------------------------------------
+
+Demonstrate mixed decisions at allocation level.
+
+Allow the approver to mark one or more assigned allocations for rejection.
+
+Use a sticky decision footer with dynamic labels such as:
+
+- Approve 4 allocations
+- Approve 3 allocations and reject 1 allocation
+- Reject all assigned allocations
+
+When an allocation is marked for rejection:
+
+- Visually mark it as proposed rejection.
+- Require a rejection reason in the prototype dialog.
+- Allow one common reason for all selected allocations.
+- Allow an individual reason override.
+
+After mock submission:
+
+- Approved allocations show Approved.
+- Rejected allocations show Rejected.
+- Show a success toast.
+- Add mock audit entries.
+- Do not implement a real Resolution Center workflow.
+
+--------------------------------------------------
+5. AP Manager actions location
+--------------------------------------------------
+
+Keep AP Manager actions in the current location:
+
+Document Detail
+→ Approvals tab
+→ Approval Chain card
+→ Actions menu
+
+Do not create a new Manage Approval Workflow page or global action menu.
+
+The existing menu should visually contain:
+
+- Add Approver
+- Restart Approval Chain
+- Bypass Remaining Approvals
+- Put On Hold
+- Resume
+- Cancel Approval
+
+Keep Restart Approval Chain, Put On Hold, Resume, and Cancel Approval visually unchanged.
+
+Do not implement their functional behavior in this prototype update.
+
+Rename:
+
+Bypass Pending Approvals
+
+To:
+
+Bypass Remaining Approvals
+
+Change any visible “Step” wording to “Level.”
+
+Example:
+
+“Step 2 of 4”
+
+becomes:
+
+“Level 2 of 4”
+
+--------------------------------------------------
+6. Add Approver prototype
+--------------------------------------------------
+
+Clicking Add Approver should open a prototype dialog or side panel.
+
+This is only for reviewing the UX.
+
+Show:
+
+Approver type
+- Specific User
+- Specific User Group
+
+Approver
+- Searchable mock selector
+
+Insert new level at
+- Show only valid mock positions
+
+Reason
+- Mandatory text area
+
+Show a compact preview of the current approval chain.
+
+Example:
+
+Level 1 – Approved
+Level 2 – Active
+Level 3 – Waiting
+Level 4 – Waiting
+
+Allow insertion:
+
+- After Level 2
+- After Level 3
+- After Level 4
+
+Do not allow insertion before approved or active levels.
+
+After mock confirmation:
+
+- Insert one new document-level approval level.
+- Shift later visible level numbers.
+- Show a “Manually added” badge.
+- Add a sample audit entry.
+
+The new level should visually show:
+
+- One approver or User Group
+- Required: Yes
+- Minimum approvals required: 1
+- Added by AP Manager
+- Added reason
+
+Do not show:
+
+- Dynamic Group Owner
+- Allocation-level scope
+- Parallel approver addition inside an existing level
+
+--------------------------------------------------
+7. Skip selected approval prototype
+--------------------------------------------------
+
+Do not place Skip selected approval in the main Approval Chain Actions menu.
+
+Add a small contextual three-dot menu to each eligible active approval assignment.
+
+For a Pending assignment, show:
+
+Skip selected approval
+
+Do not show it for:
+
+- Waiting
+- Approved
+- Rejected
+- Skipped
+- Invalidated
+- Superseded
+
+Clicking it should open a confirmation dialog showing:
+
+- Approver or User Group
+- Approval level
+- Approval scope
+- Assigned amount
+- Allocation count
+- Required indicator
+- Mandatory reason
+
+If the approver is Required, show:
+
+“This approver is marked Required. Skipping this approval will override the level requirement.”
+
+After mock confirmation:
+
+- Change the selected assignment status to Skipped.
+- Add an “Override applied” indicator to the level.
+- Add a sample audit entry.
+- Do not implement real minimum-approval calculations.
+
+--------------------------------------------------
+8. Bypass Remaining Approvals prototype
+--------------------------------------------------
+
+Clicking Bypass Remaining Approvals should open a confirmation dialog.
+
+Show sample information:
+
+- Active assignments to skip
+- Future assignments to skip
+- Required approvers affected
+- Rejected allocations included
+- Total affected amount
+- Mandatory reason
+
+Example message:
+
+“6 remaining approval assignments will be marked Skipped. This includes 2 required approvers and 1 rejected allocation. No further approval will be requested.”
+
+After mock confirmation:
+
+- Keep already Approved assignments as Approved.
+- Change all unresolved visible assignments to Skipped.
+- Change any visible Rejected requirement included in the bypass to Skipped.
+- Keep the original rejection visible in audit history.
+- Show the approval chain as complete.
+- Show the document as Ready for Posting.
+- Add mock bypass audit entries.
+
+Do not create AP review work.
+
+Do not implement real posting or exception resolution logic.
+
+--------------------------------------------------
+9. Assignment terminology
+--------------------------------------------------
+
+Replace visible Claim terminology with:
+
+Assign to me
+
+After assignment, show:
+
+Assigned to me
+
+When another user owns the task, show:
+
+Assigned to Michael Chen
+
+For a Specific User Group approval task, add:
+
+Return to group
+
+After mock Return to group:
+
+- Remove the individual assignee.
+- Keep the task Pending.
+- Show Assign to me again.
+- Add a mock audit entry.
+
+For AP document work, use:
+
+Assign to me
+Unassign
+
+Do not use Claim or Claimed anywhere in the updated screens.
+
+Opening a task should not automatically assign it.
+
+--------------------------------------------------
+10. Approval chain visual updates
+--------------------------------------------------
+
+Keep the current Approval Chain card design.
+
+Enhance it to display:
+
+- Current level
+- Total levels
+- Level status
+- Approver assignments
+- Required badge
+- Approval scope
+- Assigned amount
+- Allocation count
+- Logical approval groups
+- Manually added badge
+- Override applied indicator
+- Status badges
+
+For allocation-level assignment examples, show:
+
+Michael Chen
+Pending
+2 Cost Centers
+3 allocations
+$11,000
+
+Expandable groups:
+
+CC-1000
+2 allocations
+$8,000
+
+CC-4000
+1 allocation
+$3,000
+
+--------------------------------------------------
+11. Mock documents and scenarios
+--------------------------------------------------
+
+Create separate sample documents so each UX state can be reviewed without implementing full functional transitions.
+
+Add these mock documents.
+
+Document A – Full document approval
+
+ID:
+INV-APP-001
+
+Show:
+
+- Full PDF
+- Full document approval task
+- Two approval levels
+- Current full-document approver
+- Approve and Reject actions
+
+Document B – Allocation split across two owners
+
+ID:
+INV-APP-002
+
+Line 1:
+Consulting services
+$10,000
+
+Allocation 1.1:
+CC-1000
+$6,000
+Michael Chen
+Pending
+
+Allocation 1.2:
+CC-2000
+$4,000
+Lisa Wang
+Pending
+
+Line 2:
+Software services
+$5,000
+
+Allocation 2.1:
+CC-1000
+$5,000
+Michael Chen
+Pending
+
+As Michael, show:
+
+- Allocation 1.1
+- Allocation 2.1
+- Assigned total $11,000
+- Full PDF in center
+
+Document C – Mixed decision preview
+
+ID:
+INV-APP-003
+
+Show four allocations assigned to Michael.
+
+Prepare the screen so the user can mark:
+
+- Three allocations Approved
+- One allocation Rejected
+
+Include the dynamic footer and rejection-reason dialog.
+
+Document D – Partially approved line
+
+ID:
+INV-APP-004
+
+Show:
+
+Line 1
+$10,000
+
+Allocation 1.1:
+Approved
+
+Allocation 1.2:
+Pending
+
+Parent line status:
+Partially approved
+
+Document E – Allocation rejection
+
+ID:
+INV-APP-005
+
+Show:
+
+- One Approved allocation
+- One Rejected allocation
+- Rejection reason
+- Audit entries
+- Parent line status: Correction required
+
+Document F – Add approver
+
+ID:
+INV-APP-006
+
+Approval chain:
+
+Level 1 – Approved
+Level 2 – Active
+Level 3 – Waiting
+Level 4 – Waiting
+
+Use this document to demonstrate:
+
+- Add Approver dialog
+- Insert after Level 2
+- New manually added Level 3
+- Later levels shifted
+
+Document G – Skip selected approval
+
+ID:
+INV-APP-007
+
+Current level:
+
+Olivia Grant – Approved
+Finance Controllers – Pending and Required
+
+Show contextual Skip selected approval on Finance Controllers.
+
+After mock action:
+
+- Finance Controllers – Skipped
+- Level – Completed
+- Override applied
+
+Document H – Bypass without rejection
+
+ID:
+INV-APP-008
+
+Show:
+
+- One Approved assignment
+- Two Pending assignments
+- Two future Waiting assignments
+
+After prototype bypass:
+
+- Approved remains Approved
+- Pending and Waiting become Skipped
+- Document shows Ready for Posting
+
+Document I – Bypass after rejection
+
+ID:
+INV-APP-009
+
+Show:
+
+- One Approved allocation
+- One Rejected allocation
+- One Pending assignment
+- One future Waiting assignment
+
+After mock bypass:
+
+- Rejected becomes Skipped
+- Pending becomes Skipped
+- Waiting becomes Skipped
+- Original rejection remains in audit
+- Document shows Ready for Posting
+
+Document J – User Group assignment
+
+ID:
+INV-APP-010
+
+Task assigned to:
+
+Procurement Leads User Group
+
+Demonstrate:
+
+- Unassigned pooled task
+- Assign to me
+- Assigned to Michael Chen
+- Return to group
+- Pending status remains unchanged
+
+Document K – Invalidated allocation
+
+ID:
+INV-APP-011
+
+Show:
+
+- Previously Approved allocation
+- Allocation amount or Cost Center changed
+- Old approval marked Invalidated
+- New approval assignment shown as Pending
+- Audit history showing old and new values
+
+Document L – No Cancelled status
+
+ID:
+INV-APP-012
+
+Use sample history showing:
+
+- Task returned to group
+- Document unassigned
+- Approval skipped
+- Approval bypassed
+
+Confirm no assignment displays Cancelled.
+
+--------------------------------------------------
+12. Mock audit entries
+--------------------------------------------------
+
+Add realistic sample audit entries for the prototype scenarios.
+
+Examples:
+
+Allocation Approved
+
+Michael Chen approved Allocation 1.1 for $6,000.
+Cost Center: CC-1000
+Level 1
+
+Allocation Rejected
+
+Lisa Wang rejected Allocation 1.2 for $4,000.
+Reason: Incorrect Cost Center
+Level 1
+
+Approval Assignment Skipped
+
+Mohanraja Sivakumar skipped Finance Controllers.
+Reason: Approval no longer required.
+Status: Pending → Skipped
+
+Remaining Approvals Bypassed
+
+Mohanraja Sivakumar bypassed 4 remaining approval assignments.
+Reason: Urgent month-end processing.
+One rejected allocation changed from Rejected to Skipped.
+Document result: Ready for Posting.
+
+Approval Level Manually Added
+
+Mohanraja Sivakumar added Olivia Grant as a full-document approver.
+Inserted after Level 2.
+Previous Level 3 moved to Level 4.
+Reason: Additional Finance review required.
+
+User Group Approval Assigned
+
+Michael Chen assigned the Procurement Leads approval task to himself.
+
+User Group Approval Returned to Group
+
+Michael Chen returned the Procurement Leads approval task to the group.
+
+Allocation Approval Invalidated
+
+Allocation 1.1 approval was invalidated.
+Cost Center changed from CC-1000 to CC-2000.
+Previous amount: $6,000
+New amount: $6,000
+
+--------------------------------------------------
+13. Do not change
+--------------------------------------------------
+
+Do not change:
+
+- Approval Routing configuration
+- Business Rules logic
+- Data Quality behavior
+- Resolution Center functional behavior
+- ERP posting behavior
+- Attachment management
+- Document edit lock behavior
+- Existing role permissions
+- Restart Approval Chain behavior
+- Put On Hold behavior
+- Resume behavior
+- Cancel Approval behavior
+
+Do not add:
+
+- Real backend logic
+- Real routing calculations
+- Real notification processing
+- Real workflow persistence
+- Regional work queues
+- Dynamic Group Owner for Add Approver
+- Parallel manually added approvers
+- Profit Center grouping
+- User-level approval limits
+- Partial ERP posting
+- Cancelled approver status
+
+--------------------------------------------------
+14. Acceptance checks
+--------------------------------------------------
+
+1. The prototype visually supports approval at coding-allocation level.
+
+2. Split document lines show assigned allocation amounts.
+
+3. Approval totals use allocated amounts in sample data.
+
+4. Full PDF is visible in the main Approvals workspace.
+
+5. The approval panel shows only assigned allocations.
+
+6. Mixed allocation decisions can be demonstrated locally.
+
+7. AP Manager actions remain in Document Detail → Approvals → Approval Chain → Actions.
+
+8. Bypass Pending Approvals is renamed to Bypass Remaining Approvals.
+
+9. Add Approver opens a document-level sequential Level dialog.
+
+10. Skip selected approval appears only on eligible assignment cards.
+
+11. Assign to me replaces Claim.
+
+12. User Group tasks support Return to group.
+
+13. AP document work supports Unassign.
+
+14. No sample assignment uses Cancelled status.
+
+15. Separate mock documents demonstrate each major approval state.
+
+16. Sample audit entries show the expected business outcome.
+
+17. No production approval engine or backend workflow is built.
+
+After completing the UI prototype, summarize:
+
+- Screens visually changed
+- Mock documents added
+- Actions demonstrated
+- Audit examples added
+- Any areas still represented only through static sample state

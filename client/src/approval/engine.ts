@@ -8,6 +8,18 @@ export type ApprovalScope =
 
 export type ChainEntryStatus = "approved" | "current" | "pending_group" | "future";
 
+export type AllocationDecisionStatus =
+  | "waiting"
+  | "pending"
+  | "approved"
+  | "rejected"
+  | "skipped"
+  | "invalidated"
+  | "superseded"
+  | "bypassed"
+  | "returned"
+  | "unassigned";
+
 export interface PlatformUser {
   id: string;
   name: string;
@@ -48,6 +60,47 @@ export interface ChainEntry {
   timestamp?: string;   // "2026-07-19 16:02" if already decided
 }
 
+// ─── Prototype-specific allocation + chain types ───────────────────────────
+
+export interface ProtoAllocation {
+  id: string;
+  number: string;          // "1.1", "1.2"
+  lineNumber: number;
+  lineDescription: string;
+  costCenter?: string;
+  glAccount?: string;
+  amount: number;          // this allocation's amount
+  parentLineAmount: number; // full parent line amount
+  status: AllocationDecisionStatus;
+  approverName?: string;
+  rejectionReason?: string;
+  timestamp?: string;
+}
+
+export interface ProtoAssignment {
+  id: string;
+  assigneeName: string;
+  assigneeInitials: string;
+  isGroup?: boolean;
+  groupName?: string;
+  isRequired?: boolean;
+  status: AllocationDecisionStatus;
+  costCenter?: string;
+  glAccount?: string;
+  allocCount?: number;
+  allocAmount?: number;
+  rejectionReason?: string;
+  timestamp?: string;
+}
+
+export interface ProtoApprovalLevel {
+  level: number;
+  label?: string;
+  status: "approved" | "active" | "waiting" | "skipped" | "bypassed";
+  assignments: ProtoAssignment[];
+  manuallyAdded?: boolean;
+}
+
 export interface ApprovalTask {
   id: string;
   documentId: string;
@@ -60,6 +113,7 @@ export interface ApprovalTask {
   // Assignment
   assignedToUserId: string;
   isGroupTask: boolean;
+  groupName?: string;       // name of the group for group tasks
   claimedByUserId?: string; // set when a group member claims it
 
   // SLA
@@ -77,6 +131,12 @@ export interface ApprovalTask {
   // Lines this task covers (undefined = all lines)
   assignedLineIds?: string[];
   scopeAmount?: number;     // sum of assigned lines
+
+  // ── Prototype-only extension fields ──────────────────────────────────────
+  // Allocations assigned to the current approver (sub-line splits)
+  protoAllocations?: ProtoAllocation[];
+  // Full chain level visualization
+  protoLevels?: ProtoApprovalLevel[];
 }
 
 export interface ApprovalState {
