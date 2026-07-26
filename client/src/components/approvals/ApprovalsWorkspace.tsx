@@ -109,9 +109,9 @@ function slaBadge(task: ApprovalTask) {
   const Icon = task.slaUrgency === "overdue" ? AlertTriangle : Clock;
   return (
     <span
-      className={`inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full ${cls}`}
+      className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full ${cls}`}
     >
-      <Icon className="h-2.5 w-2.5" />
+      <Icon className="h-3 w-3" />
       {task.slaLabel}
     </span>
   );
@@ -130,9 +130,9 @@ function scopeBadge(task: ApprovalTask) {
     task.scope === "full_document" ? FileText : GitFork;
   return (
     <span
-      className={`inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full ${bg}`}
+      className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full ${bg}`}
     >
-      <Icon className="h-2.5 w-2.5" />
+      <Icon className="h-3 w-3" />
       {scopeLabel(task)}
     </span>
   );
@@ -163,44 +163,44 @@ function allocStatusIcon(status: AllocationDecisionStatus) {
 function allocStatusBadge(status: AllocationDecisionStatus) {
   switch (status) {
     case "approved":
-      return <Badge className="bg-green-600 text-[10px] h-5">Approved</Badge>;
+      return <Badge className="bg-green-600 text-xs h-5">Approved</Badge>;
     case "rejected":
-      return <Badge variant="destructive" className="text-[10px] h-5">Rejected</Badge>;
+      return <Badge variant="destructive" className="text-xs h-5">Rejected</Badge>;
     case "skipped":
-      return <Badge variant="secondary" className="text-[10px] h-5">Skipped</Badge>;
+      return <Badge variant="secondary" className="text-xs h-5">Skipped</Badge>;
     case "invalidated":
-      return <Badge className="bg-amber-500 text-[10px] h-5">Invalidated</Badge>;
+      return <Badge className="bg-amber-500 text-xs h-5">Invalidated</Badge>;
     case "superseded":
-      return <Badge variant="secondary" className="text-[10px] h-5">Superseded</Badge>;
+      return <Badge variant="secondary" className="text-xs h-5">Superseded</Badge>;
     case "bypassed":
-      return <Badge variant="secondary" className="text-[10px] h-5">Bypassed</Badge>;
+      return <Badge variant="secondary" className="text-xs h-5">Bypassed</Badge>;
     case "waiting":
-      return <Badge variant="outline" className="text-muted-foreground text-[10px] h-5">Waiting</Badge>;
+      return <Badge variant="outline" className="text-muted-foreground text-xs h-5">Waiting</Badge>;
     default:
-      return <Badge variant="outline" className="text-[10px] h-5">Pending</Badge>;
+      return <Badge variant="outline" className="text-xs h-5">Pending</Badge>;
   }
 }
 
 function assignmentStatusBadge(status: AllocationDecisionStatus) {
   switch (status) {
     case "approved":
-      return <span className="inline-flex items-center gap-1 text-[10px] text-green-700 dark:text-green-400"><CheckCircle2 className="h-3 w-3" />Approved</span>;
+      return <span className="inline-flex items-center gap-1 text-xs text-green-700 dark:text-green-400"><CheckCircle2 className="h-3 w-3" />Approved</span>;
     case "rejected":
-      return <span className="inline-flex items-center gap-1 text-[10px] text-destructive"><XCircle className="h-3 w-3" />Rejected</span>;
+      return <span className="inline-flex items-center gap-1 text-xs text-destructive"><XCircle className="h-3 w-3" />Rejected</span>;
     case "skipped":
-      return <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground"><SkipForward className="h-3 w-3" />Skipped</span>;
+      return <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><SkipForward className="h-3 w-3" />Skipped</span>;
     case "bypassed":
-      return <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground"><FastForward className="h-3 w-3" />Bypassed</span>;
+      return <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><FastForward className="h-3 w-3" />Bypassed</span>;
     case "unassigned":
-      return <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground"><MinusCircle className="h-3 w-3" />Unassigned</span>;
+      return <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><MinusCircle className="h-3 w-3" />Unassigned</span>;
     case "waiting":
-      return <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground"><Clock className="h-3 w-3" />Waiting</span>;
+      return <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><Clock className="h-3 w-3" />Waiting</span>;
     default:
-      return <span className="inline-flex items-center gap-1 text-[10px] text-primary"><Clock className="h-3 w-3" />Pending</span>;
+      return <span className="inline-flex items-center gap-1 text-xs text-primary"><Clock className="h-3 w-3" />Pending</span>;
   }
 }
 
-// Approval chain visualization (used in TaskCard)
+// Compact approval chain mini-viz (used in TaskCard)
 function ChainViz({ chain }: { chain: ChainEntry[] }) {
   return (
     <div className="flex items-center gap-0.5 flex-wrap">
@@ -214,7 +214,7 @@ function ChainViz({ chain }: { chain: ChainEntry[] }) {
           isFuture ? (
             <Tooltip key={i}>
               <TooltipTrigger asChild>
-                <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground bg-muted px-2 py-0.5 rounded-full border border-dashed">
+                <span className="inline-flex items-center gap-1 text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full border border-dashed">
                   {entry.label}
                 </span>
               </TooltipTrigger>
@@ -224,7 +224,7 @@ function ChainViz({ chain }: { chain: ChainEntry[] }) {
             <Tooltip key={i}>
               <TooltipTrigger asChild>
                 <span
-                  className={`inline-flex items-center justify-center h-6 w-6 rounded-full text-[10px] font-bold border-2 cursor-default ${
+                  className={`inline-flex items-center justify-center h-6 w-6 rounded-full text-xs font-bold border-2 cursor-default ${
                     isApproved
                       ? "border-green-500 bg-green-50 dark:bg-green-950/30 text-green-700 dark:text-green-400"
                       : isCurrent
@@ -306,171 +306,61 @@ function TaskCard({
           </p>
           {task.scopeAmount !== undefined &&
             task.scopeAmount !== doc.totalAmount && (
-              <p className="text-[10px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {doc.currency} {task.scopeAmount.toLocaleString()} scope
               </p>
             )}
         </div>
       </div>
 
-      {/* Row 2: Scope + type + entity + SLA badges */}
+      {/* Row 2: Scope + SLA + allocations badges */}
       <div className="flex items-center gap-1.5 flex-wrap">
         {scopeBadge(task)}
-        <span className="text-[10px] text-muted-foreground border border-border rounded-full px-1.5 py-0.5">
-          {doc.docType}
-        </span>
-        <span className="text-[10px] text-muted-foreground border border-border rounded-full px-1.5 py-0.5">
-          {doc.entity}
-        </span>
         {slaBadge(task)}
         {hasAllocations && (
-          <span className="text-[10px] text-orange-700 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800 rounded-full px-1.5 py-0.5 inline-flex items-center gap-1">
-            <Layers className="h-2.5 w-2.5" />
+          <span className="text-xs text-orange-700 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800 rounded-full px-2 py-0.5 inline-flex items-center gap-1">
+            <Layers className="h-3 w-3" />
             {pendingAllocCount > 0 ? `${pendingAllocCount} pending alloc` : "Allocations"}
           </span>
         )}
       </div>
 
-      {/* Row 3: Doc date / Due date / PO */}
-      <p className="text-[10px] text-muted-foreground">
-        Doc {doc.docDate} &middot; Due {doc.dueDate}
-        {doc.poRef && <> &middot; PO {doc.poRef}</>}
-      </p>
+      {/* Row 3: Level info + due date */}
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs text-muted-foreground">
+          Level {task.currentLevel} of {task.totalLevels} &middot; {task.ruleName}
+        </p>
+        <p className="text-xs text-muted-foreground flex-shrink-0">Due {doc.dueDate}</p>
+      </div>
 
-      {/* Row 4: Level info */}
-      <p className="text-[10px] text-muted-foreground">
-        Level {task.currentLevel} of {task.totalLevels} &middot; {task.ruleName}
-      </p>
-
-      {/* Row 5: Group task status badges */}
+      {/* Row 4: Group task status badges */}
       {task.isGroupTask && (
         <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="inline-flex items-center gap-1 text-[10px] text-violet-700 dark:text-violet-400 bg-violet-50 dark:bg-violet-950/20 border border-violet-200 dark:border-violet-800 rounded-full px-1.5 py-0.5">
-            <Users className="h-2.5 w-2.5" />
+          <span className="inline-flex items-center gap-1 text-xs text-violet-700 dark:text-violet-400 bg-violet-50 dark:bg-violet-950/20 border border-violet-200 dark:border-violet-800 rounded-full px-2 py-0.5">
+            <Users className="h-3 w-3" />
             {task.groupName ?? "Group task"}
           </span>
           {claimedByMe && (
-            <span className="inline-flex items-center gap-1 text-[10px] text-green-700 dark:text-green-400 bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-800 rounded-full px-1.5 py-0.5">
-              <Lock className="h-2.5 w-2.5" />
+            <span className="inline-flex items-center gap-1 text-xs text-green-700 dark:text-green-400 bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-800 rounded-full px-2 py-0.5">
+              <Lock className="h-3 w-3" />
               Assigned to me
             </span>
           )}
           {isUnclaimed && (
-            <span className="inline-flex items-center gap-1 text-[10px] text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded-full px-1.5 py-0.5">
+            <span className="inline-flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded-full px-2 py-0.5">
               Unassigned
             </span>
           )}
         </div>
       )}
 
-      {/* Row 6: Approval chain */}
+      {/* Row 5: Approval chain mini-viz */}
       <ChainViz chain={task.chain} />
     </div>
   );
 }
 
-// ─── Mock PDF viewer ──────────────────────────────────────────────────────────
-function MockPdfViewer({ doc }: { doc: ApprovalDocument }) {
-  return (
-    <div
-      className="flex-shrink-0 bg-muted/30 h-full overflow-y-auto flex items-start justify-center p-4"
-      style={{ width: "45%" }}
-      data-testid="pdf-viewer"
-    >
-      <div className="w-full max-w-xl bg-white dark:bg-zinc-950 shadow-md rounded-sm border border-border min-h-[600px]">
-        {/* PDF Header */}
-        <div className="px-8 pt-8 pb-6 border-b border-border/60">
-          <div className="flex justify-between items-start">
-            <div>
-              <div className="text-xl font-bold tracking-wide text-foreground uppercase">
-                Invoice
-              </div>
-              <div className="text-muted-foreground text-xs mt-1 font-mono">
-                {doc.invoiceNumber}
-              </div>
-            </div>
-            <div className="text-right">
-              <div className="text-sm font-semibold text-foreground">{doc.vendor}</div>
-              <div className="text-xs text-muted-foreground mt-0.5">Supplier</div>
-            </div>
-          </div>
-          <div className="grid grid-cols-3 gap-4 mt-6">
-            <div>
-              <div className="text-[9px] uppercase tracking-wide text-muted-foreground/70 mb-0.5">Invoice Date</div>
-              <div className="text-xs font-medium">{doc.docDate}</div>
-            </div>
-            <div>
-              <div className="text-[9px] uppercase tracking-wide text-muted-foreground/70 mb-0.5">Due Date</div>
-              <div className="text-xs font-medium">{doc.dueDate}</div>
-            </div>
-            <div>
-              <div className="text-[9px] uppercase tracking-wide text-muted-foreground/70 mb-0.5">Entity</div>
-              <div className="text-xs font-medium">{doc.entity}</div>
-            </div>
-            <div>
-              <div className="text-[9px] uppercase tracking-wide text-muted-foreground/70 mb-0.5">Currency</div>
-              <div className="text-xs font-medium">{doc.currency}</div>
-            </div>
-            <div>
-              <div className="text-[9px] uppercase tracking-wide text-muted-foreground/70 mb-0.5">Type</div>
-              <div className="text-xs font-medium">{doc.docType}</div>
-            </div>
-            {doc.poRef && (
-              <div>
-                <div className="text-[9px] uppercase tracking-wide text-muted-foreground/70 mb-0.5">PO Reference</div>
-                <div className="text-xs font-medium font-mono">{doc.poRef}</div>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Line items table */}
-        <div className="px-8 py-6">
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="border-b border-border/60">
-                <th className="text-left pb-2 font-medium text-[9px] uppercase tracking-wide text-muted-foreground/70 w-8">#</th>
-                <th className="text-left pb-2 font-medium text-[9px] uppercase tracking-wide text-muted-foreground/70">Description</th>
-                <th className="text-left pb-2 font-medium text-[9px] uppercase tracking-wide text-muted-foreground/70 w-24">GL / CC</th>
-                <th className="text-right pb-2 font-medium text-[9px] uppercase tracking-wide text-muted-foreground/70 w-24">Amount</th>
-              </tr>
-            </thead>
-            <tbody>
-              {doc.lines.map((line) => (
-                <tr key={line.id} className="border-b border-border/30 last:border-0">
-                  <td className="py-2.5 text-muted-foreground">{line.lineNumber}</td>
-                  <td className="py-2.5 text-foreground">{line.description}</td>
-                  <td className="py-2.5 text-muted-foreground font-mono text-[10px]">
-                    {line.costCenter ?? line.glAccount ?? line.profitCenter ?? "—"}
-                  </td>
-                  <td className="py-2.5 text-right font-mono font-medium tabular-nums">
-                    {fmtNum(line.amount)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-
-          <div className="mt-4 pt-4 border-t border-border/60 flex justify-between items-center">
-            <span className="text-[9px] uppercase tracking-wide text-muted-foreground/70">
-              Invoice Total
-            </span>
-            <span className="text-base font-bold tabular-nums">
-              {fmtAmt(doc.totalAmount, doc.currency)}
-            </span>
-          </div>
-        </div>
-
-        {/* PDF footer mark */}
-        <div className="px-8 pb-6 text-[9px] text-muted-foreground/40 text-center border-t border-border/30 pt-3 mt-2">
-          Source document · {doc.invoiceNumber} · {doc.vendor}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ─── Compact chain panel (right side) ────────────────────────────────────────
+// ─── Compact chain panel ──────────────────────────────────────────────────────
 type AllocDecision = "approve" | "reject" | null;
 
 function ProtoChainPanel({
@@ -495,7 +385,7 @@ function ProtoChainPanel({
 
   return (
     <>
-      <div className="space-y-1">
+      <div className="space-y-1.5">
         {levels.map((lvl) => {
           const levelStatusCls =
             lvl.status === "approved"
@@ -509,9 +399,9 @@ function ProtoChainPanel({
           return (
             <div key={lvl.level} className={`rounded-md border ${levelStatusCls}`}>
               {/* Level header */}
-              <div className="flex items-center gap-2 px-3 py-1.5 border-b border-inherit">
+              <div className="flex items-center gap-2 px-3 py-2 border-b border-inherit">
                 <div
-                  className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold flex-shrink-0 ${
+                  className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 ${
                     lvl.status === "approved"
                       ? "bg-green-600 text-white"
                       : lvl.status === "active"
@@ -527,54 +417,54 @@ function ProtoChainPanel({
                     lvl.level
                   )}
                 </div>
-                <span className="text-xs font-medium">Level {lvl.level}</span>
+                <span className="text-sm font-medium">Level {lvl.level}</span>
                 {lvl.manuallyAdded && (
-                  <Badge variant="outline" className="text-[9px] h-4 ml-auto border-amber-300 text-amber-700 dark:border-amber-700 dark:text-amber-400">
+                  <Badge variant="outline" className="text-xs h-5 ml-auto border-amber-300 text-amber-700 dark:border-amber-700 dark:text-amber-400">
                     Added
                   </Badge>
                 )}
                 {lvl.status === "skipped" && (
-                  <Badge variant="secondary" className="text-[9px] h-4 ml-auto">Skipped</Badge>
+                  <Badge variant="secondary" className="text-xs h-5 ml-auto">Skipped</Badge>
                 )}
                 {lvl.status === "bypassed" && (
-                  <Badge variant="secondary" className="text-[9px] h-4 ml-auto">Bypassed</Badge>
+                  <Badge variant="secondary" className="text-xs h-5 ml-auto">Bypassed</Badge>
                 )}
               </div>
 
               {/* Assignments */}
-              <div className="px-3 py-2 space-y-1.5">
+              <div className="px-3 py-2.5 space-y-2">
                 {lvl.assignments.map((asgn) => (
                   <div key={asgn.id} className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <div
-                        className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold flex-shrink-0 ${
+                        className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 ${
                           asgn.isGroup
                             ? "bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-400 border border-violet-200 dark:border-violet-700"
                             : "bg-muted text-muted-foreground"
                         }`}
                       >
-                        {asgn.isGroup ? <Users className="h-3 w-3" /> : asgn.assigneeInitials}
+                        {asgn.isGroup ? <Users className="h-3.5 w-3.5" /> : asgn.assigneeInitials}
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-xs font-medium truncate">{asgn.assigneeName}</span>
+                          <span className="text-sm font-medium truncate">{asgn.assigneeName}</span>
                           {asgn.isRequired && asgn.status === "waiting" && (
-                            <span className="text-[9px] text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-700 rounded px-1">Required</span>
+                            <span className="text-xs text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-700 rounded px-1">Required</span>
                           )}
                         </div>
                         <div className="flex items-center gap-2">
                           {assignmentStatusBadge(asgn.status)}
                           {(asgn.allocCount !== undefined) && (
-                            <span className="text-[10px] text-muted-foreground">
+                            <span className="text-xs text-muted-foreground">
                               {asgn.allocCount} alloc{asgn.allocCount !== 1 ? "s" : ""} · {fmtNum(asgn.allocAmount ?? 0)}
                             </span>
                           )}
                           {asgn.timestamp && (
-                            <span className="text-[9px] text-muted-foreground/70">{asgn.timestamp}</span>
+                            <span className="text-xs text-muted-foreground/70">{asgn.timestamp}</span>
                           )}
                         </div>
                         {asgn.rejectionReason && (
-                          <p className="text-[10px] text-destructive mt-0.5 italic">
+                          <p className="text-xs text-destructive mt-0.5 italic">
                             "{asgn.rejectionReason}"
                           </p>
                         )}
@@ -585,26 +475,26 @@ function ProtoChainPanel({
                     {asgn.status === "pending" && (
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-6 w-6 flex-shrink-0" data-testid={`btn-asgn-menu-${asgn.id}`}>
-                            <MoreHorizontal className="h-3 w-3" />
+                          <Button variant="ghost" size="icon" className="h-7 w-7 flex-shrink-0" data-testid={`btn-asgn-menu-${asgn.id}`}>
+                            <MoreHorizontal className="h-3.5 w-3.5" />
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-44">
-                          <DropdownMenuItem className="text-xs gap-2">
-                            <MessageSquare className="h-3.5 w-3.5 text-muted-foreground" />
+                          <DropdownMenuItem className="text-sm gap-2">
+                            <MessageSquare className="h-4 w-4 text-muted-foreground" />
                             Send Reminder
                           </DropdownMenuItem>
-                          <DropdownMenuItem className="text-xs gap-2">
-                            <Users2 className="h-3.5 w-3.5 text-muted-foreground" />
+                          <DropdownMenuItem className="text-sm gap-2">
+                            <Users2 className="h-4 w-4 text-muted-foreground" />
                             Reassign
                           </DropdownMenuItem>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem
-                            className="text-xs gap-2"
+                            className="text-sm gap-2"
                             onSelect={() => setSkipTarget(asgn)}
                             data-testid={`menu-skip-${asgn.id}`}
                           >
-                            <SkipForward className="h-3.5 w-3.5 text-muted-foreground" />
+                            <SkipForward className="h-4 w-4 text-muted-foreground" />
                             Skip selected approval
                           </DropdownMenuItem>
                         </DropdownMenuContent>
@@ -634,8 +524,8 @@ function ProtoChainPanel({
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 py-2">
-            <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/30 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
-              <AlertCircle className="h-3.5 w-3.5 mt-0.5 flex-shrink-0" />
+            <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/30 px-3 py-2 text-sm text-amber-800 dark:text-amber-300">
+              <AlertCircle className="h-4 w-4 mt-0.5 flex-shrink-0" />
               Skipping a <strong className="mx-0.5">Required</strong> approval will generate an exception in the audit log.
             </div>
             <div className="space-y-1.5">
@@ -665,8 +555,8 @@ function ProtoChainPanel({
   );
 }
 
-// ─── Decision panel (right 30%) ───────────────────────────────────────────────
-function DecisionPanel({
+// ─── Combined document preview + decision panel ───────────────────────────────
+function CombinedPanel({
   task,
   doc,
   onDecide,
@@ -697,7 +587,7 @@ function DecisionPanel({
   const [newApproverName, setNewApproverName] = useState("");
   const [insertAfterLevel, setInsertAfterLevel] = useState("1");
 
-  // Per-allocation decisions (for tasks with protoAllocations)
+  // Per-allocation decisions
   const [allocDecisions, setAllocDecisions] = useState<Record<string, AllocDecision>>({});
 
   const claimedByMe = task.claimedByUserId != null;
@@ -707,7 +597,6 @@ function DecisionPanel({
   const hasAllocations = (task.protoAllocations?.length ?? 0) > 0;
   const pendingAllocs = task.protoAllocations?.filter((a) => a.status === "pending") ?? [];
 
-  // Calculate allocation decision summary
   const decidedCount = Object.values(allocDecisions).filter((v) => v !== null).length;
   const approveCount = Object.values(allocDecisions).filter((v) => v === "approve").length;
   const rejectCount = Object.values(allocDecisions).filter((v) => v === "reject").length;
@@ -818,50 +707,59 @@ function DecisionPanel({
   ) ?? [];
 
   return (
-    <div className="flex flex-col h-full overflow-hidden border-l" style={{ width: "30%" }}>
-      {/* ── Fixed header ── */}
-      <div className="flex-shrink-0 border-b bg-background px-4 pt-3 pb-3 space-y-2">
-        {/* Assignment pill row */}
-        <div className="flex items-start justify-between gap-2">
-          <div
-            className={`inline-flex items-center gap-2 text-xs font-medium px-2.5 py-1 rounded-full ${pillCls}`}
-            data-testid="badge-assignment-pill"
-          >
-            {task.scope === "full_document" ? (
-              <FileText className="h-3 w-3 flex-shrink-0" />
-            ) : (
-              <Building2 className="h-3 w-3 flex-shrink-0" />
-            )}
-            <span className="truncate max-w-[150px]">{pillLabel}</span>
+    <div className="flex flex-col h-full overflow-hidden border-l flex-1" data-testid="pdf-viewer">
+      {/* ── Sticky header ── */}
+      <div className="flex-shrink-0 border-b bg-background px-5 pt-4 pb-3 space-y-3">
+        {/* Row 1: Invoice + vendor + assignment pill + actions */}
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="font-mono text-base font-bold text-foreground">{doc.invoiceNumber}</span>
+              <span className="text-base text-muted-foreground font-medium">{doc.vendor}</span>
+            </div>
+            <div className="flex items-center gap-2 mt-1 flex-wrap">
+              <div
+                className={`inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full ${pillCls}`}
+                data-testid="badge-assignment-pill"
+              >
+                {task.scope === "full_document" ? (
+                  <FileText className="h-3.5 w-3.5 flex-shrink-0" />
+                ) : (
+                  <Building2 className="h-3.5 w-3.5 flex-shrink-0" />
+                )}
+                <span className="truncate max-w-[180px]">{pillLabel}</span>
+              </div>
+              {slaBadge(task)}
+            </div>
           </div>
-          <div className="flex items-center gap-1 flex-shrink-0">
+          <div className="flex items-center gap-1.5 flex-shrink-0">
             <Button
               size="sm"
               variant="outline"
-              className="h-7 text-xs gap-1"
+              className="h-8 text-sm gap-1.5"
               onClick={() => window.open(`/invoices/${doc.id}`, "_blank", "noopener,noreferrer")}
               data-testid="button-open-invoice"
             >
-              <ExternalLink className="h-3 w-3" />
+              <ExternalLink className="h-3.5 w-3.5" />
               Open
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon" className="h-7 w-7" data-testid="button-doc-actions">
-                  <MoreHorizontal className="h-3.5 w-3.5" />
+                <Button variant="outline" size="icon" className="h-8 w-8" data-testid="button-doc-actions">
+                  <MoreHorizontal className="h-4 w-4" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-44">
-                <DropdownMenuItem onSelect={() => setTimeout(() => setRequestInfoOpen(true), 100)} className="gap-2 text-xs">
-                  <MessageSquare className="h-3.5 w-3.5 text-muted-foreground" />
+              <DropdownMenuContent align="end" className="w-48">
+                <DropdownMenuItem onSelect={() => setTimeout(() => setRequestInfoOpen(true), 100)} className="gap-2 text-sm">
+                  <MessageSquare className="h-4 w-4 text-muted-foreground" />
                   Request Info
                 </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setTimeout(() => setDelegateOpen(true), 100)} className="gap-2 text-xs">
-                  <Users2 className="h-3.5 w-3.5 text-muted-foreground" />
+                <DropdownMenuItem onSelect={() => setTimeout(() => setDelegateOpen(true), 100)} className="gap-2 text-sm">
+                  <Users2 className="h-4 w-4 text-muted-foreground" />
                   Delegate
                 </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setTimeout(() => setAddApproverOpen(true), 100)} className="gap-2 text-xs" data-testid="menu-add-approver">
-                  <UserPlus className="h-3.5 w-3.5 text-muted-foreground" />
+                <DropdownMenuItem onSelect={() => setTimeout(() => setAddApproverOpen(true), 100)} className="gap-2 text-sm" data-testid="menu-add-approver">
+                  <UserPlus className="h-4 w-4 text-muted-foreground" />
                   Add Approver
                 </DropdownMenuItem>
                 {pendingBypassLevels.length > 0 && (
@@ -869,10 +767,10 @@ function DecisionPanel({
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
                       onSelect={() => setTimeout(() => setBypassOpen(true), 100)}
-                      className="gap-2 text-xs"
+                      className="gap-2 text-sm"
                       data-testid="menu-bypass-remaining"
                     >
-                      <FastForward className="h-3.5 w-3.5 text-muted-foreground" />
+                      <FastForward className="h-4 w-4 text-muted-foreground" />
                       Bypass Remaining Approvals
                     </DropdownMenuItem>
                   </>
@@ -882,308 +780,312 @@ function DecisionPanel({
           </div>
         </div>
 
-        {/* Doc reference */}
-        <div>
-          <p className="font-mono text-xs font-semibold text-foreground">
-            {doc.invoiceNumber}{" "}
-            <span className="font-sans font-normal text-muted-foreground">{doc.vendor}</span>
-          </p>
-        </div>
-
-        {/* Level progress */}
-        <div className="flex items-center gap-2">
-          <div className="flex-1 h-1 bg-muted rounded-full overflow-hidden">
+        {/* Row 2: Level progress */}
+        <div className="flex items-center gap-3">
+          <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden">
             <div
               className="h-full bg-primary rounded-full transition-all"
               style={{ width: `${(task.currentLevel / task.totalLevels) * 100}%` }}
             />
           </div>
-          <span className="text-[10px] text-muted-foreground flex-shrink-0 tabular-nums">
+          <span className="text-xs text-muted-foreground flex-shrink-0 tabular-nums">
             Level {task.currentLevel} of {task.totalLevels}
           </span>
         </div>
       </div>
 
       {/* ── Scrollable body ── */}
-      <div className="flex-1 overflow-y-auto px-4 py-3 space-y-4">
+      <div className="flex-1 overflow-y-auto">
 
-        {/* Group task banner */}
-        {isGroupUnclaimed && (
-          <div
-            className="flex items-center justify-between gap-2 rounded-md border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/20 px-3 py-2"
-            data-testid="banner-assign"
-          >
-            <div className="flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-400">
-              <Users className="h-4 w-4 flex-shrink-0" />
-              <span>
-                <span className="font-medium">{task.groupName ?? "Group"}</span> — assign before submitting.
-              </span>
+        {/* ── Document section ── */}
+        <div className="px-5 py-4 border-b border-border/60">
+          {/* Metadata grid */}
+          <div className="grid grid-cols-3 gap-x-6 gap-y-3 mb-5">
+            <div>
+              <div className="text-xs uppercase tracking-wide text-muted-foreground/70 mb-0.5">Invoice Date</div>
+              <div className="text-sm font-medium">{doc.docDate}</div>
             </div>
-            <Button
-              size="sm"
-              className="flex-shrink-0 h-7 text-xs gap-1"
-              onClick={handleAssignToMe}
-              data-testid="button-assign-to-me"
-            >
-              <Hand className="h-3 w-3" />
-              Assign to me
-            </Button>
-          </div>
-        )}
-        {claimedByMe && (
-          <div
-            className="flex items-center justify-between gap-2 rounded-md border border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-950/20 px-3 py-2"
-            data-testid="banner-assigned"
-          >
-            <div className="flex items-center gap-1.5 text-xs text-green-700 dark:text-green-400">
-              <Lock className="h-4 w-4 flex-shrink-0" />
-              Assigned to me — you may submit your decision.
+            <div>
+              <div className="text-xs uppercase tracking-wide text-muted-foreground/70 mb-0.5">Due Date</div>
+              <div className="text-sm font-medium">{doc.dueDate}</div>
             </div>
-            <Button
-              size="sm"
-              variant="ghost"
-              className="h-7 text-xs text-muted-foreground"
-              onClick={handleReturnToGroup}
-              data-testid="button-return-to-group"
-            >
-              Return to group
-            </Button>
-          </div>
-        )}
-
-        {/* ── Allocations section ── */}
-        {hasAllocations ? (
-          <div className="space-y-2">
-            <p className="text-[10px] uppercase tracking-wide text-muted-foreground font-medium">
-              Allocations &middot; {task.protoAllocations!.length}
-            </p>
-
-            {task.protoAllocations!.map((alloc) => {
-              const isPending = alloc.status === "pending";
-              const decision = allocDecisions[alloc.id] ?? null;
-
-              return (
-                <div
-                  key={alloc.id}
-                  className={`rounded-md border ${
-                    alloc.status === "approved"
-                      ? "border-green-200 dark:border-green-800 bg-green-50/30 dark:bg-green-950/10"
-                      : alloc.status === "rejected"
-                        ? "border-destructive/30 bg-destructive/5"
-                        : alloc.status === "invalidated"
-                          ? "border-amber-200 dark:border-amber-800 bg-amber-50/30 dark:bg-amber-950/10 opacity-70"
-                          : decision === "approve"
-                            ? "border-green-300 dark:border-green-700 bg-green-50/50 dark:bg-green-950/20"
-                            : decision === "reject"
-                              ? "border-destructive/40 bg-destructive/5"
-                              : "border-border"
-                  }`}
-                  data-testid={`row-alloc-${alloc.id}`}
-                >
-                  <div className="flex items-start gap-2 p-2.5">
-                    {/* Status / decision icon */}
-                    <div className="flex-shrink-0 mt-0.5">
-                      {!isPending ? (
-                        allocStatusIcon(alloc.status)
-                      ) : decision === "approve" ? (
-                        <CheckCircle2 className="h-4 w-4 text-green-600 flex-shrink-0" />
-                      ) : decision === "reject" ? (
-                        <XCircle className="h-4 w-4 text-destructive flex-shrink-0" />
-                      ) : (
-                        <Square className="h-4 w-4 text-muted-foreground/40 flex-shrink-0" />
-                      )}
-                    </div>
-
-                    {/* Alloc details */}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="font-mono text-[10px] bg-muted px-1 py-0.5 rounded text-muted-foreground">
-                              {alloc.number}
-                            </span>
-                            <span className="text-xs font-medium truncate">{alloc.lineDescription}</span>
-                          </div>
-                          <div className="flex items-center gap-2 mt-0.5">
-                            <span className="text-[10px] text-muted-foreground font-mono">
-                              {alloc.costCenter ?? alloc.glAccount ?? ""}
-                            </span>
-                            <span className="text-[10px] text-muted-foreground">
-                              {fmtNum(alloc.amount)} / {fmtNum(alloc.parentLineAmount)}
-                            </span>
-                          </div>
-                        </div>
-                        <div className="flex-shrink-0 text-right">
-                          <p className="text-xs font-bold tabular-nums">{fmtNum(alloc.amount)}</p>
-                          {!isPending && allocStatusBadge(alloc.status)}
-                        </div>
-                      </div>
-
-                      {/* Rejection reason (if rejected) */}
-                      {alloc.rejectionReason && (
-                        <p className="text-[10px] text-destructive mt-1 italic">
-                          "{alloc.rejectionReason}"
-                        </p>
-                      )}
-                      {alloc.timestamp && (
-                        <p className="text-[9px] text-muted-foreground/70 mt-0.5">{alloc.timestamp}</p>
-                      )}
-
-                      {/* Decision toggle for pending allocations */}
-                      {isPending && canAct && (
-                        <div className="flex items-center gap-1.5 mt-2">
-                          <Button
-                            size="sm"
-                            variant={decision === "approve" ? "default" : "outline"}
-                            className={`h-6 text-[10px] gap-1 flex-1 ${decision === "approve" ? "bg-green-600 hover:bg-green-700 border-green-600" : "border-green-300 text-green-700 dark:border-green-700 dark:text-green-400"}`}
-                            onClick={() =>
-                              setAllocDecisions((d) => ({
-                                ...d,
-                                [alloc.id]: d[alloc.id] === "approve" ? null : "approve",
-                              }))
-                            }
-                            data-testid={`button-alloc-approve-${alloc.id}`}
-                          >
-                            <CheckSquare className="h-3 w-3" />
-                            Approve
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant={decision === "reject" ? "destructive" : "outline"}
-                            className={`h-6 text-[10px] gap-1 flex-1 ${decision === "reject" ? "" : "border-red-300 text-destructive dark:border-red-800"}`}
-                            onClick={() =>
-                              setAllocDecisions((d) => ({
-                                ...d,
-                                [alloc.id]: d[alloc.id] === "reject" ? null : "reject",
-                              }))
-                            }
-                            data-testid={`button-alloc-reject-${alloc.id}`}
-                          >
-                            <XCircle className="h-3 w-3" />
-                            Reject
-                          </Button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-
-            {/* Allocation summary */}
-            {decidedCount > 0 && (
-              <div className="flex items-center justify-between text-xs px-1">
-                <span className="text-muted-foreground">
-                  {decidedCount} of {pendingAllocs.length} decided
-                </span>
-                <span>
-                  {approveCount > 0 && <span className="text-green-600 font-medium mr-2">{approveCount} approve</span>}
-                  {rejectCount > 0 && <span className="text-destructive font-medium">{rejectCount} reject</span>}
-                </span>
+            <div>
+              <div className="text-xs uppercase tracking-wide text-muted-foreground/70 mb-0.5">Entity</div>
+              <div className="text-sm font-medium">{doc.entity}</div>
+            </div>
+            <div>
+              <div className="text-xs uppercase tracking-wide text-muted-foreground/70 mb-0.5">Currency</div>
+              <div className="text-sm font-medium">{doc.currency}</div>
+            </div>
+            <div>
+              <div className="text-xs uppercase tracking-wide text-muted-foreground/70 mb-0.5">Type</div>
+              <div className="text-sm font-medium">{doc.docType}</div>
+            </div>
+            {doc.poRef && (
+              <div>
+                <div className="text-xs uppercase tracking-wide text-muted-foreground/70 mb-0.5">PO Reference</div>
+                <div className="text-sm font-medium font-mono">{doc.poRef}</div>
               </div>
             )}
           </div>
-        ) : (
-          /* Lines section for full doc / non-allocation tasks */
-          <div>
-            {task.scope === "full_document" ? (
-              <>
-                <p className="text-[10px] uppercase tracking-wide text-muted-foreground font-medium mb-2">
-                  All Lines &middot; {doc.lines.length}
-                </p>
-                <div className="space-y-1">
-                  {doc.lines.map((line) => (
-                    <div
-                      key={line.id}
-                      className="flex items-center gap-2 text-xs"
-                      data-testid={`row-line-${line.id}`}
-                    >
-                      <span className="text-muted-foreground w-4 flex-shrink-0 text-right">{line.lineNumber}.</span>
-                      <span className="flex-1 truncate">{line.description}</span>
-                      <span className="text-[10px] text-muted-foreground flex-shrink-0">
-                        {line.costCenter ?? line.glAccount ?? line.profitCenter ?? ""}
-                      </span>
-                      <span className="font-medium flex-shrink-0 tabular-nums">{fmtNum(line.amount)}</span>
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-2 pt-2 border-t flex items-center justify-between">
-                  <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Total</p>
-                  <p className="text-xs font-semibold">{fmtAmt(doc.totalAmount, doc.currency)}</p>
-                </div>
-              </>
-            ) : (
-              <>
-                <p className="text-[10px] uppercase tracking-wide text-muted-foreground font-medium mb-2">
-                  Assigned Lines &middot; {assignedLines.length}
-                </p>
-                <div className="rounded-md border bg-muted/20 overflow-hidden">
-                  <div className="p-2.5 space-y-1">
-                    {assignedLines.map((line) => (
-                      <div key={line.id} className="flex items-center gap-2 text-xs" data-testid={`row-line-${line.id}`}>
-                        <span className="text-muted-foreground w-4 flex-shrink-0 text-right">{line.lineNumber}.</span>
-                        <span className="flex-1 truncate">{line.description}</span>
-                        <span className="font-medium tabular-nums">{fmtNum(line.amount)}</span>
+
+          {/* Line items */}
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-border/60">
+                <th className="text-left pb-2 font-medium text-xs uppercase tracking-wide text-muted-foreground/70 w-8">#</th>
+                <th className="text-left pb-2 font-medium text-xs uppercase tracking-wide text-muted-foreground/70">Description</th>
+                <th className="text-left pb-2 font-medium text-xs uppercase tracking-wide text-muted-foreground/70 w-24">GL / CC</th>
+                <th className="text-right pb-2 font-medium text-xs uppercase tracking-wide text-muted-foreground/70 w-24">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              {doc.lines.map((line) => (
+                <tr key={line.id} className={`border-b border-border/30 last:border-0 ${
+                  task.assignedLineIds && !task.assignedLineIds.includes(line.id)
+                    ? "opacity-40"
+                    : ""
+                }`}>
+                  <td className="py-2.5 text-muted-foreground">{line.lineNumber}</td>
+                  <td className="py-2.5 text-foreground">{line.description}</td>
+                  <td className="py-2.5 text-muted-foreground font-mono text-xs">
+                    {line.costCenter ?? line.glAccount ?? line.profitCenter ?? "—"}
+                  </td>
+                  <td className="py-2.5 text-right font-mono font-medium tabular-nums">
+                    {fmtNum(line.amount)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <div className="mt-3 pt-3 border-t border-border/60 flex justify-between items-center">
+            {task.scope !== "full_document" && (
+              <span className="text-xs text-muted-foreground">
+                Your scope: <span className="font-semibold text-foreground">{fmtAmt(scopeTotal, doc.currency)}</span>
+              </span>
+            )}
+            <div className={`flex items-center gap-2 ${task.scope === "full_document" ? "ml-auto" : ""}`}>
+              <span className="text-xs uppercase tracking-wide text-muted-foreground/70">Invoice Total</span>
+              <span className="text-base font-bold tabular-nums">{fmtAmt(doc.totalAmount, doc.currency)}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* ── Decision section ── */}
+        <div className="px-5 py-4 space-y-4">
+
+          {/* Group task banner */}
+          {isGroupUnclaimed && (
+            <div
+              className="flex items-center justify-between gap-2 rounded-md border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/20 px-3 py-2.5"
+              data-testid="banner-assign"
+            >
+              <div className="flex items-center gap-2 text-sm text-amber-700 dark:text-amber-400">
+                <Users className="h-4 w-4 flex-shrink-0" />
+                <span>
+                  <span className="font-medium">{task.groupName ?? "Group"}</span> — assign before submitting.
+                </span>
+              </div>
+              <Button
+                size="sm"
+                className="flex-shrink-0 h-8 text-sm gap-1.5"
+                onClick={handleAssignToMe}
+                data-testid="button-assign-to-me"
+              >
+                <Hand className="h-3.5 w-3.5" />
+                Assign to me
+              </Button>
+            </div>
+          )}
+          {claimedByMe && (
+            <div
+              className="flex items-center justify-between gap-2 rounded-md border border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-950/20 px-3 py-2.5"
+              data-testid="banner-assigned"
+            >
+              <div className="flex items-center gap-2 text-sm text-green-700 dark:text-green-400">
+                <Lock className="h-4 w-4 flex-shrink-0" />
+                Assigned to me — you may submit your decision.
+              </div>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="h-8 text-sm text-muted-foreground"
+                onClick={handleReturnToGroup}
+                data-testid="button-return-to-group"
+              >
+                Return to group
+              </Button>
+            </div>
+          )}
+
+          {/* Allocations section */}
+          {hasAllocations && (
+            <div className="space-y-2">
+              <p className="text-xs uppercase tracking-wide text-muted-foreground font-medium">
+                Allocations &middot; {task.protoAllocations!.length}
+              </p>
+
+              {task.protoAllocations!.map((alloc) => {
+                const isPending = alloc.status === "pending";
+                const decision = allocDecisions[alloc.id] ?? null;
+
+                return (
+                  <div
+                    key={alloc.id}
+                    className={`rounded-md border ${
+                      alloc.status === "approved"
+                        ? "border-green-200 dark:border-green-800 bg-green-50/30 dark:bg-green-950/10"
+                        : alloc.status === "rejected"
+                          ? "border-destructive/30 bg-destructive/5"
+                          : alloc.status === "invalidated"
+                            ? "border-amber-200 dark:border-amber-800 bg-amber-50/30 dark:bg-amber-950/10 opacity-70"
+                            : decision === "approve"
+                              ? "border-green-300 dark:border-green-700 bg-green-50/50 dark:bg-green-950/20"
+                              : decision === "reject"
+                                ? "border-destructive/40 bg-destructive/5"
+                                : "border-border"
+                    }`}
+                    data-testid={`row-alloc-${alloc.id}`}
+                  >
+                    <div className="flex items-start gap-2 p-3">
+                      <div className="flex-shrink-0 mt-0.5">
+                        {!isPending ? (
+                          allocStatusIcon(alloc.status)
+                        ) : decision === "approve" ? (
+                          <CheckCircle2 className="h-4 w-4 text-green-600 flex-shrink-0" />
+                        ) : decision === "reject" ? (
+                          <XCircle className="h-4 w-4 text-destructive flex-shrink-0" />
+                        ) : (
+                          <Square className="h-4 w-4 text-muted-foreground/40 flex-shrink-0" />
+                        )}
                       </div>
-                    ))}
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded text-muted-foreground">
+                                {alloc.number}
+                              </span>
+                              <span className="text-sm font-medium truncate">{alloc.lineDescription}</span>
+                            </div>
+                            <div className="flex items-center gap-2 mt-0.5">
+                              <span className="text-xs text-muted-foreground font-mono">
+                                {alloc.costCenter ?? alloc.glAccount ?? ""}
+                              </span>
+                              <span className="text-xs text-muted-foreground">
+                                {fmtNum(alloc.amount)} / {fmtNum(alloc.parentLineAmount)}
+                              </span>
+                            </div>
+                          </div>
+                          <div className="flex-shrink-0 text-right">
+                            <p className="text-sm font-bold tabular-nums">{fmtNum(alloc.amount)}</p>
+                            {!isPending && allocStatusBadge(alloc.status)}
+                          </div>
+                        </div>
+                        {alloc.rejectionReason && (
+                          <p className="text-xs text-destructive mt-1 italic">
+                            "{alloc.rejectionReason}"
+                          </p>
+                        )}
+                        {alloc.timestamp && (
+                          <p className="text-xs text-muted-foreground/70 mt-0.5">{alloc.timestamp}</p>
+                        )}
+                        {isPending && canAct && (
+                          <div className="flex items-center gap-1.5 mt-2.5">
+                            <Button
+                              size="sm"
+                              variant={decision === "approve" ? "default" : "outline"}
+                              className={`h-7 text-xs gap-1 flex-1 ${decision === "approve" ? "bg-green-600 hover:bg-green-700 border-green-600" : "border-green-300 text-green-700 dark:border-green-700 dark:text-green-400"}`}
+                              onClick={() =>
+                                setAllocDecisions((d) => ({
+                                  ...d,
+                                  [alloc.id]: d[alloc.id] === "approve" ? null : "approve",
+                                }))
+                              }
+                              data-testid={`button-alloc-approve-${alloc.id}`}
+                            >
+                              <CheckSquare className="h-3.5 w-3.5" />
+                              Approve
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant={decision === "reject" ? "destructive" : "outline"}
+                              className={`h-7 text-xs gap-1 flex-1 ${decision === "reject" ? "" : "border-red-300 text-destructive dark:border-red-800"}`}
+                              onClick={() =>
+                                setAllocDecisions((d) => ({
+                                  ...d,
+                                  [alloc.id]: d[alloc.id] === "reject" ? null : "reject",
+                                }))
+                              }
+                              data-testid={`button-alloc-reject-${alloc.id}`}
+                            >
+                              <XCircle className="h-3.5 w-3.5" />
+                              Reject
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                </div>
-                <div className="mt-2 space-y-1">
-                  <div className="flex items-center justify-between text-xs">
-                    <p className="text-muted-foreground">Your Scope</p>
-                    <p className="font-semibold">{fmtAmt(scopeTotal, doc.currency)}</p>
-                  </div>
-                  <div className="flex items-center justify-between text-xs">
-                    <p className="text-muted-foreground">Invoice Total</p>
-                    <p className="text-muted-foreground">{fmtAmt(doc.totalAmount, doc.currency)}</p>
-                  </div>
-                </div>
-              </>
-            )}
-          </div>
-        )}
+                );
+              })}
 
-        {/* ── Rejection / comment reason ── */}
-        {(!hasAllocations || rejectCount > 0) && (
-          <div className="space-y-1.5">
-            <p className="text-[10px] uppercase tracking-wide text-muted-foreground font-medium">
-              {rejectCount > 0 ? "Rejection Reason" : "Comment / Rejection Reason"}
-            </p>
-            <Textarea
-              ref={reasonRef}
-              placeholder={rejectCount > 0 ? "Required for rejected allocations..." : "Reason for return (required for rejection)"}
-              className={`min-h-[60px] resize-none text-xs ${reasonError && !reason.trim() ? "border-destructive ring-1 ring-destructive" : ""}`}
-              value={reason}
-              onChange={(e) => {
-                setReason(e.target.value);
-                if (e.target.value.trim()) setReasonError(false);
-              }}
-              data-testid="textarea-rejection-reason"
-            />
-            {reasonError && !reason.trim() && (
-              <p className="text-xs text-destructive">A rejection reason is required.</p>
-            )}
-          </div>
-        )}
+              {decidedCount > 0 && (
+                <div className="flex items-center justify-between text-sm px-1">
+                  <span className="text-muted-foreground">
+                    {decidedCount} of {pendingAllocs.length} decided
+                  </span>
+                  <span>
+                    {approveCount > 0 && <span className="text-green-600 font-medium mr-2">{approveCount} approve</span>}
+                    {rejectCount > 0 && <span className="text-destructive font-medium">{rejectCount} reject</span>}
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
 
-        {/* ── Proto level chain (if available) ── */}
-        {task.protoLevels && task.protoLevels.length > 0 && (
-          <div className="space-y-2">
-            <p className="text-[10px] uppercase tracking-wide text-muted-foreground font-medium">
-              Approval Chain
-            </p>
-            <ProtoChainPanel levels={task.protoLevels} taskId={task.id} />
-          </div>
-        )}
+          {/* Rejection / comment reason */}
+          {(!hasAllocations || rejectCount > 0) && (
+            <div className="space-y-1.5">
+              <p className="text-xs uppercase tracking-wide text-muted-foreground font-medium">
+                {rejectCount > 0 ? "Rejection Reason" : "Comment / Rejection Reason"}
+              </p>
+              <Textarea
+                ref={reasonRef}
+                placeholder={rejectCount > 0 ? "Required for rejected allocations..." : "Reason for return (required for rejection)"}
+                className={`min-h-[72px] resize-none text-sm ${reasonError && !reason.trim() ? "border-destructive ring-1 ring-destructive" : ""}`}
+                value={reason}
+                onChange={(e) => {
+                  setReason(e.target.value);
+                  if (e.target.value.trim()) setReasonError(false);
+                }}
+                data-testid="textarea-rejection-reason"
+              />
+              {reasonError && !reason.trim() && (
+                <p className="text-sm text-destructive">A rejection reason is required.</p>
+              )}
+            </div>
+          )}
+
+          {/* Approval chain */}
+          {task.protoLevels && task.protoLevels.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-xs uppercase tracking-wide text-muted-foreground font-medium">
+                Approval Chain
+              </p>
+              <ProtoChainPanel levels={task.protoLevels} taskId={task.id} />
+            </div>
+          )}
+        </div>
       </div>
 
       {/* ── Sticky footer ── */}
-      <div className="flex-shrink-0 border-t px-4 py-3 space-y-2">
+      <div className="flex-shrink-0 border-t px-5 py-3 space-y-2">
         {hasAllocations && pendingAllocs.length > 0 ? (
-          /* Allocation-aware footer */
           <div className="space-y-2">
             {!allPendingDecided && (
-              <p className="text-[10px] text-muted-foreground text-center">
+              <p className="text-sm text-muted-foreground text-center">
                 Decide each pending allocation above, then submit.
               </p>
             )}
@@ -1191,7 +1093,7 @@ function DecisionPanel({
               <div className="flex items-center gap-2">
                 {approveCount > 0 && rejectCount === 0 && (
                   <Button
-                    className="flex-1 bg-green-600 hover:bg-green-700 text-white text-xs h-9"
+                    className="flex-1 bg-green-600 hover:bg-green-700 text-white text-sm h-10"
                     onClick={handleSubmitMixed}
                     disabled={!canAct}
                     data-testid="button-approve"
@@ -1203,7 +1105,7 @@ function DecisionPanel({
                 {rejectCount > 0 && approveCount === 0 && (
                   <Button
                     variant="outline"
-                    className="flex-1 border-destructive/40 text-destructive text-xs h-9"
+                    className="flex-1 border-destructive/40 text-destructive text-sm h-10"
                     onClick={handleSubmitMixed}
                     disabled={!canAct}
                     data-testid="button-reject"
@@ -1214,7 +1116,7 @@ function DecisionPanel({
                 )}
                 {approveCount > 0 && rejectCount > 0 && (
                   <Button
-                    className="flex-1 text-xs h-9"
+                    className="flex-1 text-sm h-10"
                     onClick={handleSubmitMixed}
                     disabled={!canAct}
                     data-testid="button-submit-mixed"
@@ -1227,11 +1129,10 @@ function DecisionPanel({
             )}
           </div>
         ) : (
-          /* Standard footer */
           <div className="flex items-center gap-2">
             <Button
               variant="outline"
-              className="flex-1 border-destructive/40 text-destructive text-xs h-9"
+              className="flex-1 border-destructive/40 text-destructive text-sm h-10"
               onClick={handleReject}
               disabled={!canAct}
               data-testid="button-reject"
@@ -1240,7 +1141,7 @@ function DecisionPanel({
               Reject
             </Button>
             <Button
-              className="flex-1 bg-green-600 hover:bg-green-700 text-white text-xs h-9"
+              className="flex-1 bg-green-600 hover:bg-green-700 text-white text-sm h-10"
               onClick={handleApprove}
               disabled={!canAct}
               data-testid="button-approve"
@@ -1278,8 +1179,8 @@ function DecisionPanel({
                 onChange={(e) => setRequestQuestion(e.target.value)}
               />
             </div>
-            <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/30 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
-              <Info className="h-3.5 w-3.5 mt-0.5 flex-shrink-0" />
+            <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/30 px-3 py-2 text-sm text-amber-800 dark:text-amber-300">
+              <Info className="h-4 w-4 mt-0.5 flex-shrink-0" />
               Sending this request will <strong className="mx-0.5">pause the SLA clock</strong> until a response is received.
             </div>
           </div>
@@ -1340,18 +1241,18 @@ function DecisionPanel({
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2">
-            <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/30 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
-              <AlertTriangle className="h-3.5 w-3.5 mt-0.5 flex-shrink-0" />
+            <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/30 px-3 py-2 text-sm text-amber-800 dark:text-amber-300">
+              <AlertTriangle className="h-4 w-4 mt-0.5 flex-shrink-0" />
               Bypassing required approvals will generate an exception and require a business justification.
             </div>
             {pendingBypassLevels.length > 0 && (
               <div className="space-y-1">
-                <Label className="text-xs text-muted-foreground">Levels to be bypassed</Label>
+                <Label className="text-sm text-muted-foreground">Levels to be bypassed</Label>
                 <div className="rounded-md border divide-y">
                   {pendingBypassLevels.map((lvl) => (
                     <div key={lvl.level} className="px-3 py-2 flex items-center justify-between">
-                      <span className="text-xs font-medium">Level {lvl.level}</span>
-                      <span className="text-xs text-muted-foreground">
+                      <span className="text-sm font-medium">Level {lvl.level}</span>
+                      <span className="text-sm text-muted-foreground">
                         {lvl.assignments.map((a) => a.assigneeName).join(", ")}
                       </span>
                     </div>
@@ -1428,13 +1329,13 @@ function DecisionPanel({
             {/* Chain preview */}
             {task.protoLevels && task.protoLevels.length > 0 && (
               <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">Current chain preview</Label>
-                <div className="flex items-center gap-1.5 flex-wrap text-xs">
+                <Label className="text-sm text-muted-foreground">Current chain preview</Label>
+                <div className="flex items-center gap-1.5 flex-wrap text-sm">
                   {task.protoLevels.map((lvl, i) => {
                     const isInsertPoint = parseInt(insertAfterLevel, 10) === lvl.level;
                     return (
                       <div key={lvl.level} className="flex items-center gap-1.5">
-                        <span className={`px-2 py-0.5 rounded-full border text-[10px] ${
+                        <span className={`px-2 py-0.5 rounded-full border text-xs ${
                           lvl.status === "approved" ? "bg-green-50 border-green-300 text-green-700 dark:bg-green-950/30 dark:border-green-700 dark:text-green-400"
                             : lvl.status === "active" ? "bg-primary/10 border-primary/40 text-primary"
                             : "bg-muted border-border text-muted-foreground"
@@ -1444,7 +1345,7 @@ function DecisionPanel({
                         {isInsertPoint && newApproverName && (
                           <>
                             <ChevronRight className="h-3 w-3 text-muted-foreground/40" />
-                            <span className="px-2 py-0.5 rounded-full border border-dashed border-amber-400 bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400 text-[10px] font-medium">
+                            <span className="px-2 py-0.5 rounded-full border border-dashed border-amber-400 bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400 text-xs font-medium">
                               New
                             </span>
                           </>
@@ -1538,15 +1439,15 @@ export default function ApprovalsWorkspace({ actingUserId }: ApprovalsWorkspaceP
       >
         <CheckCircle2 className="h-10 w-10 text-green-500" />
         <p className="text-sm font-medium">All caught up</p>
-        <p className="text-xs max-w-xs">No invoices are pending your approval right now.</p>
+        <p className="text-sm max-w-xs">No invoices are pending your approval right now.</p>
       </div>
     );
   }
 
   return (
     <div className="flex h-full gap-0 overflow-hidden" data-testid="approvals-workspace">
-      {/* ── Left: Task list (25%) ── */}
-      <div className="flex-shrink-0 flex flex-col border-r h-full overflow-hidden" style={{ width: "25%" }}>
+      {/* ── Left: Task list ── */}
+      <div className="flex-shrink-0 flex flex-col border-r h-full overflow-hidden" style={{ width: "28%" }}>
         {/* Search + filters */}
         <div className="flex-shrink-0 p-3 border-b space-y-2">
           <div className="relative">
@@ -1564,7 +1465,7 @@ export default function ApprovalsWorkspace({ actingUserId }: ApprovalsWorkspaceP
               <button
                 key={f}
                 onClick={() => setFilter(f)}
-                className={`text-[10px] px-2 py-0.5 rounded-full border transition-colors ${
+                className={`text-xs px-2.5 py-0.5 rounded-full border transition-colors ${
                   filter === f
                     ? "bg-foreground text-background border-foreground"
                     : "bg-background text-muted-foreground border-border hover-elevate"
@@ -1580,7 +1481,7 @@ export default function ApprovalsWorkspace({ actingUserId }: ApprovalsWorkspaceP
         {/* Task list */}
         <div className="flex-1 overflow-y-auto p-2 space-y-2">
           {filteredViews.length === 0 ? (
-            <p className="text-xs text-muted-foreground text-center py-8">No tasks match this filter.</p>
+            <p className="text-sm text-muted-foreground text-center py-8">No tasks match this filter.</p>
           ) : (
             filteredViews.map(({ task }) => {
               const doc = documentById(state, task.documentId);
@@ -1599,24 +1500,9 @@ export default function ApprovalsWorkspace({ actingUserId }: ApprovalsWorkspaceP
         </div>
       </div>
 
-      {/* ── Center: Mock PDF viewer (45%) ── */}
+      {/* ── Right: Combined document + decision panel ── */}
       {selectedView && selectedDoc ? (
-        <MockPdfViewer doc={selectedDoc} />
-      ) : (
-        <div
-          className="flex-shrink-0 bg-muted/20 flex items-center justify-center h-full text-muted-foreground text-sm"
-          style={{ width: "45%" }}
-        >
-          <div className="text-center">
-            <FileText className="h-10 w-10 mx-auto mb-2 opacity-30" />
-            <p className="text-xs">Select a task to preview the document</p>
-          </div>
-        </div>
-      )}
-
-      {/* ── Right: Decision panel (30%) ── */}
-      {selectedView && selectedDoc ? (
-        <DecisionPanel
+        <CombinedPanel
           key={selectedView.task.id}
           task={selectedView.task}
           doc={selectedDoc}
@@ -1624,10 +1510,12 @@ export default function ApprovalsWorkspace({ actingUserId }: ApprovalsWorkspaceP
         />
       ) : (
         <div
-          className="flex items-center justify-center h-full text-muted-foreground text-sm border-l"
-          style={{ width: "30%" }}
+          className="flex items-center justify-center h-full text-muted-foreground text-sm border-l flex-1"
         >
-          Select a task to review
+          <div className="text-center">
+            <FileText className="h-10 w-10 mx-auto mb-2 opacity-30" />
+            <p className="text-sm">Select a task to review</p>
+          </div>
         </div>
       )}
     </div>
