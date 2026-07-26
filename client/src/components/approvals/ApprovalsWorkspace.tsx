@@ -325,13 +325,8 @@ function TaskCard({
         )}
       </div>
 
-      {/* Row 3: Level info + due date */}
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-xs text-muted-foreground">
-          Level {task.currentLevel} of {task.totalLevels} &middot; {task.ruleName}
-        </p>
-        <p className="text-xs text-muted-foreground flex-shrink-0">Due {doc.dueDate}</p>
-      </div>
+      {/* Row 3: Due date */}
+      <p className="text-xs text-muted-foreground">Due {doc.dueDate}</p>
 
       {/* Row 4: Group task status badges */}
       {task.isGroupTask && (
@@ -354,8 +349,6 @@ function TaskCard({
         </div>
       )}
 
-      {/* Row 5: Approval chain mini-viz */}
-      <ChainViz chain={task.chain} />
     </div>
   );
 }
@@ -817,6 +810,14 @@ function CombinedPanel({
             <div className="flex items-center gap-2 flex-wrap">
               <span className="font-mono text-base font-bold text-foreground">{doc.invoiceNumber}</span>
               <span className="text-base text-muted-foreground font-medium">{doc.vendor}</span>
+            </div>
+            <div className="flex items-center gap-2 mt-0.5">
+              <span className="text-sm font-semibold tabular-nums">
+                {fmtAmt(task.scopeAmount !== undefined && task.scopeAmount !== doc.totalAmount ? task.scopeAmount : doc.totalAmount, doc.currency)}
+              </span>
+              {task.scopeAmount !== undefined && task.scopeAmount !== doc.totalAmount && (
+                <span className="text-xs text-muted-foreground tabular-nums">of {fmtAmt(doc.totalAmount, doc.currency)} total</span>
+              )}
             </div>
             <div className="flex items-center gap-2 mt-1 flex-wrap">
               <div

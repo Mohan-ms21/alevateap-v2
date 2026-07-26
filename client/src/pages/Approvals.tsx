@@ -237,7 +237,7 @@ export default function Approvals() {
   };
 
   return (
-    <div className="flex flex-col min-h-full" data-testid="page-approvals">
+    <div className="flex flex-col h-full overflow-hidden" data-testid="page-approvals">
       <div className="flex-shrink-0 space-y-6 pb-6">
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
