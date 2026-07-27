@@ -105,7 +105,7 @@ function NavToggle() {
         <button
           onClick={toggleSidebar}
           data-testid="button-sidebar-toggle"
-          className="flex items-center gap-2 w-full rounded-md px-2 h-8 text-sm hover:bg-sidebar-accent/15 transition-colors group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
+          className="flex items-center gap-2 w-full rounded-md px-2 h-8 hover:bg-sidebar-accent/15 transition-colors group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0 text-[18px]"
         >
           <Menu
             className="h-[18px] w-[18px] shrink-0"
