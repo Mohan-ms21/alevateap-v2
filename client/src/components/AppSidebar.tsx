@@ -1,12 +1,15 @@
 import {
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarHeader,
+  SidebarSeparator,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import {
   LayoutDashboard,
@@ -21,6 +24,7 @@ import {
   Database,
   Cpu,
   Scale,
+  Menu,
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import {
@@ -59,8 +63,36 @@ const masterDataItems: NavItem[] = [
 const setupMenuItems: NavItem[] = [
   { title: "Business Rules", url: "/rules", icon: Scale, module: "business-rules" },
   { title: "Digital Workforce", url: "/agents", icon: Cpu, badge: "Beta", module: "digital-workforce" },
-  { title: "Settings", url: "/settings", icon: Settings, module: "settings" },
 ];
+
+const settingsItem: NavItem = {
+  title: "Settings", url: "/settings", icon: Settings, module: "settings",
+};
+
+function NavToggle() {
+  const { toggleSidebar, state } = useSidebar();
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button
+          onClick={toggleSidebar}
+          data-testid="button-sidebar-toggle"
+          className="flex items-center gap-2 w-full rounded-md px-2 h-8 text-sm text-sidebar-foreground hover:bg-sidebar-accent/15 hover:text-sidebar-foreground transition-colors group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
+        >
+          <Menu className="h-4 w-4 shrink-0" />
+          {state === "expanded" && (
+            <span className="truncate text-xs font-medium text-muted-foreground">
+              Collapse
+            </span>
+          )}
+        </button>
+      </TooltipTrigger>
+      <TooltipContent side="right" className="group-data-[state=expanded]:hidden">
+        {state === "collapsed" ? "Expand" : "Collapse"}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
 
 export function AppSidebar() {
   const [location] = useLocation();
@@ -71,56 +103,58 @@ export function AppSidebar() {
     return location === item.url || location.startsWith(item.url + "/");
   };
 
+  const renderItems = (items: NavItem[]) =>
+    items
+      .filter((item) => hasModule(item.module))
+      .map((item) => (
+        <SidebarMenuItem key={item.title}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <SidebarMenuButton
+                asChild
+                isActive={isActive(item)}
+                data-testid={`nav-${item.title.toLowerCase().replace(/\s+/g, "-")}`}
+              >
+                <Link href={item.url}>
+                  <item.icon className="h-4 w-4 shrink-0" />
+                  <span className="flex items-center gap-2">
+                    {item.title}
+                    {item.badge && (
+                      <Badge
+                        variant="secondary"
+                        className={`text-[10px] px-1.5 py-0 h-4 no-default-hover-elevate no-default-active-elevate group-data-[collapsible=icon]:hidden ${
+                          item.badge === "Beta"
+                            ? "bg-gradient-to-r from-[#8B5CF6] to-[#6366F1] text-white border-0"
+                            : ""
+                        }`}
+                      >
+                        {item.badge}
+                      </Badge>
+                    )}
+                    {item.count && (
+                      <Badge
+                        variant="default"
+                        className="text-[10px] no-default-hover-elevate no-default-active-elevate group-data-[collapsible=icon]:hidden"
+                      >
+                        {item.count}
+                      </Badge>
+                    )}
+                  </span>
+                </Link>
+              </SidebarMenuButton>
+            </TooltipTrigger>
+            <TooltipContent side="right">{item.title}</TooltipContent>
+          </Tooltip>
+        </SidebarMenuItem>
+      ));
+
   const renderGroup = (items: NavItem[]) => {
     const visible = items.filter((item) => hasModule(item.module));
     if (visible.length === 0) return null;
-
     return (
       <SidebarGroup>
         <SidebarGroupContent>
-          <SidebarMenu>
-            {visible.map((item) => (
-              <SidebarMenuItem key={item.title}>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={isActive(item)}
-                      data-testid={`nav-${item.title.toLowerCase().replace(/\s+/g, "-")}`}
-                    >
-                      <Link href={item.url}>
-                        <item.icon className="h-4 w-4" />
-                        <span className="flex items-center gap-2">
-                          {item.title}
-                          {item.badge && (
-                            <Badge
-                              variant="secondary"
-                              className={`text-[10px] px-1.5 py-0 h-4 no-default-hover-elevate no-default-active-elevate group-data-[collapsible=icon]:hidden ${
-                                item.badge === "Beta"
-                                  ? "bg-gradient-to-r from-[#8B5CF6] to-[#6366F1] text-white border-0"
-                                  : ""
-                              }`}
-                            >
-                              {item.badge}
-                            </Badge>
-                          )}
-                          {item.count && (
-                            <Badge
-                              variant="default"
-                              className="text-[10px] no-default-hover-elevate no-default-active-elevate group-data-[collapsible=icon]:hidden"
-                            >
-                              {item.count}
-                            </Badge>
-                          )}
-                        </span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </TooltipTrigger>
-                  <TooltipContent side="right">{item.title}</TooltipContent>
-                </Tooltip>
-              </SidebarMenuItem>
-            ))}
-          </SidebarMenu>
+          <SidebarMenu>{renderItems(items)}</SidebarMenu>
         </SidebarGroupContent>
       </SidebarGroup>
     );
@@ -128,23 +162,58 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon" data-testid="sidebar-main">
-      <SidebarHeader className="p-3 border-b">
-        <img
-          src={serraLaLogoUrl}
-          alt="Serrala"
-          className="h-6 object-contain group-data-[collapsible=icon]:hidden"
-        />
-        <img
-          src={serraLaLogoUrl}
-          alt="Serrala"
-          className="h-5 object-contain hidden group-data-[collapsible=icon]:block"
-        />
+      {/* Header: logo + toggle */}
+      <SidebarHeader className="px-2 py-3 gap-1 border-b border-sidebar-border/60">
+        {/* Logo */}
+        <div className="flex items-center justify-center px-1 py-1 group-data-[collapsible=icon]:justify-center">
+          <img
+            src={serraLaLogoUrl}
+            alt="Serrala"
+            className="h-6 object-contain object-left group-data-[collapsible=icon]:hidden"
+          />
+          <img
+            src={serraLaLogoUrl}
+            alt="Serrala"
+            className="h-5 w-5 object-contain object-left hidden group-data-[collapsible=icon]:block"
+          />
+        </div>
+        {/* Collapse / expand toggle */}
+        <NavToggle />
       </SidebarHeader>
+
+      {/* Main content */}
       <SidebarContent>
         {renderGroup(mainMenuItems)}
+        <SidebarSeparator className="group-data-[collapsible=icon]:mx-1" />
         {renderGroup(masterDataItems)}
+        <SidebarSeparator className="group-data-[collapsible=icon]:mx-1" />
         {renderGroup(setupMenuItems)}
       </SidebarContent>
+
+      {/* Settings pinned to bottom */}
+      {hasModule(settingsItem.module) && (
+        <SidebarFooter className="px-2 py-3 border-t border-sidebar-border/60">
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={isActive(settingsItem)}
+                    data-testid={`nav-settings`}
+                  >
+                    <Link href={settingsItem.url}>
+                      <Settings className="h-4 w-4 shrink-0" />
+                      <span>Settings</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </TooltipTrigger>
+                <TooltipContent side="right">Settings</TooltipContent>
+              </Tooltip>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarFooter>
+      )}
     </Sidebar>
   );
 }

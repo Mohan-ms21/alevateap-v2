@@ -172,7 +172,7 @@ export default function App() {
       <TooltipProvider>
         <PageLoaderProvider>
           <GuideManagerProvider>
-            <SidebarProvider style={style as React.CSSProperties} defaultOpen={true}>
+            <SidebarProvider style={style as React.CSSProperties} defaultOpen={false}>
               <div className="flex h-screen w-full">
                 <AppSidebar />
                 <div className="flex flex-col flex-1 overflow-hidden">
