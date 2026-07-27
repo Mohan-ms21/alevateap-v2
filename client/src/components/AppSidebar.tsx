@@ -25,8 +25,35 @@ import {
   Cpu,
   Scale,
   Menu,
-  Grid3x3,
 } from "lucide-react";
+
+/** 9 filled-circle dots in a 3×3 grid — matches the Serrala reference design */
+function NineDotsIcon({ className }: { className?: string }) {
+  const dots = [];
+  for (let row = 0; row < 3; row++) {
+    for (let col = 0; col < 3; col++) {
+      dots.push(
+        <circle
+          key={`${row}-${col}`}
+          cx={4 + col * 8}
+          cy={4 + row * 8}
+          r={2.2}
+          fill="currentColor"
+        />
+      );
+    }
+  }
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+    >
+      {dots}
+    </svg>
+  );
+}
 import { Link, useLocation } from "wouter";
 import {
   Tooltip,
@@ -175,7 +202,7 @@ export function AppSidebar() {
                   data-testid="nav-home"
                 >
                   <Link href="/">
-                    <Grid3x3 className="h-4 w-4 shrink-0" />
+                    <NineDotsIcon className="h-4 w-4 shrink-0" />
                     <span>Home</span>
                   </Link>
                 </SidebarMenuButton>

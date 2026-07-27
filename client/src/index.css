@@ -429,4 +429,12 @@
     border-radius: 6px;
     transition: background-color 0.4s ease, outline-color 0.4s ease;
   }
+
+  /* Subtle sidebar divider — barely-there right border */
+  [data-slot="sidebar-container"][data-side="left"] {
+    border-right-color: hsl(220 10% 88% / 0.35);
+  }
+  .dark [data-slot="sidebar-container"][data-side="left"] {
+    border-right-color: hsl(220 9% 18% / 0.4);
+  }
 }
