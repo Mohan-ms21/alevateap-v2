@@ -63,7 +63,7 @@ export default function TopNav({ notificationCount = 3 }: TopNavProps) {
     <header className="flex items-center justify-between gap-2 px-4 py-2 border-b bg-background" data-testid="header-main">
       {/* Left: Serrala logo */}
       <div className="flex items-center">
-        <img src={serraLaLogoUrl} alt="Serrala" className="h-7 object-contain" />
+        <img src={serraLaLogoUrl} alt="Serrala" className="h-10 object-contain" />
       </div>
 
       {/* Right: Controls */}
