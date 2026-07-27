@@ -6064,9 +6064,6 @@ function InvoiceContent({
                         <Button variant="ghost" size="sm" className="text-xs text-muted-foreground" onClick={handleMention} data-testid="button-mention">
                           <AtSign className="h-3.5 w-3.5 mr-1" />Mention
                         </Button>
-                        <Button variant="ghost" size="sm" className="text-xs text-muted-foreground" onClick={handleAttach} data-testid="button-attach-comment">
-                          <Paperclip className="h-3.5 w-3.5 mr-1" />Attach
-                        </Button>
                       </div>
                       <div className="flex items-center gap-2">
                         <span className="text-[10px] text-muted-foreground hidden sm:block">⌘ + Enter to send</span>
