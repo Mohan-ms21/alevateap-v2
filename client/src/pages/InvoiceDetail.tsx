@@ -4,6 +4,7 @@ import * as XLSX from "xlsx";
 import { useRoute, Link, useLocation, useSearch } from "wouter";
 import { ArrowLeft, AlertTriangle, CheckCircle, CheckCircle2, Brain, FileText, Download, PanelLeftClose, PanelLeft, ZoomIn, ZoomOut, RotateCw, ChevronLeft, ChevronRight, MessageSquare, Send, Lock, Globe, Bot, ChevronDown, ChevronUp, Lightbulb, Target, Shield, Zap, Mail, Calendar, Building2, CreditCard, Package, User, Clock, Edit2, Copy, ExternalLink, Paperclip, GripVertical, Plus, Trash2, Phone, MapPin, MoreHorizontal, UserPlus, RotateCcw, FastForward, GitBranch, Users, Pause, Play, SkipForward, ArrowUpDown, FileCheck, AlertCircle, AlertOctagon, Ban, RefreshCw, Eye, Flame, List, Receipt, Calculator, FileStack, Contact, Workflow, History, Star, DollarSign, Truck, Info, Cpu, Layers, Database, Gauge, TrendingUp, CheckSquare, ScanLine, Sparkles, AtSign, Reply, ThumbsUp, XCircle, Server, Hash, FileSpreadsheet, Search, Save, Upload, Pencil, X, Check, Flag } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
+import { useFieldSettings } from "@/context/FieldSettingsContext";
 import { useRoleImpersonation } from "@/context/RoleImpersonationContext";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -1388,7 +1389,8 @@ export default function InvoiceDetail() {
   const [newComment, setNewComment] = useState("");
   const [isInternalComment, setIsInternalComment] = useState(true);
   const [expandedAgentActions, setExpandedAgentActions] = useState<string[]>([]);
-  const [lineFilter, setLineFilter] = useState<"all" | "po" | "non-po">("all");
+  const [lineSubTab, setLineSubTab] = useState<"invoice-lines" | "coding-lines">("invoice-lines");
+  const [codingSourceLineFilter, setCodingSourceLineFilter] = useState<number | null>(null);
   const [showAddApproverDialog, setShowAddApproverDialog] = useState(false);
   const [selectedInsertPosition, setSelectedInsertPosition] = useState<number>(0);
   const [showAISidebar, setShowAISidebar] = useState(true);
@@ -2644,11 +2646,7 @@ export default function InvoiceDetail() {
     setExpandedAgentActions(prev => prev.includes(timestamp) ? prev.filter(t => t !== timestamp) : [...prev, timestamp]);
   };
 
-  const filteredLineItems = lineItems.filter(line => {
-    if (lineFilter === "po") return line.isPOLine;
-    if (lineFilter === "non-po") return !line.isPOLine;
-    return true;
-  });
+  const filteredLineItems = lineItems;
 
 
   const getPriorityBadge = () => {
@@ -2990,7 +2988,7 @@ export default function InvoiceDetail() {
               <div className="h-full overflow-y-auto thin-scrollbar">
                 <div className="p-6">
                   <InvoiceContent
-                    invoice={invoice} invoiceTaxSummary={invoiceTaxSummary} lineItems={filteredLineItems} lineFilter={lineFilter} setLineFilter={setLineFilter}
+                    invoice={invoice} invoiceTaxSummary={invoiceTaxSummary} lineItems={filteredLineItems} lineSubTab={lineSubTab} setLineSubTab={setLineSubTab} codingSourceLineFilter={codingSourceLineFilter} setCodingSourceLineFilter={setCodingSourceLineFilter}
                     attachments={attachments} onReorderAdditionalAttachments={handleReorderAdditionalAttachments} onSetPrimaryAttachment={handleSetPrimaryAttachment} onDeleteAttachment={handleDeleteAttachment}
                     onAddAttachmentFiles={handleAddAttachmentFiles} onRenameAttachment={handleRenameAttachment} onOpenAttachment={handleOpenAttachment} onDownloadAttachment={handleDownloadAttachment}
                     canManagePrimaryAttachment={canManagePrimaryAttachment} attachmentActionBlockReason={attachmentActionBlockReason}
@@ -3047,7 +3045,7 @@ export default function InvoiceDetail() {
             <div className="flex-1 overflow-y-auto thin-scrollbar">
               <div className="p-6">
                 <InvoiceContent
-                  invoice={invoice} invoiceTaxSummary={invoiceTaxSummary} lineItems={filteredLineItems} lineFilter={lineFilter} setLineFilter={setLineFilter}
+                  invoice={invoice} invoiceTaxSummary={invoiceTaxSummary} lineItems={filteredLineItems} lineSubTab={lineSubTab} setLineSubTab={setLineSubTab} codingSourceLineFilter={codingSourceLineFilter} setCodingSourceLineFilter={setCodingSourceLineFilter}
                   attachments={attachments} onReorderAdditionalAttachments={handleReorderAdditionalAttachments} onSetPrimaryAttachment={handleSetPrimaryAttachment} onDeleteAttachment={handleDeleteAttachment}
                     onAddAttachmentFiles={handleAddAttachmentFiles} onRenameAttachment={handleRenameAttachment} onOpenAttachment={handleOpenAttachment} onDownloadAttachment={handleDownloadAttachment}
                     canManagePrimaryAttachment={canManagePrimaryAttachment} attachmentActionBlockReason={attachmentActionBlockReason}
@@ -3707,12 +3705,30 @@ type NewLineFormShape = {
   taxCode: string; taxRate: number; poNumber: string; poLineRef: number; grnReference: string; projectWbs: string;
 };
 
+interface CodingLine {
+  id: string;
+  lineRef: string;
+  sourceLineNumber: number;
+  sourceDesc: string;
+  description: string;
+  source: "Invoice Line" | "Tax" | "Freight" | "Handling" | "Other Charge" | "Header Adjustment";
+  allocationPct: number;
+  amount: number;
+  glAccount: string;
+  costCenter: string;
+  poReference?: string;
+  codingSource: "Inherited from PO" | "Business Rule" | "ERP Default" | "Manual" | "Imported";
+  validationStatus: "Valid" | "Missing Required Field" | "ERP Validation Pending" | "Ready for Posting" | "Out of Balance";
+}
+
 interface InvoiceContentProps {
   invoice: InvoiceHeader;
   invoiceTaxSummary: TaxLine[];
   lineItems: LineItem[];
-  lineFilter: "all" | "po" | "non-po";
-  setLineFilter: (filter: "all" | "po" | "non-po") => void;
+  lineSubTab: "invoice-lines" | "coding-lines";
+  setLineSubTab: (tab: "invoice-lines" | "coding-lines") => void;
+  codingSourceLineFilter: number | null;
+  setCodingSourceLineFilter: (n: number | null) => void;
   attachments: Attachment[];
   onReorderAdditionalAttachments: (reordered: Attachment[]) => void;
   onSetPrimaryAttachment: (attachmentId: string) => void;
@@ -4273,7 +4289,7 @@ function PipelineProgress({
 }
 
 function InvoiceContent({
-  invoice, invoiceTaxSummary, lineItems, lineFilter, setLineFilter, attachments, onReorderAdditionalAttachments, onSetPrimaryAttachment, onDeleteAttachment,
+  invoice, invoiceTaxSummary, lineItems, lineSubTab, setLineSubTab, codingSourceLineFilter, setCodingSourceLineFilter, attachments, onReorderAdditionalAttachments, onSetPrimaryAttachment, onDeleteAttachment,
   onAddAttachmentFiles, onRenameAttachment, onOpenAttachment, onDownloadAttachment, canManagePrimaryAttachment, attachmentActionBlockReason,
   showAddAttachmentDialog, setShowAddAttachmentDialog, primaryFileInputRef, additionalFileInputRef, supplierContacts, approvalChain,
   comments, onAddComment, onAddReply, newComment, setNewComment, isInternalComment, setIsInternalComment, auditTrail, overrideAuditTrail, expandedAgentActions, toggleAgentAction,
@@ -4295,7 +4311,33 @@ function InvoiceContent({
 }: InvoiceContentProps) {
   const poLines = lineItems.filter(l => l.isPOLine);
   const nonPoLines = lineItems.filter(l => !l.isPOLine);
-  
+
+  const { savedFieldConfigs, customFields: ctxCustomFields } = useFieldSettings();
+  const isFieldVisible = (id: string) => savedFieldConfigs[id]?.visibilityInvoiceDetail ?? true;
+
+  // ── Coding lines mock data ──────────────────────────────────────────────────
+  const codingLines: CodingLine[] = [
+    { id: "cl_10_1", lineRef: "10.1", sourceLineNumber: 10, sourceDesc: "Dell Laptop - Latitude 5520", description: "IT Equipment — IT Dept", source: "Invoice Line", allocationPct: 50, amount: 400.00, glAccount: "5100 — IT Equipment", costCenter: "CC-1000 IT Dept", codingSource: "Inherited from PO", validationStatus: "Valid" },
+    { id: "cl_10_2", lineRef: "10.2", sourceLineNumber: 10, sourceDesc: "Dell Laptop - Latitude 5520", description: "IT Equipment — Finance Dept", source: "Invoice Line", allocationPct: 50, amount: 400.00, glAccount: "5100 — IT Equipment", costCenter: "CC-2000 Finance", codingSource: "Manual", validationStatus: "Valid" },
+    { id: "cl_20_1", lineRef: "20.1", sourceLineNumber: 20, sourceDesc: "Dell Monitor - 27\" 4K UHD", description: "IT Equipment — IT Dept", source: "Invoice Line", allocationPct: 100, amount: 600.00, glAccount: "5100 — IT Equipment", costCenter: "CC-1000 IT Dept", codingSource: "Inherited from PO", validationStatus: "Valid" },
+    { id: "cl_30_1", lineRef: "30.1", sourceLineNumber: 30, sourceDesc: "Wireless Keyboard & Mouse Combo", description: "IT Equipment — IT Dept", source: "Invoice Line", allocationPct: 40, amount: 320.00, glAccount: "5100 — IT Equipment", costCenter: "CC-1000 IT Dept", codingSource: "Business Rule", validationStatus: "ERP Validation Pending" },
+    { id: "cl_30_2", lineRef: "30.2", sourceLineNumber: 30, sourceDesc: "Wireless Keyboard & Mouse Combo", description: "IT Equipment — Finance Dept", source: "Invoice Line", allocationPct: 40, amount: 320.00, glAccount: "5100 — IT Equipment", costCenter: "CC-2000 Finance", codingSource: "Business Rule", validationStatus: "ERP Validation Pending" },
+    { id: "cl_30_3", lineRef: "30.3", sourceLineNumber: 30, sourceDesc: "Wireless Keyboard & Mouse Combo", description: "IT Equipment — Operations", source: "Invoice Line", allocationPct: 20, amount: 160.00, glAccount: "5100 — IT Equipment", costCenter: "CC-3000 Operations", codingSource: "Business Rule", validationStatus: "ERP Validation Pending" },
+    { id: "cl_40_1", lineRef: "40.1", sourceLineNumber: 40, sourceDesc: "Express Shipping & Handling", description: "Freight — IT Dept", source: "Freight", allocationPct: 100, amount: 250.00, glAccount: "6200 — Freight", costCenter: "CC-1000 IT Dept", codingSource: "Business Rule", validationStatus: "Valid" },
+  ];
+  interface POBalance { qtyInvoiced: number; qtyOpen: number; amtInvoiced: number; amtOpen: number; }
+  const PO_BALANCE_MOCK: Record<number, POBalance> = {
+    10: { qtyInvoiced: 2, qtyOpen: 8, amtInvoiced: 800, amtOpen: 3200 },
+    20: { qtyInvoiced: 4, qtyOpen: 6, amtInvoiced: 600, amtOpen: 900 },
+    30: { qtyInvoiced: 10, qtyOpen: 0, amtInvoiced: 800, amtOpen: 0 },
+  };
+  const getCodingBadge = (_line: LineItem, lineCodes: CodingLine[]): { label: string; className: string; showSplitIcon: boolean } => {
+    if (lineCodes.length === 0) return { label: "Missing Coding", className: "bg-destructive/10 text-destructive", showSplitIcon: false };
+    if (lineCodes.length > 1) return { label: `Split (${lineCodes.length})`, className: "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300", showSplitIcon: true };
+    if (lineCodes[0]?.codingSource === "Inherited from PO") return { label: "Inherited from PO", className: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300", showSplitIcon: false };
+    return { label: "Coded", className: "bg-[#30914c]/10 text-[#30914c]", showSplitIcon: false };
+  };
+
   const [expandedLineIds, setExpandedLineIds] = useState<string[]>([]);
   const [reorderMode, setReorderMode] = useState(false);
   const [renamingAttachmentId, setRenamingAttachmentId] = useState<string | null>(null);
@@ -5056,7 +5098,7 @@ function InvoiceContent({
                     ) : (
                       <FieldDisplay label="Document Date" value={new Date(invoice.invoiceDate).toLocaleDateString()} testId="field-invoice-date" icon={<Calendar className="h-3.5 w-3.5" />} fieldKey="documentDate" />
                     )}
-                    <FieldDisplay label="Received Date" value={new Date(invoice.receivedDate).toLocaleDateString()} testId="field-received-date" icon={<Calendar className="h-3.5 w-3.5" />} fieldKey="receivedDate" />
+                    {(isEditingHeader || isFieldVisible("h9")) && <FieldDisplay label="Received Date" value={new Date(invoice.receivedDate).toLocaleDateString()} testId="field-received-date" icon={<Calendar className="h-3.5 w-3.5" />} fieldKey="receivedDate" />}
                     {isEditingHeader ? (
                       <div className="space-y-1" data-testid="field-posting-date">
                         <p className="text-xs text-muted-foreground">Posting Date</p>
@@ -5137,16 +5179,19 @@ function InvoiceContent({
                     ) : (
                       <FieldDisplay label="PO Number" value={invoice.poNumber} testId="field-po-number" icon={<Package className="h-3.5 w-3.5" />} linkable fieldKey="poNumber" />
                     )}
-                    {isEditingHeader ? (
+                    {(isEditingHeader || isFieldVisible("h17")) && (isEditingHeader ? (
                       <div className="space-y-1" data-testid="field-contract">
                         <p className="text-xs text-muted-foreground">Contract Reference</p>
                         <Input value={editHeaderForm.contractReference ?? ""} onChange={e => setEditHeaderForm(f => ({ ...f, contractReference: e.target.value }))} placeholder="e.g. CTR-2024-0099" data-testid="input-contract-ref" />
                       </div>
                     ) : (
                       <FieldDisplay label="Contract Reference" value={invoice.contractReference || "—"} testId="field-contract" />
-                    )}
-                    <FieldDisplay label="Supplier ID" value={invoice.supplierId} testId="field-supplier-id" copyable fieldKey="supplierNumber" />
+                    ))}
+                    {isFieldVisible("h7") && <FieldDisplay label="Supplier ID" value={invoice.supplierId} testId="field-supplier-id" copyable fieldKey="supplierNumber" />}
                     <FieldDisplay label="Supplier Name" value={invoice.supplierName} testId="field-supplier-name-detail" fieldKey="supplierName" />
+                     {ctxCustomFields.filter(cf => cf.section === "Header" && isFieldVisible(cf.id)).map(cf => (
+                       <FieldDisplay key={cf.id} label={cf.label} value={cf.type === "Single Select" ? (cf.options?.[0] ?? "—") : "—"} testId={`custom-field-${cf.id}`} />
+                     ))}
                   </div>
                   <Separator className="my-4" />
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-4">
@@ -5204,14 +5249,17 @@ function InvoiceContent({
                       <CardTitle className="text-base font-medium">Line Items</CardTitle>
                       {!isEditingLines && (
                         <div className="flex items-center gap-1">
-                          <Button variant={lineFilter === "all" ? "secondary" : "ghost"} size="sm" className="h-7 text-xs" onClick={() => setLineFilter("all")} data-testid="button-filter-all">All ({poLines.length + nonPoLines.length})</Button>
-                          <Button variant={lineFilter === "po" ? "secondary" : "ghost"} size="sm" className="h-7 text-xs" onClick={() => setLineFilter("po")} data-testid="button-filter-po"><Package className="h-3 w-3 mr-1" />PO Lines ({poLines.length})</Button>
-                          <Button variant={lineFilter === "non-po" ? "secondary" : "ghost"} size="sm" className="h-7 text-xs" onClick={() => setLineFilter("non-po")} data-testid="button-filter-non-po">Non-PO ({nonPoLines.length})</Button>
+                          <Button variant={lineSubTab === "invoice-lines" ? "secondary" : "ghost"} size="sm" className="h-7 text-xs" onClick={() => setLineSubTab("invoice-lines")} data-testid="button-tab-invoice-lines">
+                            <Receipt className="h-3 w-3 mr-1" />Invoice Lines ({lineItems.length})
+                          </Button>
+                          <Button variant={lineSubTab === "coding-lines" ? "secondary" : "ghost"} size="sm" className="h-7 text-xs" onClick={() => setLineSubTab("coding-lines")} data-testid="button-tab-coding-lines">
+                            <Calculator className="h-3 w-3 mr-1" />Coding Lines ({codingLines.length})
+                          </Button>
                         </div>
                       )}
                     </div>
                     <div className="flex items-center gap-1">
-                      {isEditingLines ? (
+                      {lineSubTab === "invoice-lines" && (isEditingLines ? (
                         <>
                           <Button variant="ghost" size="sm" onClick={onAddLine} data-testid="button-add-line"><Plus className="h-4 w-4 mr-1" />Add Line</Button>
                           <Button variant="ghost" size="sm" onClick={onCancelEditLines} data-testid="button-cancel-edit-lines"><X className="h-4 w-4 mr-1" />Cancel</Button>
@@ -5223,11 +5271,20 @@ function InvoiceContent({
                           <Button variant="ghost" size="sm" onClick={() => importFileRef.current?.click()} data-testid="button-import-lines"><Upload className="h-4 w-4 mr-1" />Import</Button>
                           <Button variant="ghost" size="sm" onClick={onStartEditLines} data-testid="button-start-edit-lines"><Pencil className="h-4 w-4 mr-1" />Edit</Button>
                         </>
+                      ))}
+                      {lineSubTab === "coding-lines" && !isEditingLines && (
+                        <>
+                          <Button variant="ghost" size="sm" data-testid="button-export-coding"><Download className="h-4 w-4 mr-1" />XLSX</Button>
+                          <Button variant="ghost" size="sm" data-testid="button-validate-coding"><Check className="h-4 w-4 mr-1" />Validate</Button>
+                          <Button variant="ghost" size="sm" data-testid="button-add-coding-line"><Plus className="h-4 w-4 mr-1" />Add Coding Line</Button>
+                          <Button variant="ghost" size="sm" data-testid="button-edit-coding"><Pencil className="h-4 w-4 mr-1" />Edit Coding</Button>
+                        </>
                       )}
                     </div>
                   </div>
                 </CardHeader>
                 <CardContent className="p-0">
+                  {lineSubTab === "invoice-lines" ? (<>
                   <div className="overflow-x-auto thin-scrollbar">
                     <Table>
                       <TableHeader>
@@ -5241,11 +5298,11 @@ function InvoiceContent({
                           <TableHead className="w-[55px]">UOM</TableHead>
                           <TableHead className="text-right w-[100px]">Unit Price</TableHead>
                           <TableHead className="text-right w-[100px]">Amount</TableHead>
-                          <TableHead className="text-right w-[80px]">Tax %</TableHead>
-                          <TableHead className="w-[120px]">GL Account</TableHead>
-                          <TableHead className="w-[110px]">Cost Center</TableHead>
+                          <TableHead className="text-right w-[80px]">Tax</TableHead>
                           <TableHead className="w-[100px]">PO Ref</TableHead>
-                          {!isEditingLines && <TableHead className="w-[60px]">Status</TableHead>}
+                          {!isEditingLines && <TableHead className="w-[90px]">Match Status</TableHead>}
+                          {!isEditingLines && <TableHead className="w-[150px]">PO Balance</TableHead>}
+                          {!isEditingLines && <TableHead className="w-[110px]">Coding</TableHead>}
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -5257,8 +5314,6 @@ function InvoiceContent({
                           const edDesc = editVals.description ?? line.description;
                           const edQty = editVals.quantity ?? line.quantity;
                           const edUP = editVals.unitPrice ?? line.unitPrice;
-                          const edGL = editVals.glAccount ?? line.glAccount;
-                          const edCC = editVals.costCenter ?? line.costCenter;
                           const edTR = editVals.taxRate ?? line.taxRate;
 
                           const setField = (field: keyof LineItem, val: unknown) =>
@@ -5322,28 +5377,49 @@ function InvoiceContent({
                                     <span className="font-mono text-xs">{formatCurrency(line.taxAmount)}<span className="text-muted-foreground ml-1">({line.taxRate}%)</span></span>
                                   )}
                                 </TableCell>
-                                <TableCell className="text-xs">
-                                  {isEditingLines ? (
-                                    <Input value={edGL} onChange={e => setField("glAccount", e.target.value)} className="h-7 text-xs w-24" data-testid={`input-edit-gl-${line.id}`} />
-                                  ) : isSplit ? (
-                                    <Badge variant="secondary" className="bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300 cursor-pointer gap-1 text-xs" onClick={() => toggleLineExpansion(line.id)} data-testid={`badge-split-gl-${line.id}`}><GitBranch className="h-3 w-3" />Split ({allocations.length})</Badge>
-                                  ) : (
-                                    line.glAccount
-                                  )}
-                                </TableCell>
-                                <TableCell className="text-xs">
-                                  {isEditingLines ? (
-                                    <Input value={edCC} onChange={e => setField("costCenter", e.target.value)} className="h-7 text-xs w-24" data-testid={`input-edit-cc-${line.id}`} />
-                                  ) : isSplit ? (
-                                    <Badge variant="secondary" className="bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300 cursor-pointer gap-1 text-xs" onClick={() => toggleLineExpansion(line.id)} data-testid={`badge-split-cc-${line.id}`}><GitBranch className="h-3 w-3" />Split ({allocations.length})</Badge>
-                                  ) : (
-                                    line.costCenter
-                                  )}
-                                </TableCell>
                                 <TableCell className="text-xs font-mono">{line.poNumber ? `${line.poNumber}:${line.poLineRef}` : "—"}</TableCell>
                                 {!isEditingLines && (
-                                  <TableCell>{line.approvalStatus && <Badge variant={line.approvalStatus === "approved" ? "default" : line.approvalStatus === "rejected" ? "destructive" : "secondary"} className="text-xs">{line.approvalStatus === "pending" ? "Pending" : line.approvalStatus === "approved" ? "Approved" : "Rejected"}</Badge>}</TableCell>
+                                  <TableCell>
+                                    {line.variance ? (
+                                      <Badge variant="destructive" className="text-xs">Price Variance</Badge>
+                                    ) : !line.isPOLine ? (
+                                      <Badge variant="secondary" className="text-xs bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300">Non-PO</Badge>
+                                    ) : line.approvalStatus === "pending" ? (
+                                      <Badge variant="secondary" className="text-xs">Pending</Badge>
+                                    ) : (
+                                      <Badge variant="default" className="text-xs bg-[#30914c] hover:bg-[#30914c]/90 text-white">Exact Match</Badge>
+                                    )}
+                                  </TableCell>
                                 )}
+                                {!isEditingLines && (
+                                  <TableCell>
+                                    {PO_BALANCE_MOCK[line.lineNumber] ? (
+                                      <div className="text-xs space-y-0.5">
+                                        <p className="font-mono text-muted-foreground">Qty: {PO_BALANCE_MOCK[line.lineNumber].qtyInvoiced} / {PO_BALANCE_MOCK[line.lineNumber].qtyOpen === 0 ? <span className="text-amber-600 dark:text-amber-400">0 open</span> : `${PO_BALANCE_MOCK[line.lineNumber].qtyOpen} open`}</p>
+                                        <p className="font-mono text-muted-foreground">{formatCurrency(PO_BALANCE_MOCK[line.lineNumber].amtInvoiced)} / {PO_BALANCE_MOCK[line.lineNumber].amtOpen === 0 ? <span className="text-amber-600 dark:text-amber-400">$0 open</span> : `${formatCurrency(PO_BALANCE_MOCK[line.lineNumber].amtOpen)} open`}</p>
+                                      </div>
+                                    ) : (
+                                      <span className="text-xs text-muted-foreground italic">Not applicable</span>
+                                    )}
+                                  </TableCell>
+                                )}
+                                {!isEditingLines && (() => {
+                                  const lineCodes = codingLines.filter(c => c.sourceLineNumber === line.lineNumber);
+                                  const badge = getCodingBadge(line, lineCodes);
+                                  return (
+                                    <TableCell>
+                                      <Badge
+                                        variant="secondary"
+                                        className={`text-xs cursor-pointer gap-1 ${badge.className}`}
+                                        onClick={() => { setLineSubTab("coding-lines"); setCodingSourceLineFilter(line.lineNumber); }}
+                                        data-testid={`badge-coding-${line.id}`}
+                                      >
+                                        {badge.showSplitIcon && <GitBranch className="h-3 w-3" />}
+                                        {badge.label}
+                                      </Badge>
+                                    </TableCell>
+                                  );
+                                })()}
                               </TableRow>
 
                               {!isEditingLines && isExpanded && isSplit && (
@@ -5437,15 +5513,9 @@ function InvoiceContent({
                               <Input type="number" value={newLineForm.taxRate} onChange={e => setNewLineForm(f => ({ ...f, taxRate: parseFloat(e.target.value) || 0 }))} className="h-7 text-xs text-right w-16" data-testid="input-new-line-taxrate" />
                             </TableCell>
                             <TableCell>
-                              <Input value={newLineForm.glAccount} onChange={e => setNewLineForm(f => ({ ...f, glAccount: e.target.value }))} placeholder="GL" className="h-7 text-xs w-24" data-testid="input-new-line-gl" />
-                            </TableCell>
-                            <TableCell>
-                              <Input value={newLineForm.costCenter} onChange={e => setNewLineForm(f => ({ ...f, costCenter: e.target.value }))} placeholder="CC" className="h-7 text-xs w-24" data-testid="input-new-line-cc" />
-                            </TableCell>
-                            <TableCell>
                               <Input value={newLineForm.poNumber} onChange={e => setNewLineForm(f => ({ ...f, poNumber: e.target.value }))} placeholder="PO#" className="h-7 text-xs w-24" data-testid="input-new-line-po" />
                             </TableCell>
-                            <TableCell colSpan={isEditingLines ? 1 : 1} className="text-right">
+                            <TableCell className="text-right">
                               <Button size="sm" onClick={onConfirmAddLine} disabled={!newLineForm.description.trim()} data-testid="button-confirm-new-line">Add</Button>
                             </TableCell>
                           </TableRow>
@@ -5454,12 +5524,144 @@ function InvoiceContent({
                     </Table>
                   </div>
                   <div className="flex justify-between items-center p-4 border-t bg-muted/20">
-                    <div className="text-sm text-muted-foreground">{lineItems.length} line items</div>
+                    <div className="text-sm text-muted-foreground">{lineItems.length} invoice line{lineItems.length !== 1 ? 's' : ''}</div>
                     <div className="text-right">
                       <div className="text-sm text-muted-foreground">Lines Total</div>
                       <div className="text-lg font-semibold">{formatCurrency(lineItems.reduce((sum, l) => sum + l.lineAmount, 0))}</div>
                     </div>
                   </div>
+                  </>) : (
+                  /* ── Coding Lines Tab ─────────────────────────────────── */
+                  <div>
+                    <div className="px-4 pt-4 pb-3 border-b bg-muted/20">
+                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Reconciliation Summary</p>
+                      <div className="grid grid-cols-4 gap-3">
+                        {(() => {
+                          const codingTotal = codingLines.reduce((s, c) => s + c.amount, 0);
+                          return (<>
+                            <div className="rounded-md border bg-white dark:bg-gray-950 px-3 py-2">
+                              <div className="flex items-center gap-1 text-xs text-muted-foreground mb-1">
+                                <span>Invoice Accounting Basis</span>
+                                <Tooltip><TooltipTrigger><Info className="h-3 w-3" /></TooltipTrigger>
+                                  <TooltipContent className="max-w-xs text-xs">The amount that must be distributed across accounting coding lines. By default, this is the invoice net amount.</TooltipContent>
+                                </Tooltip>
+                              </div>
+                              <p className="text-base font-semibold font-mono">{formatCurrency(codingTotal)}</p>
+                            </div>
+                            <div className="rounded-md border bg-white dark:bg-gray-950 px-3 py-2">
+                              <p className="text-xs text-muted-foreground mb-1">Coding Lines Total</p>
+                              <p className="text-base font-semibold font-mono">{formatCurrency(codingTotal)}</p>
+                            </div>
+                            <div className="rounded-md border bg-white dark:bg-gray-950 px-3 py-2">
+                              <p className="text-xs text-muted-foreground mb-1">Difference</p>
+                              <p className="text-base font-semibold font-mono text-[#30914c]">{formatCurrency(0)}</p>
+                            </div>
+                            <div className="rounded-md border bg-[#30914c]/10 border-[#30914c]/30 px-3 py-2">
+                              <p className="text-xs text-muted-foreground mb-1">Status</p>
+                              <div className="flex items-center gap-1.5">
+                                <CheckCircle2 className="h-4 w-4 text-[#30914c]" />
+                                <span className="text-sm font-semibold text-[#30914c]">Reconciled</span>
+                              </div>
+                            </div>
+                          </>);
+                        })()}
+                      </div>
+                    </div>
+                    {codingSourceLineFilter !== null && (
+                      <div className="flex items-center gap-2 px-4 py-2 border-b bg-amber-50/50 dark:bg-amber-950/20">
+                        <span className="text-xs text-muted-foreground">Filtered by source line:</span>
+                        <Badge variant="secondary" className="text-xs">Invoice Line {codingSourceLineFilter}</Badge>
+                        <Button variant="ghost" size="sm" className="h-5 text-xs px-1.5" onClick={() => setCodingSourceLineFilter(null)}>
+                          <X className="h-3 w-3 mr-0.5" />Clear
+                        </Button>
+                      </div>
+                    )}
+                    {Object.entries(
+                      (codingSourceLineFilter !== null
+                        ? codingLines.filter(c => c.sourceLineNumber === codingSourceLineFilter)
+                        : codingLines
+                      ).reduce((groups, cl) => {
+                        const key = String(cl.sourceLineNumber);
+                        if (!groups[key]) groups[key] = [];
+                        groups[key].push(cl);
+                        return groups;
+                      }, {} as Record<string, CodingLine[]>)
+                    ).map(([, lines]) => {
+                      const first = lines[0];
+                      const groupTotal = lines.reduce((s, l) => s + l.amount, 0);
+                      const allValid = lines.every(l => l.validationStatus === "Valid" || l.validationStatus === "Ready for Posting");
+                      return (
+                        <div key={first.sourceLineNumber} className="border-b last:border-b-0">
+                          <div className="flex items-center justify-between px-4 py-2 bg-muted/30">
+                            <div className="flex items-center gap-2 text-xs">
+                              <GitBranch className="h-3.5 w-3.5 text-muted-foreground" />
+                              <span className="text-muted-foreground">Invoice Line {first.sourceLineNumber}</span>
+                              <span className="font-semibold">— {first.sourceDesc}</span>
+                              <Badge variant="outline" className="text-xs">{lines.length} coding {lines.length === 1 ? 'line' : 'lines'}</Badge>
+                            </div>
+                            <div className="flex items-center gap-3">
+                              <span className="font-mono text-xs font-semibold">{formatCurrency(groupTotal)}</span>
+                              <Badge variant={allValid ? "default" : "secondary"} className={`text-xs ${allValid ? 'bg-[#30914c] hover:bg-[#30914c]/90 text-white' : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'}`}>
+                                {allValid ? 'Valid' : 'Pending Validation'}
+                              </Badge>
+                            </div>
+                          </div>
+                          <Table>
+                            <TableHeader>
+                              <TableRow className="bg-muted/10">
+                                <TableHead className="w-[70px] text-xs">Line</TableHead>
+                                <TableHead className="text-xs">Description</TableHead>
+                                <TableHead className="text-xs w-[110px]">Source</TableHead>
+                                <TableHead className="text-right text-xs w-[70px]">Alloc %</TableHead>
+                                <TableHead className="text-right text-xs w-[100px]">Amount</TableHead>
+                                <TableHead className="text-xs w-[160px]">GL Account</TableHead>
+                                <TableHead className="text-xs w-[140px]">Cost Center</TableHead>
+                                <TableHead className="text-xs w-[130px]">Coding Source</TableHead>
+                                <TableHead className="text-xs w-[140px]">Validation</TableHead>
+                              </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                              {lines.map(cl => (
+                                <TableRow key={cl.id} data-testid={`coding-row-${cl.id}`}>
+                                  <TableCell className="font-mono text-xs text-muted-foreground">{cl.lineRef}</TableCell>
+                                  <TableCell className="text-xs">{cl.description}</TableCell>
+                                  <TableCell><Badge variant="outline" className="text-xs">{cl.source}</Badge></TableCell>
+                                  <TableCell className="text-right font-mono text-xs">{cl.allocationPct}%</TableCell>
+                                  <TableCell className="text-right font-mono text-xs font-medium">{formatCurrency(cl.amount)}</TableCell>
+                                  <TableCell className="font-mono text-xs">{cl.glAccount}</TableCell>
+                                  <TableCell className="text-xs">{cl.costCenter}</TableCell>
+                                  <TableCell>
+                                    <span className={`text-xs px-1.5 py-0.5 rounded font-medium ${
+                                      cl.codingSource === "Inherited from PO" ? "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400" :
+                                      cl.codingSource === "Business Rule" ? "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400" :
+                                      "bg-muted text-muted-foreground"
+                                    }`}>{cl.codingSource}</span>
+                                  </TableCell>
+                                  <TableCell>
+                                    <span className={`text-xs px-1.5 py-0.5 rounded font-medium ${
+                                      cl.validationStatus === "Valid" || cl.validationStatus === "Ready for Posting"
+                                        ? "bg-[#30914c]/10 text-[#30914c]"
+                                        : cl.validationStatus === "ERP Validation Pending"
+                                        ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
+                                        : "bg-destructive/10 text-destructive"
+                                    }`}>{cl.validationStatus}</span>
+                                  </TableCell>
+                                </TableRow>
+                              ))}
+                            </TableBody>
+                          </Table>
+                        </div>
+                      );
+                    })}
+                    <div className="flex justify-between items-center p-4 border-t bg-muted/20">
+                      <p className="text-sm text-muted-foreground">{codingLines.length} coding line{codingLines.length !== 1 ? 's' : ''}</p>
+                      <div className="text-right">
+                        <p className="text-sm text-muted-foreground">Coding Total</p>
+                        <p className="text-lg font-semibold">{formatCurrency(codingLines.reduce((s, c) => s + c.amount, 0))}</p>
+                      </div>
+                    </div>
+                  </div>
+                  )}
                 </CardContent>
               </Card>
             </div>
@@ -5489,9 +5691,9 @@ function InvoiceContent({
                       <TableRow className="bg-muted/30">
                         <TableHead>Tax Code</TableHead>
                         <TableHead>Description</TableHead>
-                        <TableHead>Jurisdiction</TableHead>
-                        <TableHead className="text-right">Rate %</TableHead>
-                        <TableHead className="text-right">Base Amount</TableHead>
+                        {isFieldVisible("t4") && <TableHead>Jurisdiction</TableHead>}
+                        {isFieldVisible("t6") && <TableHead className="text-right">Rate %</TableHead>}
+                        {isFieldVisible("t7") && <TableHead className="text-right">Base Amount</TableHead>}
                         <TableHead className="text-right">Tax Amount</TableHead>
                       </TableRow>
                     </TableHeader>
@@ -5504,21 +5706,21 @@ function InvoiceContent({
                               <Input value={editingTaxLines[idx]?.taxDescription ?? tax.taxDescription} onChange={e => setEditingTaxLines(prev => prev.map((t, i) => i === idx ? { ...t, taxDescription: e.target.value } : t))} className="h-7 text-xs" data-testid={`input-tax-desc-${idx}`} />
                             ) : tax.taxDescription}
                           </TableCell>
-                          <TableCell className="text-muted-foreground">{tax.taxJurisdiction}</TableCell>
-                          <TableCell className="text-right">
+                          {isFieldVisible("t4") && <TableCell className="text-muted-foreground">{tax.taxJurisdiction}</TableCell>}
+                          {isFieldVisible("t6") && <TableCell className="text-right">
                             {isEditingTax ? (
                               <Input type="number" value={editingTaxLines[idx]?.taxRate ?? tax.taxRate} onChange={e => setEditingTaxLines(prev => prev.map((t, i) => i === idx ? { ...t, taxRate: parseFloat(e.target.value) || 0 } : t))} className="h-7 text-xs text-right w-20" data-testid={`input-tax-rate-${idx}`} />
                             ) : (
                               <span className="font-mono">{tax.taxRate}%</span>
                             )}
-                          </TableCell>
-                          <TableCell className="text-right">
+                          </TableCell>}
+                          {isFieldVisible("t7") && <TableCell className="text-right">
                             {isEditingTax ? (
                               <Input type="number" value={editingTaxLines[idx]?.baseAmount ?? tax.baseAmount} onChange={e => setEditingTaxLines(prev => prev.map((t, i) => i === idx ? { ...t, baseAmount: parseFloat(e.target.value) || 0 } : t))} className="h-7 text-xs text-right w-24" data-testid={`input-tax-base-${idx}`} />
                             ) : (
                               <span className="font-mono">{formatCurrency(tax.baseAmount)}</span>
                             )}
-                          </TableCell>
+                          </TableCell>}
                           <TableCell className="text-right font-mono font-medium">
                             {isEditingTax
                               ? formatCurrency((editingTaxLines[idx]?.baseAmount ?? tax.baseAmount) * ((editingTaxLines[idx]?.taxRate ?? tax.taxRate) / 100))
@@ -5564,9 +5766,9 @@ function InvoiceContent({
                       <TableRow className="bg-muted/30">
                         {isEditingCharges && <TableHead className="w-[36px]"></TableHead>}
                         <TableHead>Charge Type</TableHead>
-                        <TableHead>Description</TableHead>
-                        <TableHead>GL Account</TableHead>
-                        <TableHead>Cost Center</TableHead>
+                        {(isEditingCharges || isFieldVisible("oc2")) && <TableHead>Description</TableHead>}
+                        {(isEditingCharges || isFieldVisible("oc6")) && <TableHead>GL Account</TableHead>}
+                        {(isEditingCharges || isFieldVisible("oc7")) && <TableHead>Cost Center</TableHead>}
                         <TableHead>Tax Code</TableHead>
                         <TableHead className="text-right">Amount</TableHead>
                       </TableRow>
@@ -5606,21 +5808,21 @@ function InvoiceContent({
                                 </div>
                               )}
                             </TableCell>
-                            <TableCell>
+                            {(isEditingCharges || isFieldVisible("oc2")) && <TableCell>
                               {isEditingCharges ? (
                                 <Input value={edDesc} onChange={e => setChargeField("description", e.target.value)} className="h-7 text-xs w-36" data-testid={`input-charge-desc-${charge.id}`} />
                               ) : (
                                 <span className="text-muted-foreground">{charge.description}</span>
                               )}
-                            </TableCell>
-                            <TableCell>
+                            </TableCell>}
+                            {(isEditingCharges || isFieldVisible("oc6")) && <TableCell>
                               {isEditingCharges ? (
                                 <Input value={edGL} onChange={e => setChargeField("glAccount", e.target.value)} className="h-7 text-xs w-28" data-testid={`input-charge-gl-${charge.id}`} />
                               ) : (
                                 <span className="font-mono text-sm">{charge.glAccount}</span>
                               )}
-                            </TableCell>
-                            <TableCell>
+                            </TableCell>}
+                            {(isEditingCharges || isFieldVisible("oc7")) && <TableCell>
                               {isEditingCharges ? (
                                 <Input value={edCC} onChange={e => setChargeField("costCenter", e.target.value)} className="h-7 text-xs w-24" data-testid={`input-charge-cc-${charge.id}`} />
                               ) : charge.isProrated ? (
@@ -5649,7 +5851,7 @@ function InvoiceContent({
                               ) : (
                                 <span className="text-destructive text-sm font-medium">Unallocated</span>
                               )}
-                            </TableCell>
+                            </TableCell>}
                             <TableCell>
                               {isEditingCharges ? (
                                 <Input value={ev.taxCode ?? charge.taxCode ?? ""} onChange={e => setChargeField("taxCode", e.target.value)} className="h-7 text-xs w-20" placeholder="Tax Code" data-testid={`input-charge-tc-${charge.id}`} />

@@ -23,6 +23,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { RuleCategory, RULE_CATEGORIES } from "@/types/settings";
+import { useFieldSettings } from "@/context/FieldSettingsContext";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -433,13 +434,25 @@ const TypeBadge = ({ type }: { type: SystemFieldType | CustomFieldType }) => {
 
 export default function FieldSettings() {
   const { toast } = useToast();
+  const {
+    savedFieldConfigs: ctxSavedConfigs,
+    setSavedFieldConfigs: ctxSetSaved,
+    customFields: ctxCustomFields,
+    setCustomFields: ctxSetCustomFields,
+  } = useFieldSettings();
 
-  // Field configs (mutable settings for system fields)
-  const [fieldConfigs, setFieldConfigs] = useState<FieldConfigMap>(() => initConfigsWithAutoConvert(ALL_SYSTEM_FIELDS));
-  const [savedFieldConfigs, setSavedFieldConfigs] = useState<FieldConfigMap>(() => initConfigsWithAutoConvert(ALL_SYSTEM_FIELDS));
+  // Field configs – initialize from persisted context (merged with defaults for any new fields)
+  const [fieldConfigs, setFieldConfigs] = useState<FieldConfigMap>(() => {
+    const defaults = initConfigsWithAutoConvert(ALL_SYSTEM_FIELDS);
+    return Object.keys(ctxSavedConfigs).length > 0 ? { ...defaults, ...ctxSavedConfigs } : defaults;
+  });
+  const [savedFieldConfigs, setSavedFieldConfigs] = useState<FieldConfigMap>(() => {
+    const defaults = initConfigsWithAutoConvert(ALL_SYSTEM_FIELDS);
+    return Object.keys(ctxSavedConfigs).length > 0 ? { ...defaults, ...ctxSavedConfigs } : defaults;
+  });
 
-  // Custom fields
-  const [customFields, setCustomFields] = useState<CustomField[]>([]);
+  // Custom fields – initialize from persisted context
+  const [customFields, setCustomFields] = useState<CustomField[]>(() => ctxCustomFields);
 
   // UI state
   const [activeTab, setActiveTab] = useState("header");
@@ -598,6 +611,7 @@ export default function FieldSettings() {
     });
     setAuditEntries(prev => [...newEntries, ...prev]);
     setSavedFieldConfigs(fieldConfigs);
+    ctxSetSaved(fieldConfigs);
     setShowReviewModal(false);
     setReviewReason("");
     if (pendingTab) { setActiveTab(pendingTab); setPendingTab(null); }
@@ -633,6 +647,7 @@ export default function FieldSettings() {
       isActive: true,
     };
     setCustomFields(prev => [...prev, field]);
+    ctxSetCustomFields(prev => [...prev, field]);
     setAuditEntries(prev => [{
       id: `aud_${Date.now()}`,
       timestamp: new Date(),
@@ -675,6 +690,7 @@ export default function FieldSettings() {
       }, ...prev]);
     }
     setCustomFields(prev => prev.filter(f => f.id !== id));
+    ctxSetCustomFields(prev => prev.filter(f => f.id !== id));
   };
 
   const handleOpenEdit = (cf: CustomField) => {
@@ -702,6 +718,17 @@ export default function FieldSettings() {
       ? "All document types"
       : prevDocTypes.map(v => DOCUMENT_TYPES.find(d => d.value === v)?.label).filter(Boolean).join(", ");
     setCustomFields(prev => prev.map(cf =>
+      cf.id === editingField.id ? {
+        ...cf,
+        label: editForm.label,
+        requirementType: editForm.requirementType,
+        applicableDocumentTypes: [...editForm.applicableDocumentTypes],
+        availableRuleTypes: editForm.availableRuleTypes.length > 0 ? [...editForm.availableRuleTypes] : undefined,
+        visibilityInvoiceDetail: editForm.visibilityInvoiceDetail,
+        visibilityApproverView: editForm.visibilityApproverView,
+      } : cf
+    ));
+    ctxSetCustomFields(prev => prev.map(cf =>
       cf.id === editingField.id ? {
         ...cf,
         label: editForm.label,

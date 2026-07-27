@@ -1,0 +1,775 @@
+Act as a senior enterprise product designer and frontend engineer specializing in Accounts Payable automation, ERP reconciliation, invoice matching, and accounting distributions.
+
+Update the Alevate AP v2.0 Invoice Detail page shown in the attached screenshots.
+
+The current Line Items section contains these sub-tabs:
+
+- All
+- PO Lines
+- Non-PO
+
+Redesign this section so that the user sees two clear, business-oriented tabs:
+
+1. Invoice Lines
+2. Coding Lines
+
+The experience must remain consistent with the existing Alevate AP design system, spacing, typography, table styling, pink accent color, status badges, row expansion patterns, right-side exception panel, and overall page layout.
+
+Do not redesign the entire Invoice Detail page. Only update the Line Items area and related interactions.
+
+==================================================
+1. PRODUCT AND UX OBJECTIVE
+==================================================
+
+The current table mixes source invoice data, PO matching information, and accounting coding information.
+
+Separate these concepts:
+
+Invoice Lines:
+- Represents the supplier invoice exactly as captured from the source image, PDF, e-invoice, supplier portal, EDI, or API.
+- This is the source-document view.
+- Invoice lines must not be silently merged, split, or replaced by accounting distributions.
+- Users should be able to understand what the supplier actually invoiced.
+
+Coding Lines:
+- Represents the accounting distributions that will ultimately be reconciled and posted to the ERP.
+- Coding lines may be inherited from the PO, assigned by a business rule, imported from the ERP, or manually entered.
+- One invoice line may create one or multiple coding lines.
+- Coding lines should support GL Account, Cost Center, Profit Center, Project, WBS Element, Internal Order, Tax Code, Entity/Company Code, and other accounting dimensions.
+
+The primary design principle is:
+
+“Invoice Lines show what the supplier billed. Coding Lines show how the invoice will be accounted for and posted.”
+
+==================================================
+2. REPLACE THE CURRENT SUB-TABS
+==================================================
+
+Remove the current sub-tabs:
+
+- All
+- PO Lines
+- Non-PO
+
+Replace them with:
+
+Tab 1: Invoice Lines
+Tab 2: Coding Lines
+
+Display counts:
+
+- Invoice Lines (4)
+- Coding Lines (7)
+
+The count for Coding Lines may be greater than the number of invoice lines because a single invoice line can have multiple accounting allocations.
+
+Default selected tab:
+- Invoice Lines
+
+Retain the main page tab name “Line Items” in the Invoice Detail navigation. Only change the sub-tabs inside the Line Items section.
+
+==================================================
+3. INVOICE LINES TAB
+==================================================
+
+Purpose:
+Show all supplier invoice lines exactly as captured from the source document.
+
+Use the existing enterprise table style.
+
+Recommended default columns:
+
+1. Line #
+2. Type
+3. Description
+4. Quantity
+5. UOM
+6. Unit Price
+7. Line Amount
+8. Tax
+9. PO Reference
+10. Match Status
+11. PO Balance
+12. Coding
+
+Remove full GL Account and Cost Center columns from the default Invoice Lines table because these are accounting outputs, not source-invoice fields.
+
+Replace them with a compact “Coding” column.
+
+Coding column examples:
+
+- Coded
+- Missing Coding
+- Split (2)
+- Split (3)
+- Inherited from PO
+- Coding Exception
+
+Clicking the Coding badge should switch to the Coding Lines tab and filter the table to coding lines generated from that invoice line.
+
+Example:
+
+Invoice line 10:
+- Coding badge: Split (2)
+
+When clicked:
+- Open Coding Lines tab
+- Filter Source Invoice Line = 10
+- Highlight the two related coding distributions
+
+==================================================
+4. PO BALANCE QUICK-GLANCE DESIGN
+==================================================
+
+Users must be able to quickly understand PO consumption for each PO-linked invoice line.
+
+Do not use hover as the only way to show this information.
+
+Add a compact “PO Balance” column for PO-linked lines.
+
+Display two compact rows:
+
+Qty: 4 invoiced / 6 open
+Amount: $600 invoiced / $900 open
+
+Alternative compact formatting where space is limited:
+
+Qty 4 / 6 open
+$600 / $900 open
+
+Use a tooltip or info icon to explain:
+
+- Invoiced = cumulative quantity/value already posted or committed against the PO line, excluding the current invoice unless explicitly marked as reserved.
+- Open = quantity/value currently available for additional invoice matching.
+- Values are based on ERP PO history and Alevate AP active reservations.
+
+For non-PO invoice lines, display:
+
+Not applicable
+
+For service PO lines where quantity is not meaningful, show:
+
+Amount: $5,000 invoiced / $10,000 open
+Qty: Not tracked
+
+For closed or fully consumed PO lines, show:
+
+Qty: 10 invoiced / 0 open
+Amount: $1,000 invoiced / $0 open
+
+Use warning styling if the current invoice exceeds the open quantity or open amount.
+
+Example:
+
+Qty: 10 requested / 5 open
+Over by 5
+
+Use red or amber status styling consistent with the current variance design.
+
+==================================================
+5. EXPANDED INVOICE LINE DETAILS
+==================================================
+
+Retain the current expandable-row interaction.
+
+When a user expands a PO-linked invoice line, show a structured detail panel with the following sections:
+
+A. Source Invoice Values
+- Description
+- Quantity
+- UOM
+- Unit Price
+- Net Amount
+- Tax
+- Gross Amount
+- Supplier Item Number, if available
+- Manufacturer Part Number, if available
+
+B. Matched PO Line
+- PO Number
+- PO Line Number
+- PO Description
+- Ordered Quantity
+- PO Unit Price
+- PO Net Value
+- Match Type: 2-Way or 3-Way
+- Goods Receipt or Service Entry reference, if applicable
+- Match status
+
+C. PO Consumption and Availability
+- Ordered Quantity
+- Received Quantity
+- Previously Invoiced Quantity
+- Current Invoice Quantity
+- Reserved Quantity
+- Open Quantity Before Current Invoice
+- Projected Open Quantity After Current Invoice
+- PO Line Net Value
+- Previously Invoiced Amount
+- Current Invoice Amount
+- Reserved Amount
+- Open Amount Before Current Invoice
+- Projected Open Amount After Current Invoice
+
+D. Variance
+- Quantity Variance
+- Unit Price Variance
+- Amount Variance
+- Tax Variance
+- Tolerance Applied
+- Result: Exact Match, Within Tolerance, or Exception
+
+E. Coding Summary
+- Number of coding lines
+- Allocation status
+- Coding validation status
+- Button: View Coding Lines
+
+Do not show editable accounting distributions directly inside the Invoice Lines expanded row. The detailed distributions belong in the Coding Lines tab.
+
+==================================================
+6. PO BALANCE CALCULATION SEMANTICS
+==================================================
+
+Use deterministic AP calculations.
+
+Open Quantity:
+
+Open Quantity =
+Ordered Quantity
+- Previously Posted or Committed Invoice Quantity
++ Quantity Credits
+- Reversed Credits or Adjustments
+- Active Reservations
+
+Open Amount:
+
+Open Amount =
+PO Line Net Value
+- Previously Posted or Committed Invoice Value
++ Credit Value
+- Debit Adjustments
+- Active Reservations
+
+Avoid double counting the current invoice.
+
+In the expanded detail, explicitly show:
+
+- Open Before Current Invoice
+- Current Invoice Impact
+- Projected Open After Current Invoice
+
+If the invoice is already matched and reserved, clearly label the current amount as “Reserved by this invoice.”
+
+Values must be based on the latest ERP sync and local Alevate AP matching ledger.
+
+Show:
+
+Last updated from ERP: Today, 10:30 AM
+
+==================================================
+7. INVOICE LINE MATCH STATUS
+==================================================
+
+Support the following line-level statuses:
+
+- Exact Match
+- Within Tolerance
+- Partially Matched
+- Awaiting GR
+- Awaiting Service Entry
+- Price Variance
+- Quantity Variance
+- Amount Variance
+- Missing PO Line
+- Coding Required
+- Non-PO
+- Blocked
+- Pending
+
+Use concise badges and do not overload the table with long explanations.
+
+Detailed explanations should appear in:
+- Expanded row
+- Tooltip
+- Active Exceptions panel
+
+==================================================
+8. CODING LINES TAB
+==================================================
+
+Purpose:
+Show all accounting distributions that will be used to reconcile and post the invoice to the ERP.
+
+A coding line is not necessarily the same as an invoice line.
+
+Examples:
+
+- One invoice line can create one coding line.
+- One invoice line can split into multiple coding lines.
+- Multiple invoice lines may share the same GL and cost center but should retain source-line traceability.
+- Freight, tax, and other charges may create separate coding lines depending on the posting model.
+
+Add a reconciliation summary above the table.
+
+Reconciliation Summary cards:
+
+- Invoice Accounting Basis: $2,450.00
+- Coding Lines Total: $2,450.00
+- Difference: $0.00
+- Status: Reconciled
+
+When not balanced:
+
+- Invoice Accounting Basis: $2,450.00
+- Coding Lines Total: $2,350.00
+- Difference: $100.00
+- Status: Out of Balance
+
+Use green styling for reconciled and red styling for out-of-balance.
+
+Add an explanation tooltip for “Invoice Accounting Basis”:
+
+“The amount that must be distributed across accounting coding lines. By default, this is the invoice net amount. Tax and other charges are reconciled separately when configured as separate ERP posting lines.”
+
+==================================================
+9. CODING LINES TABLE
+==================================================
+
+Recommended columns:
+
+1. Coding Line
+2. Source
+3. Source Invoice Line
+4. Description
+5. Allocation %
+6. Amount
+7. GL Account
+8. Cost Center
+9. Profit Center
+10. Project
+11. WBS Element
+12. Internal Order
+13. Tax Code
+14. Entity / Company Code
+15. PO Reference
+16. Coding Source
+17. Validation Status
+18. Actions
+
+Source values may include:
+
+- Invoice Line
+- Tax
+- Freight
+- Handling
+- Other Charge
+- Header Adjustment
+
+Coding Source values:
+
+- Inherited from PO
+- Business Rule
+- ERP Default
+- Supplier Default
+- Manual
+- Imported
+- AI Suggested — future, do not enable in this version
+
+Validation statuses:
+
+- Valid
+- Missing Required Field
+- Invalid Master Data
+- Inactive Master Data
+- Out of Balance
+- Allocation Incomplete
+- ERP Validation Pending
+- Ready for Posting
+
+==================================================
+10. CODING LINE GROUPING
+==================================================
+
+Group Coding Lines by Source Invoice Line by default.
+
+Example:
+
+Invoice Line 10 — Dell Laptop — $800.00
+  Coding Line 10.1 — 50% — $400.00 — GL 5100 — CC-1000
+  Coding Line 10.2 — 50% — $400.00 — GL 5100 — CC-2000
+
+Invoice Line 20 — Dell Monitor — $600.00
+  Coding Line 20.1 — 100% — $600.00 — GL 5100 — CC-1000
+
+Header Charges
+  Coding Line HC-1 — Freight — $50.00 — GL 6200 — CC-1000
+
+Allow users to:
+
+- Expand or collapse each source invoice line group
+- Expand All
+- Collapse All
+- Search coding lines
+- Filter by source invoice line
+- Filter by GL Account
+- Filter by Cost Center
+- Filter by Profit Center
+- Filter by Project/WBS
+- Filter by validation status
+- Show only coding exceptions
+
+==================================================
+11. CODING-LINE EDITING
+==================================================
+
+Retain the existing page-level Edit action.
+
+When Edit mode is enabled, allow authorized users to:
+
+- Change GL Account
+- Change Cost Center
+- Change Profit Center
+- Change Project
+- Change WBS Element
+- Change Internal Order
+- Change Tax Code
+- Change allocation percentage
+- Change allocation amount
+- Add a coding split
+- Remove an unposted coding split
+- Copy coding from another line
+- Apply coding to selected invoice lines
+
+Do not allow editing inactive or invalid ERP master-data values.
+
+Use searchable dropdowns backed by imported master data.
+
+When a user changes allocation percentage:
+- Recalculate amount automatically.
+
+When a user changes allocation amount:
+- Recalculate percentage automatically.
+
+Prevent save if:
+- Split percentages do not total 100%.
+- Split amounts do not equal the source accounting amount.
+- A mandatory coding dimension is missing.
+- A selected master-data value is inactive.
+- The overall coding total is out of balance.
+
+Provide inline validation messages.
+
+==================================================
+12. RECONCILIATION RULES
+==================================================
+
+For each source invoice line:
+
+Sum of Coding Line Amounts =
+Source Invoice Line Accounting Amount
+
+For percentage allocation:
+
+Sum of Allocation Percentages = 100%
+
+For the full invoice:
+
+Sum of all coding lines =
+Configured Invoice Accounting Basis
+
+Default accounting basis:
+- Invoice net amount
+
+If tax is posted separately:
+- Tax coding lines must reconcile to invoice tax total.
+
+If freight or other charges are posted separately:
+- Header-charge coding lines must reconcile to the Other Charges total.
+
+If tax/freight are allocated to invoice lines:
+- Include them in the configured accounting basis and clearly show the allocation method.
+
+Display separate reconciliation sections where applicable:
+
+- Net Lines
+- Tax
+- Freight and Other Charges
+- Grand Posting Total
+
+==================================================
+13. RELATIONSHIP BETWEEN INVOICE AND CODING LINES
+==================================================
+
+Every Coding Line must retain:
+
+- Source invoice line ID
+- Source invoice line number
+- Source type
+- Allocation sequence
+- Allocation percentage
+- Allocation amount
+- Derivation source
+- Rule ID/version, where rule-generated
+- PO line reference, where inherited
+- Last modified by
+- Last modified timestamp
+
+Users must always be able to navigate from:
+
+Invoice Line → Related Coding Lines
+
+and:
+
+Coding Line → Source Invoice Line
+
+Use clickable source-line references.
+
+==================================================
+14. HEADER CHARGES, TAX, AND NON-PO LINES
+==================================================
+
+Invoice Lines tab:
+- Show supplier-captured freight, shipping, tax, and miscellaneous lines as invoice lines if they exist as explicit source-document lines.
+- Label lines that do not reference a PO as “Non-PO.”
+- Do not hide them through a separate Non-PO tab.
+
+Coding Lines tab:
+- Show the resulting accounting postings.
+- Header charges may be:
+  - Separate coding lines
+  - Allocated to the largest line
+  - Proportionally allocated
+  - Allocated through a configured business rule
+
+Clearly display the allocation method.
+
+==================================================
+15. EMPTY, LOADING, AND ERROR STATES
+==================================================
+
+Invoice Lines empty state:
+
+“No invoice lines were captured from the source document.”
+
+Actions:
+- Import Lines
+- Edit Invoice
+- View Source Document
+
+Coding Lines empty state:
+
+“No accounting coding lines have been created.”
+
+Actions:
+- Generate from PO
+- Apply Coding Rule
+- Add Coding Line
+
+Loading state:
+- Use table skeletons matching the existing design.
+
+ERP data unavailable:
+- Keep captured invoice lines visible.
+- Show PO Balance as “ERP data unavailable.”
+- Display non-blocking warning unless PO validation is mandatory.
+
+Stale ERP data:
+- Show warning:
+  “PO balances may be outdated. Last ERP sync was 2 days ago.”
+
+==================================================
+16. TABLE USABILITY
+==================================================
+
+The tables may contain many columns.
+
+Implement:
+
+- Sticky table header
+- Sticky Line # and Description columns
+- Horizontal scrolling
+- Column resize
+- Column show/hide selector
+- Saved user column preferences
+- Compact and comfortable density
+- Accessible tooltips
+- Keyboard navigation
+- Full values on hover/focus when text is truncated
+
+Do not rely on color alone for status.
+
+==================================================
+17. ACTIONS
+==================================================
+
+Invoice Lines tab actions:
+
+- XLSX Export
+- Import
+- Edit
+- View Source Document
+- Expand All / Collapse All
+- Column Settings
+
+Coding Lines tab actions:
+
+- XLSX Export
+- Edit Coding
+- Add Coding Line
+- Apply Coding Rule
+- Copy Coding
+- Validate Coding
+- Expand All / Collapse All
+- Column Settings
+
+Only show actions allowed by the user’s role and invoice status.
+
+==================================================
+18. AUDIT TRAIL
+==================================================
+
+Create audit events for:
+
+- Invoice line imported
+- Invoice line edited
+- PO line matched
+- PO match changed
+- Coding inherited from PO
+- Coding generated by rule
+- Coding manually changed
+- Coding line added
+- Coding line removed
+- Allocation changed
+- Coding validation failed
+- Coding reconciliation completed
+- ERP master-data value changed
+- Coding reprocessed
+
+Include:
+- User
+- Date/time
+- Old value
+- New value
+- Source invoice line
+- Coding line
+- Rule/version where applicable
+
+==================================================
+19. SAMPLE DATA FOR THE PROTOTYPE
+==================================================
+
+Use the current invoice example:
+
+Invoice INV-2024-0042
+Supplier: Unknown Supplier
+Total: $2,450.00
+
+Invoice Line 10:
+- Type: Item
+- Description: Dell Laptop - Latitude 5520
+- Qty: 2 EA
+- Unit Price: $400.00
+- Amount: $800.00
+- Tax: $80.00
+- PO: PO-2024-1523, Line 10
+- Match Status: Exact Match
+- Qty Invoiced: 2
+- Qty Open: 8
+- Amount Invoiced: $800.00
+- Amount Open: $3,200.00
+- Coding: Split (2)
+
+Coding lines:
+- 10.1: 50%, $400.00, GL 5100-IT Equipment, CC-1000 IT Dept
+- 10.2: 50%, $400.00, GL 5100-IT Equipment, CC-2000 Finance
+
+Invoice Line 20:
+- Description: Dell Monitor - 27" 4K UHD
+- Qty: 4 EA
+- Unit Price: $150.00
+- Amount: $600.00
+- Tax: $60.00
+- PO: PO-2024-1523, Line 20
+- Match Status: Exact Match
+- Coding: Coded
+
+Invoice Line 30:
+- Description: Wireless Keyboard & Mouse Combo
+- Qty: 10 EA
+- Unit Price: $80.00
+- Amount: $800.00
+- Tax: $80.00
+- PO: PO-2024-1523, Line 30
+- Match Status: Price Variance +45.5%
+- Coding: Split (3)
+- Status: Pending
+
+Invoice Line 40:
+- Type: Service
+- Description: Express Shipping & Handling
+- Amount: $250.00
+- PO Reference: None
+- Match Status: Non-PO
+- Coding: Coded
+- GL: 6200-Freight
+- Cost Center: CC-1000 IT Dept
+
+Ensure all displayed values reconcile to the configured invoice accounting basis.
+
+==================================================
+20. ACCEPTANCE CRITERIA
+==================================================
+
+1. Current All, PO Lines, and Non-PO tabs are removed.
+2. Invoice Lines and Coding Lines tabs are displayed.
+3. Invoice Lines is selected by default.
+4. Invoice Lines displays source-document lines without converting them into accounting splits.
+5. Non-PO lines remain visible in Invoice Lines.
+6. Full GL and Cost Center columns are removed from the default Invoice Lines view.
+7. A compact Coding badge shows whether a line is coded or split.
+8. Clicking the Coding badge opens Coding Lines filtered to the related source line.
+9. PO-linked lines show Qty Invoiced, Qty Open, Amount Invoiced, and Amount Open through a visible compact PO Balance column.
+10. Critical PO balances are not available only through hover.
+11. Expanded invoice rows show detailed PO consumption and projected balance after the current invoice.
+12. Coding Lines displays all accounting distributions.
+13. One invoice line can have multiple coding lines.
+14. Coding Lines retain traceability to source invoice lines.
+15. Coding totals reconcile to the configured invoice accounting basis.
+16. Allocation percentages must equal 100%.
+17. Invalid or incomplete coding is clearly highlighted.
+18. Tax and other charges reconcile independently when configured as separate ERP posting lines.
+19. Existing exception panel, page navigation, approvals, comments, and audit tabs continue to work.
+20. The implementation uses existing Alevate AP design tokens and responsive behavior.
+21. No functionality outside the Line Items section is unintentionally changed.
+22. All new user actions create audit events.
+23. The page works with PO, non-PO, service, credit-note, and adjustment documents.
+24. The UI remains understandable at 1440px and 1920px desktop widths.
+25. The UI remains accessible through keyboard and focus states.
+
+==================================================
+21. IMPLEMENTATION GUIDANCE
+==================================================
+
+Create reusable components rather than hardcoded page-specific UI:
+
+- InvoiceLinesTab
+- InvoiceLinesTable
+- InvoiceLineExpandedDetails
+- POBalanceSummary
+- CodingStatusBadge
+- CodingLinesTab
+- CodingReconciliationSummary
+- CodingLinesTable
+- CodingLineGroup
+- CodingLineEditor
+- CodingValidationBadge
+- AccountingDimensionSelector
+
+Use mock data and service abstractions so the prototype can later connect to backend APIs.
+
+Do not remove existing invoice tabs or the right-side Active Exceptions and Rules Applied panels.
+
+Do not create a third PO Balance tab. PO consumption belongs contextually with the Invoice Lines. Use the visible compact PO Balance column plus expanded details.
+
+The final result should feel like a production-grade enterprise AP product rather than a generic editable table.

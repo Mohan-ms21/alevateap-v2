@@ -70,6 +70,7 @@ import Currencies from "@/pages/settings/master-data/Currencies";
 import PaymentMethods from "@/pages/settings/master-data/PaymentMethods";
 import PaymentTerms from "@/pages/settings/master-data/PaymentTerms";
 import { SettingsProvider } from "@/context/SettingsContext";
+import { FieldSettingsProvider } from "@/context/FieldSettingsContext";
 import { VersionProvider } from "@/context/VersionContext";
 import { ApprovalStoreProvider } from "@/context/ApprovalStoreContext";
 import VersionBanner from "@/components/VersionBanner";
@@ -165,6 +166,7 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <RoleImpersonationProvider>
       <SettingsProvider>
+      <FieldSettingsProvider>
       <VersionProvider>
       <ApprovalStoreProvider>
       <TooltipProvider>
@@ -191,6 +193,7 @@ export default function App() {
       </TooltipProvider>
       </ApprovalStoreProvider>
       </VersionProvider>
+      </FieldSettingsProvider>
       </SettingsProvider>
       </RoleImpersonationProvider>
     </QueryClientProvider>
