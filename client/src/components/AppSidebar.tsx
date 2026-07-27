@@ -190,7 +190,7 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon" data-testid="sidebar-main">
       {/* Header: 9-dot home + ruby-red toggle */}
-      <SidebarHeader className="px-2 py-2 gap-1 border-b border-sidebar-border/60">
+      <SidebarHeader className="flex flex-col p-2 px-2 py-2 gap-1 border-b border-sidebar-border/60 border-t-[color:var(--muted-border)] border-r-[color:var(--muted-border)] border-b-[color:var(--muted-border)] border-l-[color:var(--muted-border)]">
         {/* 9-dot grid = Home button */}
         <SidebarMenu>
           <SidebarMenuItem>
