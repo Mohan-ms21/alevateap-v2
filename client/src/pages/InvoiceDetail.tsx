@@ -4345,6 +4345,13 @@ function InvoiceContent({
   // Inline reply state
   const [replyingToId, setReplyingToId] = useState<string | null>(null);
   const [showAllComments, setShowAllComments] = useState(false);
+  const [expandedReplies, setExpandedReplies] = useState<Set<string>>(new Set());
+  const toggleReplies = (commentId: string) =>
+    setExpandedReplies(prev => {
+      const next = new Set(prev);
+      next.has(commentId) ? next.delete(commentId) : next.add(commentId);
+      return next;
+    });
   const [replyText, setReplyText] = useState('');
   const [auditEventFilter, setAuditEventFilter] = useState("all");
 
@@ -5913,23 +5920,43 @@ function InvoiceContent({
                           </Button>
                         </div>
 
-                        {/* Threaded replies */}
+                        {/* Threaded replies — collapsed by default */}
                         {(comment.replies ?? []).length > 0 && (
-                          <div className="mt-3 space-y-3 pl-4 border-l-2 border-muted">
-                            {(comment.replies ?? []).map(reply => (
-                              <div key={reply.id} className="flex gap-2" data-testid={`reply-${reply.id}`}>
-                                <Avatar className="h-6 w-6 flex-shrink-0 mt-0.5">
-                                  <AvatarFallback className="text-[10px] bg-muted">{reply.userInitials}</AvatarFallback>
-                                </Avatar>
-                                <div className="flex-1 min-w-0 bg-muted/40 rounded-md px-3 py-2">
-                                  <div className="flex items-center gap-2 flex-wrap">
-                                    <span className="text-xs font-semibold">{reply.user}</span>
-                                    <span className="text-[10px] text-muted-foreground">{reply.timestamp}</span>
+                          <div className="mt-2">
+                            <button
+                              className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                              onClick={() => toggleReplies(comment.id)}
+                              data-testid={`button-toggle-replies-${comment.id}`}
+                            >
+                              {expandedReplies.has(comment.id) ? (
+                                <><ChevronUp className="h-3.5 w-3.5" />Hide replies</>
+                              ) : (
+                                <><ChevronDown className="h-3.5 w-3.5" />Show {(comment.replies ?? []).length} {(comment.replies ?? []).length === 1 ? 'reply' : 'replies'}</>
+                              )}
+                            </button>
+                            {expandedReplies.has(comment.id) && (
+                              <div className="mt-2 space-y-2 pl-4 border-l-2 border-muted">
+                                {(comment.replies ?? []).map(reply => (
+                                  <div key={reply.id} className="group/reply flex gap-2" data-testid={`reply-${reply.id}`}>
+                                    <Avatar className="h-6 w-6 flex-shrink-0 mt-0.5">
+                                      <AvatarFallback className="text-[10px] bg-muted">{reply.userInitials}</AvatarFallback>
+                                    </Avatar>
+                                    <div className="flex-1 min-w-0 bg-muted/40 rounded-md px-3 py-2">
+                                      <div className="flex items-center gap-2 flex-wrap">
+                                        <span className="text-xs font-semibold">{reply.user}</span>
+                                        <span className="text-[10px] text-muted-foreground">{reply.timestamp}</span>
+                                      </div>
+                                      <p className="text-sm mt-0.5 leading-relaxed">{renderCommentContent(reply.content)}</p>
+                                      <div className="mt-1 invisible group-hover/reply:visible">
+                                        <Button variant="ghost" size="sm" className="text-xs text-muted-foreground h-6 px-1.5" onClick={() => handleReply(comment)} data-testid={`button-reply-reply-${reply.id}`}>
+                                          <Reply className="h-3 w-3 mr-1" />Reply
+                                        </Button>
+                                      </div>
+                                    </div>
                                   </div>
-                                  <p className="text-sm mt-0.5 leading-relaxed">{renderCommentContent(reply.content)}</p>
-                                </div>
+                                ))}
                               </div>
-                            ))}
+                            )}
                           </div>
                         )}
 
