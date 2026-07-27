@@ -4344,6 +4344,7 @@ function InvoiceContent({
 
   // Inline reply state
   const [replyingToId, setReplyingToId] = useState<string | null>(null);
+  const [showAllComments, setShowAllComments] = useState(false);
   const [replyText, setReplyText] = useState('');
   const [auditEventFilter, setAuditEventFilter] = useState("all");
 
@@ -5885,8 +5886,7 @@ function InvoiceContent({
               {/* Comment list card */}
               <Card>
                 <CardContent className="p-0">
-                  {comments
-                    .slice().reverse()
+                  {(showAllComments ? comments.slice().reverse() : comments.slice().reverse().slice(0, 4))
                     .map((comment, idx, arr) => (
                     <div
                       key={comment.id}
@@ -6006,6 +6006,21 @@ function InvoiceContent({
                   ))}
                 </CardContent>
               </Card>
+
+              {/* Show more / collapse comments */}
+              {comments.length > 4 && (
+                <button
+                  className="w-full text-xs text-muted-foreground hover:text-foreground flex items-center justify-center gap-1.5 py-1 transition-colors"
+                  onClick={() => setShowAllComments(v => !v)}
+                  data-testid="button-show-more-comments"
+                >
+                  {showAllComments ? (
+                    <><ChevronUp className="h-3.5 w-3.5" />Show fewer comments</>
+                  ) : (
+                    <><ChevronDown className="h-3.5 w-3.5" />Show {comments.length - 4} more comment{comments.length - 4 !== 1 ? 's' : ''}</>
+                  )}
+                </button>
+              )}
 
               {/* Compose area — clear mode selector instead of toggle */}
               <Card>
