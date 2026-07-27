@@ -5189,8 +5189,8 @@ function InvoiceContent({
                     ))}
                     {isFieldVisible("h7") && <FieldDisplay label="Supplier ID" value={invoice.supplierId} testId="field-supplier-id" copyable fieldKey="supplierNumber" />}
                     <FieldDisplay label="Supplier Name" value={invoice.supplierName} testId="field-supplier-name-detail" fieldKey="supplierName" />
-                     {ctxCustomFields.filter(cf => cf.section === "Header" && isFieldVisible(cf.id)).map(cf => (
-                       <FieldDisplay key={cf.id} label={cf.label} value={cf.type === "Single Select" ? (cf.options?.[0] ?? "—") : "—"} testId={`custom-field-${cf.id}`} />
+                     {ctxCustomFields.filter(cf => cf.object === "header" && cf.isActive && (savedFieldConfigs[cf.id]?.visibilityInvoiceDetail ?? cf.visibilityInvoiceDetail)).map(cf => (
+                       <FieldDisplay key={cf.id} label={cf.label} value={cf.fieldType === "select" ? (cf.dropdownOptions?.[0] ?? "—") : "—"} testId={`custom-field-${cf.id}`} />
                      ))}
                   </div>
                   <Separator className="my-4" />
