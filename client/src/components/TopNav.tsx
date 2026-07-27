@@ -1,5 +1,4 @@
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,
@@ -11,9 +10,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
-  Bell, Search, User, Settings, LogOut, Moon, Sun,
+  Bell, User, Settings, LogOut, Moon, Sun,
   ChevronDown, Check, AlertTriangle, GitBranch,
 } from "lucide-react";
+import serraLaLogoUrl from "@assets/image_1761264320691.png";
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { HelpButton } from "@/components/GuideManager";
@@ -61,16 +61,9 @@ export default function TopNav({ notificationCount = 3 }: TopNavProps) {
 
   return (
     <header className="flex items-center justify-between gap-2 px-4 py-2 border-b bg-background" data-testid="header-main">
-      {/* Left: Sidebar trigger + search */}
-      <div className="flex items-center gap-3">
-        <div className="relative w-80 max-w-sm hidden md:block">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Search documents, suppliers, PO numbers..."
-            className="pl-9 h-8"
-            data-testid="input-search"
-          />
-        </div>
+      {/* Left: Serrala logo */}
+      <div className="flex items-center">
+        <img src={serraLaLogoUrl} alt="Serrala" className="h-7 object-contain" />
       </div>
 
       {/* Right: Controls */}

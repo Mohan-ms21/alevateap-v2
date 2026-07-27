@@ -25,6 +25,7 @@ import {
   Cpu,
   Scale,
   Menu,
+  Grid3x3,
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import {
@@ -33,7 +34,6 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { Badge } from "@/components/ui/badge";
-import serraLaLogoUrl from "@assets/image_1761264320691.png";
 import { useRoleImpersonation, type ModuleKey } from "@/context/RoleImpersonationContext";
 
 interface NavItem {
@@ -69,27 +69,27 @@ const settingsItem: NavItem = {
   title: "Settings", url: "/settings", icon: Settings, module: "settings",
 };
 
+/** Ruby-red hamburger that toggles sidebar open/closed */
 function NavToggle() {
-  const { toggleSidebar, state } = useSidebar();
+  const { toggleSidebar } = useSidebar();
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <button
           onClick={toggleSidebar}
           data-testid="button-sidebar-toggle"
-          className="flex items-center gap-2 w-full rounded-md px-2 h-8 text-sm text-sidebar-foreground hover:bg-sidebar-accent/15 hover:text-sidebar-foreground transition-colors group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
+          className="flex items-center gap-2 w-full rounded-md px-2 h-8 text-sm hover:bg-sidebar-accent/15 transition-colors group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
         >
-          <Menu className="h-4 w-4 shrink-0" />
-          {state === "expanded" && (
-            <span className="truncate text-xs font-medium text-muted-foreground">
-              Collapse
-            </span>
-          )}
+          <Menu
+            className="h-[18px] w-[18px] shrink-0"
+            style={{ color: "hsl(var(--sidebar-primary))" }}
+          />
+          <span className="truncate text-xs font-medium text-muted-foreground group-data-[collapsible=icon]:hidden">
+            Collapse
+          </span>
         </button>
       </TooltipTrigger>
-      <TooltipContent side="right" className="group-data-[state=expanded]:hidden">
-        {state === "collapsed" ? "Expand" : "Collapse"}
-      </TooltipContent>
+      <TooltipContent side="right">Toggle sidebar</TooltipContent>
     </Tooltip>
   );
 }
@@ -162,26 +162,34 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon" data-testid="sidebar-main">
-      {/* Header: logo + toggle */}
-      <SidebarHeader className="px-2 py-3 gap-1 border-b border-sidebar-border/60">
-        {/* Logo */}
-        <div className="flex items-center justify-center px-1 py-1 group-data-[collapsible=icon]:justify-center">
-          <img
-            src={serraLaLogoUrl}
-            alt="Serrala"
-            className="h-6 object-contain object-left group-data-[collapsible=icon]:hidden"
-          />
-          <img
-            src={serraLaLogoUrl}
-            alt="Serrala"
-            className="h-5 w-5 object-contain object-left hidden group-data-[collapsible=icon]:block"
-          />
-        </div>
-        {/* Collapse / expand toggle */}
+      {/* Header: 9-dot home + ruby-red toggle */}
+      <SidebarHeader className="px-2 py-2 gap-1 border-b border-sidebar-border/60">
+        {/* 9-dot grid = Home button */}
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <SidebarMenuButton
+                  asChild
+                  isActive={location === "/"}
+                  data-testid="nav-home"
+                >
+                  <Link href="/">
+                    <Grid3x3 className="h-4 w-4 shrink-0" />
+                    <span>Home</span>
+                  </Link>
+                </SidebarMenuButton>
+              </TooltipTrigger>
+              <TooltipContent side="right">Home</TooltipContent>
+            </Tooltip>
+          </SidebarMenuItem>
+        </SidebarMenu>
+
+        {/* Ruby-red hamburger collapse/expand */}
         <NavToggle />
       </SidebarHeader>
 
-      {/* Main content */}
+      {/* Main nav */}
       <SidebarContent>
         {renderGroup(mainMenuItems)}
         <SidebarSeparator className="group-data-[collapsible=icon]:mx-1" />
@@ -200,7 +208,7 @@ export function AppSidebar() {
                   <SidebarMenuButton
                     asChild
                     isActive={isActive(settingsItem)}
-                    data-testid={`nav-settings`}
+                    data-testid="nav-settings"
                   >
                     <Link href={settingsItem.url}>
                       <Settings className="h-4 w-4 shrink-0" />
