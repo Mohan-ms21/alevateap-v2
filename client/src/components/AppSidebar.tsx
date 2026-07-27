@@ -105,10 +105,10 @@ function NavToggle() {
         <button
           onClick={toggleSidebar}
           data-testid="button-sidebar-toggle"
-          className="flex items-center gap-2 w-full rounded-md px-2 h-[42px] hover:bg-sidebar-accent/15 transition-colors group-data-[collapsible=icon]:w-[42px] group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0 text-[18px]"
+          className="flex items-center gap-2 w-full rounded-md px-2 h-8 text-sm hover:bg-sidebar-accent/15 transition-colors group-data-[collapsible=icon]:w-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
         >
           <Menu
-            className="h-6 w-6 shrink-0"
+            className="h-[18px] w-[18px] shrink-0"
             style={{ color: "hsl(var(--sidebar-primary))" }}
           />
           <span className="truncate text-xs font-medium text-muted-foreground group-data-[collapsible=icon]:hidden">
@@ -200,10 +200,9 @@ export function AppSidebar() {
                   asChild
                   isActive={location === "/"}
                   data-testid="nav-home"
-                 className="group-data-[collapsible=icon]:!w-[42px] group-data-[collapsible=icon]:!h-[42px]"
                 >
                   <Link href="/">
-                    <NineDotsIcon className="h-[21px] w-[21px] shrink-0" />
+                    <NineDotsIcon className="h-4 w-4 shrink-0" />
                     <span>Home</span>
                   </Link>
                 </SidebarMenuButton>
