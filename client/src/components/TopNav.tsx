@@ -13,7 +13,7 @@ import {
   Bell, User, Settings, LogOut, Moon, Sun,
   ChevronDown, Check, AlertTriangle, GitBranch,
 } from "lucide-react";
-import serraLaLogoUrl from "@assets/image_1761264320691.png";
+import serraLaLogoUrl from "@assets/Logo-Serrala-Vertical-Ruby-4c_1785195812346.jpg";
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { HelpButton } from "@/components/GuideManager";
