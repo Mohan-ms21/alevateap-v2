@@ -90,11 +90,8 @@ const masterDataItems: NavItem[] = [
 const setupMenuItems: NavItem[] = [
   { title: "Business Rules", url: "/rules", icon: Scale, module: "business-rules" },
   { title: "Digital Workforce", url: "/agents", icon: Cpu, badge: "Beta", module: "digital-workforce" },
+  { title: "Settings", url: "/settings", icon: Settings, module: "settings" },
 ];
-
-const settingsItem: NavItem = {
-  title: "Settings", url: "/settings", icon: Settings, module: "settings",
-};
 
 /** Ruby-red hamburger that toggles sidebar open/closed */
 function NavToggle() {
@@ -225,30 +222,6 @@ export function AppSidebar() {
         {renderGroup(setupMenuItems)}
       </SidebarContent>
 
-      {/* Settings pinned to bottom */}
-      {hasModule(settingsItem.module) && (
-        <SidebarFooter className="px-2 py-3 border-t border-sidebar-border/60">
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <SidebarMenuButton
-                    asChild
-                    isActive={isActive(settingsItem)}
-                    data-testid="nav-settings"
-                  >
-                    <Link href={settingsItem.url}>
-                      <Settings className="h-4 w-4 shrink-0" />
-                      <span>Settings</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </TooltipTrigger>
-                <TooltipContent side="right">Settings</TooltipContent>
-              </Tooltip>
-            </SidebarMenuItem>
-          </SidebarMenu>
-        </SidebarFooter>
-      )}
     </Sidebar>
   );
 }
