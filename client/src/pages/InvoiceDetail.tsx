@@ -5,6 +5,7 @@ import { useRoute, Link, useLocation, useSearch } from "wouter";
 import { ArrowLeft, AlertTriangle, CheckCircle, CheckCircle2, Brain, FileText, Download, PanelLeftClose, PanelLeft, ZoomIn, ZoomOut, RotateCw, ChevronLeft, ChevronRight, MessageSquare, Send, Lock, Globe, Bot, ChevronDown, ChevronUp, Lightbulb, Target, Shield, Zap, Mail, Calendar, Building2, CreditCard, Package, User, Clock, Edit2, Copy, ExternalLink, Paperclip, GripVertical, Plus, Trash2, Phone, MapPin, MoreHorizontal, UserPlus, RotateCcw, FastForward, GitBranch, Users, Pause, Play, SkipForward, ArrowUpDown, FileCheck, AlertCircle, AlertOctagon, Ban, RefreshCw, Eye, Flame, List, Receipt, Calculator, FileStack, Contact, Workflow, History, Star, DollarSign, Truck, Info, Cpu, Layers, Database, Gauge, TrendingUp, CheckSquare, ScanLine, Sparkles, AtSign, Reply, ThumbsUp, XCircle, Server, Hash, FileSpreadsheet, Search, Save, Upload, Pencil, X, Check, Flag } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
 import { useFieldSettings } from "@/context/FieldSettingsContext";
+import MatchAndCodeWorkbench from "@/components/invoice/MatchAndCodeWorkbench";
 import { useRoleImpersonation } from "@/context/RoleImpersonationContext";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -87,6 +88,18 @@ interface InvoiceHeader {
   lastHumanProcessor?: string | null;
   entityApManager?: string | null;
   isMultiEntity?: boolean;
+  // Field Settings extended fields
+  paymentMethod?: string;
+  supplierTaxId?: string;
+  iban?: string;
+  deliveryNote?: string;
+  erpDocumentNumber?: string;
+  buyer?: string;
+  requester?: string;
+  paymentBlock?: boolean;
+  routeCode?: string;
+  creditNoteNumber?: string;
+  creditReason?: string;
 }
 
 interface TaxLine {
@@ -1389,7 +1402,7 @@ export default function InvoiceDetail() {
   const [newComment, setNewComment] = useState("");
   const [isInternalComment, setIsInternalComment] = useState(true);
   const [expandedAgentActions, setExpandedAgentActions] = useState<string[]>([]);
-  const [lineSubTab, setLineSubTab] = useState<"invoice-lines" | "coding-lines">("invoice-lines");
+  const [lineSubTab, setLineSubTab] = useState<"invoice-lines" | "match-code">("invoice-lines");
   const [codingSourceLineFilter, setCodingSourceLineFilter] = useState<number | null>(null);
   const [showAddApproverDialog, setShowAddApproverDialog] = useState(false);
   const [selectedInsertPosition, setSelectedInsertPosition] = useState<number>(0);
@@ -1585,15 +1598,30 @@ export default function InvoiceDetail() {
   const openEditHeader = () => {
     setEditHeaderForm({
       invoiceType: invoice.invoiceType,
+      invoiceNumber: invoice.invoiceNumber,
+      supplierName: invoice.supplierName,
       invoiceDate: invoice.invoiceDate,
       receivedDate: invoice.receivedDate,
       postingDate: invoice.postingDate,
       dueDate: invoice.dueDate,
       currency: invoice.currency,
+      totalNetAmount: invoice.totalNetAmount,
+      taxAmount: invoice.taxAmount,
+      totalGrossAmount: invoice.totalGrossAmount,
       paymentTerms: invoice.paymentTerms,
+      paymentMethod: invoice.paymentMethod,
       poNumber: invoice.poNumber,
       contractReference: invoice.contractReference,
       currentAssignee: invoice.currentAssignee,
+      supplierTaxId: invoice.supplierTaxId,
+      iban: invoice.iban,
+      deliveryNote: invoice.deliveryNote,
+      buyer: invoice.buyer,
+      requester: invoice.requester,
+      routeCode: invoice.routeCode,
+      creditNoteNumber: invoice.creditNoteNumber,
+      creditReason: invoice.creditReason,
+      isExpress: invoice.isExpress,
     });
     setIsEditingHeader(true);
     setActiveTab("details");
@@ -1921,6 +1949,17 @@ export default function InvoiceDetail() {
     isExpress: false,
     priority: "normal",
     processingMode: _bd?.processingMode ?? "ai-assisted",
+    paymentMethod: "Bank Transfer",
+    supplierTaxId: "TAX-US-789012",
+    iban: "",
+    deliveryNote: "",
+    erpDocumentNumber: "5100012345",
+    buyer: "Michael Torres",
+    requester: "Sarah Johnson",
+    paymentBlock: false,
+    routeCode: "",
+    creditNoteNumber: "",
+    creditReason: "",
   });
 
   const attachmentsStorageKey = `alevate_attachments_v2_${invoiceId}`;
@@ -5071,42 +5110,67 @@ function InvoiceContent({
                   </div>
                 </CardHeader>
                 <CardContent>
+
+                  {/* ── Group 1: Core Document ────────────────────────────── */}
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Core Document</p>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-4">
+
+                    {/* h2 Document Type — always visible */}
                     {isEditingHeader ? (
                       <div className="space-y-1" data-testid="field-invoice-type">
-                        <p className="text-xs text-muted-foreground">Invoice Type</p>
+                        <p className="text-xs text-muted-foreground">Document Type</p>
                         <Select value={editHeaderForm.invoiceType ?? ""} onValueChange={v => setEditHeaderForm(f => ({ ...f, invoiceType: v }))}>
                           <SelectTrigger data-testid="select-invoice-type"><SelectValue /></SelectTrigger>
                           <SelectContent>
+                            <SelectItem value="PO Invoice">PO Invoice</SelectItem>
+                            <SelectItem value="Non-PO Invoice">Non-PO Invoice</SelectItem>
                             <SelectItem value="Standard Invoice">Standard Invoice</SelectItem>
                             <SelectItem value="Credit Memo">Credit Memo</SelectItem>
                             <SelectItem value="Debit Memo">Debit Memo</SelectItem>
-                            <SelectItem value="Proforma Invoice">Proforma Invoice</SelectItem>
-                            <SelectItem value="Recurring Invoice">Recurring Invoice</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
                     ) : (
-                      <FieldDisplay label="Invoice Type" value={invoice.invoiceType} testId="field-invoice-type" />
+                      <FieldDisplay label="Document Type" value={invoice.invoiceType} testId="field-invoice-type" fieldKey="documentType" />
                     )}
+
+                    {/* h3 Invoice Number — always visible */}
+                    {isEditingHeader ? (
+                      <div className="space-y-1" data-testid="field-invoice-number">
+                        <p className="text-xs text-muted-foreground">Invoice Number</p>
+                        <Input value={editHeaderForm.invoiceNumber ?? ""} onChange={e => setEditHeaderForm(f => ({ ...f, invoiceNumber: e.target.value }))} data-testid="input-invoice-number" />
+                      </div>
+                    ) : (
+                      <FieldDisplay label="Invoice Number" value={invoice.invoiceNumber} testId="field-invoice-number" copyable fieldKey="documentNumber" />
+                    )}
+
+                    {/* h1 Source — always visible, read-only */}
                     <FieldDisplay label="Source" value={invoice.source} testId="field-source" fieldKey="source" />
+
+                    {/* h8 Invoice Date — always visible */}
                     {isEditingHeader ? (
                       <div className="space-y-1" data-testid="field-invoice-date">
-                        <p className="text-xs text-muted-foreground">Document Date</p>
+                        <p className="text-xs text-muted-foreground">Invoice Date</p>
                         <Input type="date" value={editHeaderForm.invoiceDate ?? ""} onChange={e => setEditHeaderForm(f => ({ ...f, invoiceDate: e.target.value }))} data-testid="input-invoice-date" />
                       </div>
                     ) : (
-                      <FieldDisplay label="Document Date" value={new Date(invoice.invoiceDate).toLocaleDateString()} testId="field-invoice-date" icon={<Calendar className="h-3.5 w-3.5" />} fieldKey="documentDate" />
+                      <FieldDisplay label="Invoice Date" value={new Date(invoice.invoiceDate).toLocaleDateString()} testId="field-invoice-date" icon={<Calendar className="h-3.5 w-3.5" />} fieldKey="documentDate" />
                     )}
-                    {(isEditingHeader || isFieldVisible("h9")) && <FieldDisplay label="Received Date" value={new Date(invoice.receivedDate).toLocaleDateString()} testId="field-received-date" icon={<Calendar className="h-3.5 w-3.5" />} fieldKey="receivedDate" />}
-                    {isEditingHeader ? (
+
+                    {/* h9 Received Date — gatable (canEditVisibility), read-only */}
+                    {isFieldVisible("h9") && <FieldDisplay label="Received Date" value={new Date(invoice.receivedDate).toLocaleDateString()} testId="field-received-date" icon={<Calendar className="h-3.5 w-3.5" />} fieldKey="receivedDate" />}
+
+                    {/* h10 Posting Date — gatable, editable */}
+                    {(isEditingHeader || isFieldVisible("h10")) && (isEditingHeader ? (
                       <div className="space-y-1" data-testid="field-posting-date">
                         <p className="text-xs text-muted-foreground">Posting Date</p>
                         <Input type="date" value={editHeaderForm.postingDate ?? ""} onChange={e => setEditHeaderForm(f => ({ ...f, postingDate: e.target.value }))} data-testid="input-posting-date" />
                       </div>
                     ) : (
                       <FieldDisplay label="Posting Date" value={new Date(invoice.postingDate).toLocaleDateString()} testId="field-posting-date" icon={<Calendar className="h-3.5 w-3.5" />} />
-                    )}
+                    ))}
+
+                    {/* h11 Due Date — always visible */}
                     {isEditingHeader ? (
                       <div className="space-y-1" data-testid="field-due-date">
                         <p className="text-xs text-muted-foreground">Due Date</p>
@@ -5115,6 +5179,77 @@ function InvoiceContent({
                     ) : (
                       <FieldDisplay label="Due Date" value={invoice.dueDate ? new Date(invoice.dueDate).toLocaleDateString() : "—"} testId="field-due-date" icon={<Calendar className="h-3.5 w-3.5" />} fieldKey="dueDate" />
                     )}
+
+                    {/* h4 Credit Note Number — gatable, editable */}
+                    {(isEditingHeader || isFieldVisible("h4")) && (isEditingHeader ? (
+                      <div className="space-y-1" data-testid="field-credit-note-number">
+                        <p className="text-xs text-muted-foreground">Credit Note Number</p>
+                        <Input value={editHeaderForm.creditNoteNumber ?? ""} onChange={e => setEditHeaderForm(f => ({ ...f, creditNoteNumber: e.target.value }))} placeholder="e.g. CN-2024-001" data-testid="input-credit-note-number" />
+                      </div>
+                    ) : (
+                      <FieldDisplay label="Credit Note Number" value={invoice.creditNoteNumber || "—"} testId="field-credit-note-number" />
+                    ))}
+
+                    {/* h5 Credit Reason — gatable, editable */}
+                    {(isEditingHeader || isFieldVisible("h5")) && (isEditingHeader ? (
+                      <div className="space-y-1" data-testid="field-credit-reason">
+                        <p className="text-xs text-muted-foreground">Credit Reason</p>
+                        <Input value={editHeaderForm.creditReason ?? ""} onChange={e => setEditHeaderForm(f => ({ ...f, creditReason: e.target.value }))} placeholder="Reason for credit note" data-testid="input-credit-reason" />
+                      </div>
+                    ) : (
+                      <FieldDisplay label="Credit Reason" value={invoice.creditReason || "—"} testId="field-credit-reason" />
+                    ))}
+
+                  </div>
+
+                  <Separator className="my-4" />
+
+                  {/* ── Group 2: Supplier ──────────────────────────────────── */}
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Supplier</p>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-4">
+
+                    {/* h6 Supplier Name — always visible */}
+                    {isEditingHeader ? (
+                      <div className="space-y-1" data-testid="field-supplier-name">
+                        <p className="text-xs text-muted-foreground">Supplier Name</p>
+                        <Input value={editHeaderForm.supplierName ?? ""} onChange={e => setEditHeaderForm(f => ({ ...f, supplierName: e.target.value }))} data-testid="input-supplier-name" />
+                      </div>
+                    ) : (
+                      <FieldDisplay label="Supplier Name" value={invoice.supplierName} testId="field-supplier-name-detail" fieldKey="supplierName" />
+                    )}
+
+                    {/* h7 Supplier ID — gatable, read-only */}
+                    {isFieldVisible("h7") && <FieldDisplay label="Supplier ID" value={invoice.supplierId} testId="field-supplier-id" copyable fieldKey="supplierNumber" />}
+
+                    {/* h21 Supplier Tax Registration Number — gatable, editable */}
+                    {(isEditingHeader || isFieldVisible("h21")) && (isEditingHeader ? (
+                      <div className="space-y-1" data-testid="field-supplier-tax-id">
+                        <p className="text-xs text-muted-foreground">Supplier Tax Reg. Number</p>
+                        <Input value={editHeaderForm.supplierTaxId ?? ""} onChange={e => setEditHeaderForm(f => ({ ...f, supplierTaxId: e.target.value }))} data-testid="input-supplier-tax-id" />
+                      </div>
+                    ) : (
+                      <FieldDisplay label="Supplier Tax Reg. Number" value={invoice.supplierTaxId || "—"} testId="field-supplier-tax-id" />
+                    ))}
+
+                    {/* h22 IBAN — gatable (default hidden), editable */}
+                    {(isEditingHeader || isFieldVisible("h22")) && (isEditingHeader ? (
+                      <div className="space-y-1" data-testid="field-iban">
+                        <p className="text-xs text-muted-foreground">IBAN <span className="text-xs text-amber-600 dark:text-amber-400">🔒 Sensitive</span></p>
+                        <Input value={editHeaderForm.iban ?? ""} onChange={e => setEditHeaderForm(f => ({ ...f, iban: e.target.value }))} placeholder="e.g. DE89 3704 0044 0532 0130 00" data-testid="input-iban" />
+                      </div>
+                    ) : (
+                      <FieldDisplay label="IBAN" value={invoice.iban ? `****${invoice.iban.slice(-4)}` : "—"} testId="field-iban" />
+                    ))}
+
+                  </div>
+
+                  <Separator className="my-4" />
+
+                  {/* ── Group 3: Financial ─────────────────────────────────── */}
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Financial</p>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-4">
+
+                    {/* h12 Currency — always visible */}
                     {isEditingHeader ? (
                       <div className="space-y-1" data-testid="field-currency">
                         <p className="text-xs text-muted-foreground">Currency</p>
@@ -5132,7 +5267,25 @@ function InvoiceContent({
                     ) : (
                       <FieldDisplay label="Currency" value={invoice.currency} testId="field-currency" fieldKey="currency" />
                     )}
-                    {isEditingHeader ? (
+
+                    {/* h13 Total Net Amount — always visible */}
+                    <FieldDisplay label="Total Net Amount" value={formatCurrency(invoice.totalNetAmount)} testId="field-total-net-amount" />
+
+                    {/* h14 Tax Amount — gatable, editable */}
+                    {(isEditingHeader || isFieldVisible("h14")) && (isEditingHeader ? (
+                      <div className="space-y-1" data-testid="field-tax-amount">
+                        <p className="text-xs text-muted-foreground">Tax Amount</p>
+                        <Input type="number" value={editHeaderForm.taxAmount ?? ""} onChange={e => setEditHeaderForm(f => ({ ...f, taxAmount: parseFloat(e.target.value) || 0 }))} data-testid="input-tax-amount" />
+                      </div>
+                    ) : (
+                      <FieldDisplay label="Tax Amount" value={formatCurrency(invoice.taxAmount)} testId="field-tax-amount" />
+                    ))}
+
+                    {/* h15 Total Gross Amount — always visible */}
+                    <FieldDisplay label="Total Gross Amount" value={formatCurrency(invoice.totalGrossAmount)} testId="field-total-gross-amount" />
+
+                    {/* h18 Payment Terms — gatable, editable */}
+                    {(isEditingHeader || isFieldVisible("h18")) && (isEditingHeader ? (
                       <div className="space-y-1" data-testid="field-payment-terms">
                         <p className="text-xs text-muted-foreground">Payment Terms</p>
                         <Select value={editHeaderForm.paymentTerms ?? ""} onValueChange={v => setEditHeaderForm(f => ({ ...f, paymentTerms: v }))}>
@@ -5150,10 +5303,104 @@ function InvoiceContent({
                       </div>
                     ) : (
                       <FieldDisplay label="Payment Terms" value={invoice.paymentTerms} testId="field-payment-terms" icon={<CreditCard className="h-3.5 w-3.5" />} />
+                    ))}
+
+                    {/* h19 Payment Method — gatable, editable */}
+                    {(isEditingHeader || isFieldVisible("h19")) && (isEditingHeader ? (
+                      <div className="space-y-1" data-testid="field-payment-method">
+                        <p className="text-xs text-muted-foreground">Payment Method</p>
+                        <Select value={editHeaderForm.paymentMethod ?? ""} onValueChange={v => setEditHeaderForm(f => ({ ...f, paymentMethod: v }))}>
+                          <SelectTrigger data-testid="select-payment-method"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="Bank Transfer">Bank Transfer</SelectItem>
+                            <SelectItem value="Check">Check</SelectItem>
+                            <SelectItem value="ACH">ACH</SelectItem>
+                            <SelectItem value="Wire Transfer">Wire Transfer</SelectItem>
+                            <SelectItem value="Credit Card">Credit Card</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    ) : (
+                      <FieldDisplay label="Payment Method" value={invoice.paymentMethod || "—"} testId="field-payment-method" icon={<CreditCard className="h-3.5 w-3.5" />} />
+                    ))}
+
+                    {/* h29 Payment Block — gatable, read-only badge */}
+                    {isFieldVisible("h29") && (
+                      <div className="space-y-1" data-testid="field-payment-block" data-field-key="paymentBlock">
+                        <p className="text-xs text-muted-foreground">Payment Block</p>
+                        <Badge variant={invoice.paymentBlock ? "destructive" : "secondary"} className="text-xs">
+                          {invoice.paymentBlock ? "Blocked" : "Not Blocked"}
+                        </Badge>
+                      </div>
                     )}
-                    {isEditingHeader ? (
+
+                  </div>
+
+                  <Separator className="my-4" />
+
+                  {/* ── Group 4: References ────────────────────────────────── */}
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">References</p>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-4">
+
+                    {/* h16 PO Number — gatable, editable */}
+                    {(isEditingHeader || isFieldVisible("h16")) && (isEditingHeader ? (
+                      <div className="space-y-1" data-testid="field-po-number">
+                        <p className="text-xs text-muted-foreground">PO Number</p>
+                        <Input value={editHeaderForm.poNumber ?? ""} onChange={e => setEditHeaderForm(f => ({ ...f, poNumber: e.target.value }))} placeholder="e.g. PO-2024-1523" data-testid="input-po-number" />
+                      </div>
+                    ) : (
+                      <FieldDisplay label="PO Number" value={invoice.poNumber} testId="field-po-number" icon={<Package className="h-3.5 w-3.5" />} linkable fieldKey="poNumber" />
+                    ))}
+
+                    {/* h17 Contract Reference — gatable, editable */}
+                    {(isEditingHeader || isFieldVisible("h17")) && (isEditingHeader ? (
+                      <div className="space-y-1" data-testid="field-contract">
+                        <p className="text-xs text-muted-foreground">Contract Reference</p>
+                        <Input value={editHeaderForm.contractReference ?? ""} onChange={e => setEditHeaderForm(f => ({ ...f, contractReference: e.target.value }))} placeholder="e.g. CTR-2024-0099" data-testid="input-contract-ref" />
+                      </div>
+                    ) : (
+                      <FieldDisplay label="Contract Reference" value={invoice.contractReference || "—"} testId="field-contract" />
+                    ))}
+
+                    {/* h23 Delivery Note — gatable, editable */}
+                    {(isEditingHeader || isFieldVisible("h23")) && (isEditingHeader ? (
+                      <div className="space-y-1" data-testid="field-delivery-note">
+                        <p className="text-xs text-muted-foreground">Delivery Note</p>
+                        <Input value={editHeaderForm.deliveryNote ?? ""} onChange={e => setEditHeaderForm(f => ({ ...f, deliveryNote: e.target.value }))} placeholder="e.g. DN-2024-001" data-testid="input-delivery-note" />
+                      </div>
+                    ) : (
+                      <FieldDisplay label="Delivery Note" value={invoice.deliveryNote || "—"} testId="field-delivery-note" fieldKey="deliveryNote" />
+                    ))}
+
+                    {/* h24 ERP Document Number — gatable, read-only */}
+                    {isFieldVisible("h24") && <FieldDisplay label="ERP Document Number" value={invoice.erpDocumentNumber || "—"} testId="field-erp-doc-number" copyable />}
+
+                  </div>
+
+                  <Separator className="my-4" />
+
+                  {/* ── Group 5: Organization ──────────────────────────────── */}
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Organization</p>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-4">
+
+                    {/* h25 Entity — always visible, read-only */}
+                    <FieldDisplay label="Entity" value={invoice.entityName || "Alevate Corp - US"} testId="field-entity-name" />
+
+                    {/* Company Code — always visible, read-only */}
+                    <FieldDisplay label="Company Code" value={invoice.companyCode || "1000"} testId="field-company-code" icon={<Building2 className="h-3.5 w-3.5" />} />
+
+                    {/* h26 ERP System — gatable, read-only */}
+                    {isFieldVisible("h26") && (
+                      <div className="space-y-1" data-testid="field-erp-system" data-field-key="erpProfile">
+                        <p className="text-xs text-muted-foreground">ERP System</p>
+                        <Badge className="bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">SAP S/4HANA</Badge>
+                      </div>
+                    )}
+
+                    {/* h20 Current Assignee — gatable, editable */}
+                    {(isEditingHeader || isFieldVisible("h20")) && (isEditingHeader ? (
                       <div className="space-y-1" data-testid="field-assignee">
-                        <p className="text-xs text-muted-foreground">Case Owner</p>
+                        <p className="text-xs text-muted-foreground">Current Assignee</p>
                         <Select value={editHeaderForm.currentAssignee ?? ""} onValueChange={v => setEditHeaderForm(f => ({ ...f, currentAssignee: v }))}>
                           <SelectTrigger data-testid="select-assignee"><SelectValue /></SelectTrigger>
                           <SelectContent>
@@ -5166,42 +5413,69 @@ function InvoiceContent({
                         </Select>
                       </div>
                     ) : (
-                      <FieldDisplay label="Case Owner" value={invoice.currentAssignee} testId="field-assignee" icon={<User className="h-3.5 w-3.5" />} />
-                    )}
-                  </div>
-                  <Separator className="my-4" />
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-4">
-                    {isEditingHeader ? (
-                      <div className="space-y-1" data-testid="field-po-number">
-                        <p className="text-xs text-muted-foreground">PO Number</p>
-                        <Input value={editHeaderForm.poNumber ?? ""} onChange={e => setEditHeaderForm(f => ({ ...f, poNumber: e.target.value }))} placeholder="e.g. PO-2024-1523" data-testid="input-po-number" />
-                      </div>
-                    ) : (
-                      <FieldDisplay label="PO Number" value={invoice.poNumber} testId="field-po-number" icon={<Package className="h-3.5 w-3.5" />} linkable fieldKey="poNumber" />
-                    )}
-                    {(isEditingHeader || isFieldVisible("h17")) && (isEditingHeader ? (
-                      <div className="space-y-1" data-testid="field-contract">
-                        <p className="text-xs text-muted-foreground">Contract Reference</p>
-                        <Input value={editHeaderForm.contractReference ?? ""} onChange={e => setEditHeaderForm(f => ({ ...f, contractReference: e.target.value }))} placeholder="e.g. CTR-2024-0099" data-testid="input-contract-ref" />
-                      </div>
-                    ) : (
-                      <FieldDisplay label="Contract Reference" value={invoice.contractReference || "—"} testId="field-contract" />
+                      <FieldDisplay label="Current Assignee" value={invoice.currentAssignee} testId="field-assignee" icon={<User className="h-3.5 w-3.5" />} />
                     ))}
-                    {isFieldVisible("h7") && <FieldDisplay label="Supplier ID" value={invoice.supplierId} testId="field-supplier-id" copyable fieldKey="supplierNumber" />}
-                    <FieldDisplay label="Supplier Name" value={invoice.supplierName} testId="field-supplier-name-detail" fieldKey="supplierName" />
-                     {ctxCustomFields.filter(cf => cf.object === "header" && cf.isActive && (savedFieldConfigs[cf.id]?.visibilityInvoiceDetail ?? cf.visibilityInvoiceDetail)).map(cf => (
-                       <FieldDisplay key={cf.id} label={cf.label} value={cf.fieldType === "select" ? (cf.dropdownOptions?.[0] ?? "—") : "—"} testId={`custom-field-${cf.id}`} />
-                     ))}
+
+                    {/* h27 Buyer — gatable, editable */}
+                    {(isEditingHeader || isFieldVisible("h27")) && (isEditingHeader ? (
+                      <div className="space-y-1" data-testid="field-buyer">
+                        <p className="text-xs text-muted-foreground">Buyer</p>
+                        <Input value={editHeaderForm.buyer ?? ""} onChange={e => setEditHeaderForm(f => ({ ...f, buyer: e.target.value }))} data-testid="input-buyer" />
+                      </div>
+                    ) : (
+                      <FieldDisplay label="Buyer" value={invoice.buyer || "—"} testId="field-buyer" icon={<User className="h-3.5 w-3.5" />} />
+                    ))}
+
+                    {/* h28 Requester — gatable, editable */}
+                    {(isEditingHeader || isFieldVisible("h28")) && (isEditingHeader ? (
+                      <div className="space-y-1" data-testid="field-requester">
+                        <p className="text-xs text-muted-foreground">Requester</p>
+                        <Input value={editHeaderForm.requester ?? ""} onChange={e => setEditHeaderForm(f => ({ ...f, requester: e.target.value }))} data-testid="input-requester" />
+                      </div>
+                    ) : (
+                      <FieldDisplay label="Requester" value={invoice.requester || "—"} testId="field-requester" icon={<User className="h-3.5 w-3.5" />} />
+                    ))}
+
+                    {/* h32 Route Code — gatable, editable */}
+                    {(isEditingHeader || isFieldVisible("h32")) && (isEditingHeader ? (
+                      <div className="space-y-1" data-testid="field-route-code">
+                        <p className="text-xs text-muted-foreground">Route Code</p>
+                        <Input value={editHeaderForm.routeCode ?? ""} onChange={e => setEditHeaderForm(f => ({ ...f, routeCode: e.target.value }))} placeholder="e.g. ROUTE-A1" data-testid="input-route-code" />
+                      </div>
+                    ) : (
+                      <FieldDisplay label="Route Code" value={invoice.routeCode || "—"} testId="field-route-code" />
+                    ))}
+
+                    {/* h33 Express Invoice — gatable */}
+                    {(isEditingHeader || isFieldVisible("h33")) && (
+                      <div className="space-y-1" data-testid="field-express-invoice">
+                        <p className="text-xs text-muted-foreground">Express Invoice</p>
+                        {isEditingHeader ? (
+                          <button
+                            type="button"
+                            onClick={() => setEditHeaderForm(f => ({ ...f, isExpress: !f.isExpress }))}
+                            className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border font-medium transition-colors ${editHeaderForm.isExpress ? "bg-amber-100 text-amber-700 border-amber-300" : "bg-muted text-muted-foreground border-border"}`}
+                            data-testid="toggle-express-invoice"
+                          >
+                            <Zap className="h-3 w-3" />{editHeaderForm.isExpress ? "Yes" : "No"}
+                          </button>
+                        ) : (
+                          <Badge variant={invoice.isExpress ? "default" : "secondary"} className={`text-xs ${invoice.isExpress ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400" : ""}`}>
+                            <Zap className="h-3 w-3 mr-1" />{invoice.isExpress ? "Yes — Express" : "No"}
+                          </Badge>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Custom header fields */}
+                    {ctxCustomFields.filter(cf => cf.object === "header" && cf.isActive && (savedFieldConfigs[cf.id]?.visibilityInvoiceDetail ?? cf.visibilityInvoiceDetail)).map(cf => (
+                      <FieldDisplay key={cf.id} label={cf.label} value={cf.fieldType === "select" ? (cf.dropdownOptions?.[0] ?? "—") : "—"} testId={`custom-field-${cf.id}`} />
+                    ))}
+
                   </div>
-                  <Separator className="my-4" />
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-4">
-                    <FieldDisplay label="Document Type" value="RE - Invoice" testId="field-doc-type" fieldKey="documentType" />
-                    <FieldDisplay label="Company Code" value="1000" testId="field-company-code" icon={<Building2 className="h-3.5 w-3.5" />} />
-                    <FieldDisplay label="Entity Name" value="Alevate Corp - US" testId="field-entity-name" />
-                    <FieldDisplay label="Internal Reference" value={`INT-${invoice.invoiceNumber.replace("INV-", "")}`} testId="field-internal-ref" copyable />
-                    <FieldDisplay label="Supplier Invoice Num" value={`SI-${invoice.invoiceNumber.split("-").pop()}`} testId="field-supplier-inv-num" fieldKey="documentNumber" />
-                  </div>
+
                 </CardContent>
+
               </Card>
 
               <Card data-testid="card-erp-posting-preview" id="section-erp-preview">
@@ -5252,8 +5526,8 @@ function InvoiceContent({
                           <Button variant={lineSubTab === "invoice-lines" ? "secondary" : "ghost"} size="sm" className="h-7 text-xs" onClick={() => setLineSubTab("invoice-lines")} data-testid="button-tab-invoice-lines">
                             <Receipt className="h-3 w-3 mr-1" />Invoice Lines ({lineItems.length})
                           </Button>
-                          <Button variant={lineSubTab === "coding-lines" ? "secondary" : "ghost"} size="sm" className="h-7 text-xs" onClick={() => setLineSubTab("coding-lines")} data-testid="button-tab-coding-lines">
-                            <Calculator className="h-3 w-3 mr-1" />Coding Lines ({codingLines.length})
+                          <Button variant={lineSubTab === "match-code" ? "secondary" : "ghost"} size="sm" className="h-7 text-xs" onClick={() => setLineSubTab("match-code")} data-testid="button-tab-match-code">
+                            <Layers className="h-3 w-3 mr-1" />Match &amp; Code ({lineItems.length})
                           </Button>
                         </div>
                       )}
@@ -5272,12 +5546,9 @@ function InvoiceContent({
                           <Button variant="ghost" size="sm" onClick={onStartEditLines} data-testid="button-start-edit-lines"><Pencil className="h-4 w-4 mr-1" />Edit</Button>
                         </>
                       ))}
-                      {lineSubTab === "coding-lines" && !isEditingLines && (
+                      {lineSubTab === "match-code" && !isEditingLines && (
                         <>
-                          <Button variant="ghost" size="sm" data-testid="button-export-coding"><Download className="h-4 w-4 mr-1" />XLSX</Button>
-                          <Button variant="ghost" size="sm" data-testid="button-validate-coding"><Check className="h-4 w-4 mr-1" />Validate</Button>
-                          <Button variant="ghost" size="sm" data-testid="button-add-coding-line"><Plus className="h-4 w-4 mr-1" />Add Coding Line</Button>
-                          <Button variant="ghost" size="sm" data-testid="button-edit-coding"><Pencil className="h-4 w-4 mr-1" />Edit Coding</Button>
+                          <Button variant="ghost" size="sm" data-testid="button-export-workbench"><Download className="h-4 w-4 mr-1" />Export</Button>
                         </>
                       )}
                     </div>
@@ -5294,15 +5565,16 @@ function InvoiceContent({
                           <TableHead className="w-[50px]">#</TableHead>
                           <TableHead className="w-[70px]">Type</TableHead>
                           <TableHead>Description</TableHead>
-                          <TableHead className="text-right w-[70px]">Qty</TableHead>
-                          <TableHead className="w-[55px]">UOM</TableHead>
+                          {(isEditingLines || isFieldVisible("l4")) && <TableHead className="text-right w-[70px]">Qty</TableHead>}
+                          {(isEditingLines || isFieldVisible("l5")) && <TableHead className="w-[55px]">UOM</TableHead>}
                           <TableHead className="text-right w-[100px]">Unit Price</TableHead>
                           <TableHead className="text-right w-[100px]">Amount</TableHead>
-                          <TableHead className="text-right w-[80px]">Tax</TableHead>
-                          <TableHead className="w-[100px]">PO Ref</TableHead>
-                          {!isEditingLines && <TableHead className="w-[90px]">Match Status</TableHead>}
-                          {!isEditingLines && <TableHead className="w-[150px]">PO Balance</TableHead>}
-                          {!isEditingLines && <TableHead className="w-[110px]">Coding</TableHead>}
+                          {(isEditingLines || isFieldVisible("l8")) && <TableHead className="text-right w-[80px]">Tax</TableHead>}
+                          {(isEditingLines || isFieldVisible("l16")) && <TableHead className="w-[100px]">PO Ref</TableHead>}
+                          {!isEditingLines && isFieldVisible("l22") && <TableHead className="w-[100px]">Match Status</TableHead>}
+                          {!isEditingLines && <TableHead className="w-[115px]">Coding</TableHead>}
+                          {!isEditingLines && <TableHead className="w-[140px]">Approval</TableHead>}
+                          {!isEditingLines && <TableHead className="w-[130px]">PO Balance</TableHead>}
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -5348,14 +5620,14 @@ function InvoiceContent({
                                   )}
                                   {!isEditingLines && !line.isPOLine && <span className="text-xs text-amber-600 dark:text-amber-400">Non-PO Line</span>}
                                 </TableCell>
-                                <TableCell className="text-right">
+                                {(isEditingLines || isFieldVisible("l4")) && <TableCell className="text-right">
                                   {isEditingLines ? (
                                     <Input type="number" value={edQty} onChange={e => setField("quantity", parseFloat(e.target.value) || 0)} className="h-7 text-xs text-right w-16" data-testid={`input-edit-qty-${line.id}`} />
                                   ) : (
                                     <span className="font-mono">{line.quantity}</span>
                                   )}
-                                </TableCell>
-                                <TableCell className="text-muted-foreground">{line.uom}</TableCell>
+                                </TableCell>}
+                                {(isEditingLines || isFieldVisible("l5")) && <TableCell className="text-muted-foreground">{line.uom}</TableCell>}
                                 <TableCell className="text-right">
                                   {isEditingLines ? (
                                     <Input type="number" value={edUP} onChange={e => setField("unitPrice", parseFloat(e.target.value) || 0)} className="h-7 text-xs text-right w-20" data-testid={`input-edit-up-${line.id}`} />
@@ -5370,15 +5642,15 @@ function InvoiceContent({
                                     formatCurrency(line.lineAmount)
                                   )}
                                 </TableCell>
-                                <TableCell className="text-right">
+                                {(isEditingLines || isFieldVisible("l8")) && <TableCell className="text-right">
                                   {isEditingLines ? (
                                     <Input type="number" value={edTR} onChange={e => setField("taxRate", parseFloat(e.target.value) || 0)} className="h-7 text-xs text-right w-16" data-testid={`input-edit-taxrate-${line.id}`} />
                                   ) : (
                                     <span className="font-mono text-xs">{formatCurrency(line.taxAmount)}<span className="text-muted-foreground ml-1">({line.taxRate}%)</span></span>
                                   )}
-                                </TableCell>
-                                <TableCell className="text-xs font-mono">{line.poNumber ? `${line.poNumber}:${line.poLineRef}` : "—"}</TableCell>
-                                {!isEditingLines && (
+                                </TableCell>}
+                                {(isEditingLines || isFieldVisible("l16")) && <TableCell className="text-xs font-mono">{line.poNumber ? `${line.poNumber}:${line.poLineRef}` : "—"}</TableCell>}
+                                {!isEditingLines && isFieldVisible("l22") && (
                                   <TableCell>
                                     {line.variance ? (
                                       <Badge variant="destructive" className="text-xs">Price Variance</Badge>
@@ -5411,7 +5683,7 @@ function InvoiceContent({
                                       <Badge
                                         variant="secondary"
                                         className={`text-xs cursor-pointer gap-1 ${badge.className}`}
-                                        onClick={() => { setLineSubTab("coding-lines"); setCodingSourceLineFilter(line.lineNumber); }}
+                                        onClick={() => { setLineSubTab("match-code"); setCodingSourceLineFilter(line.lineNumber); }}
                                         data-testid={`badge-coding-${line.id}`}
                                       >
                                         {badge.showSplitIcon && <GitBranch className="h-3 w-3" />}
@@ -5531,135 +5803,9 @@ function InvoiceContent({
                     </div>
                   </div>
                   </>) : (
-                  /* ── Coding Lines Tab ─────────────────────────────────── */
-                  <div>
-                    <div className="px-4 pt-4 pb-3 border-b bg-muted/20">
-                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Reconciliation Summary</p>
-                      <div className="grid grid-cols-4 gap-3">
-                        {(() => {
-                          const codingTotal = codingLines.reduce((s, c) => s + c.amount, 0);
-                          return (<>
-                            <div className="rounded-md border bg-white dark:bg-gray-950 px-3 py-2">
-                              <div className="flex items-center gap-1 text-xs text-muted-foreground mb-1">
-                                <span>Invoice Accounting Basis</span>
-                                <Tooltip><TooltipTrigger><Info className="h-3 w-3" /></TooltipTrigger>
-                                  <TooltipContent className="max-w-xs text-xs">The amount that must be distributed across accounting coding lines. By default, this is the invoice net amount.</TooltipContent>
-                                </Tooltip>
-                              </div>
-                              <p className="text-base font-semibold font-mono">{formatCurrency(codingTotal)}</p>
-                            </div>
-                            <div className="rounded-md border bg-white dark:bg-gray-950 px-3 py-2">
-                              <p className="text-xs text-muted-foreground mb-1">Coding Lines Total</p>
-                              <p className="text-base font-semibold font-mono">{formatCurrency(codingTotal)}</p>
-                            </div>
-                            <div className="rounded-md border bg-white dark:bg-gray-950 px-3 py-2">
-                              <p className="text-xs text-muted-foreground mb-1">Difference</p>
-                              <p className="text-base font-semibold font-mono text-[#30914c]">{formatCurrency(0)}</p>
-                            </div>
-                            <div className="rounded-md border bg-[#30914c]/10 border-[#30914c]/30 px-3 py-2">
-                              <p className="text-xs text-muted-foreground mb-1">Status</p>
-                              <div className="flex items-center gap-1.5">
-                                <CheckCircle2 className="h-4 w-4 text-[#30914c]" />
-                                <span className="text-sm font-semibold text-[#30914c]">Reconciled</span>
-                              </div>
-                            </div>
-                          </>);
-                        })()}
-                      </div>
-                    </div>
-                    {codingSourceLineFilter !== null && (
-                      <div className="flex items-center gap-2 px-4 py-2 border-b bg-amber-50/50 dark:bg-amber-950/20">
-                        <span className="text-xs text-muted-foreground">Filtered by source line:</span>
-                        <Badge variant="secondary" className="text-xs">Invoice Line {codingSourceLineFilter}</Badge>
-                        <Button variant="ghost" size="sm" className="h-5 text-xs px-1.5" onClick={() => setCodingSourceLineFilter(null)}>
-                          <X className="h-3 w-3 mr-0.5" />Clear
-                        </Button>
-                      </div>
-                    )}
-                    {Object.entries(
-                      (codingSourceLineFilter !== null
-                        ? codingLines.filter(c => c.sourceLineNumber === codingSourceLineFilter)
-                        : codingLines
-                      ).reduce((groups, cl) => {
-                        const key = String(cl.sourceLineNumber);
-                        if (!groups[key]) groups[key] = [];
-                        groups[key].push(cl);
-                        return groups;
-                      }, {} as Record<string, CodingLine[]>)
-                    ).map(([, lines]) => {
-                      const first = lines[0];
-                      const groupTotal = lines.reduce((s, l) => s + l.amount, 0);
-                      const allValid = lines.every(l => l.validationStatus === "Valid" || l.validationStatus === "Ready for Posting");
-                      return (
-                        <div key={first.sourceLineNumber} className="border-b last:border-b-0">
-                          <div className="flex items-center justify-between px-4 py-2 bg-muted/30">
-                            <div className="flex items-center gap-2 text-xs">
-                              <GitBranch className="h-3.5 w-3.5 text-muted-foreground" />
-                              <span className="text-muted-foreground">Invoice Line {first.sourceLineNumber}</span>
-                              <span className="font-semibold">— {first.sourceDesc}</span>
-                              <Badge variant="outline" className="text-xs">{lines.length} coding {lines.length === 1 ? 'line' : 'lines'}</Badge>
-                            </div>
-                            <div className="flex items-center gap-3">
-                              <span className="font-mono text-xs font-semibold">{formatCurrency(groupTotal)}</span>
-                              <Badge variant={allValid ? "default" : "secondary"} className={`text-xs ${allValid ? 'bg-[#30914c] hover:bg-[#30914c]/90 text-white' : 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'}`}>
-                                {allValid ? 'Valid' : 'Pending Validation'}
-                              </Badge>
-                            </div>
-                          </div>
-                          <Table>
-                            <TableHeader>
-                              <TableRow className="bg-muted/10">
-                                <TableHead className="w-[70px] text-xs">Line</TableHead>
-                                <TableHead className="text-xs">Description</TableHead>
-                                <TableHead className="text-xs w-[110px]">Source</TableHead>
-                                <TableHead className="text-right text-xs w-[70px]">Alloc %</TableHead>
-                                <TableHead className="text-right text-xs w-[100px]">Amount</TableHead>
-                                <TableHead className="text-xs w-[160px]">GL Account</TableHead>
-                                <TableHead className="text-xs w-[140px]">Cost Center</TableHead>
-                                <TableHead className="text-xs w-[130px]">Coding Source</TableHead>
-                                <TableHead className="text-xs w-[140px]">Validation</TableHead>
-                              </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                              {lines.map(cl => (
-                                <TableRow key={cl.id} data-testid={`coding-row-${cl.id}`}>
-                                  <TableCell className="font-mono text-xs text-muted-foreground">{cl.lineRef}</TableCell>
-                                  <TableCell className="text-xs">{cl.description}</TableCell>
-                                  <TableCell><Badge variant="outline" className="text-xs">{cl.source}</Badge></TableCell>
-                                  <TableCell className="text-right font-mono text-xs">{cl.allocationPct}%</TableCell>
-                                  <TableCell className="text-right font-mono text-xs font-medium">{formatCurrency(cl.amount)}</TableCell>
-                                  <TableCell className="font-mono text-xs">{cl.glAccount}</TableCell>
-                                  <TableCell className="text-xs">{cl.costCenter}</TableCell>
-                                  <TableCell>
-                                    <span className={`text-xs px-1.5 py-0.5 rounded font-medium ${
-                                      cl.codingSource === "Inherited from PO" ? "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400" :
-                                      cl.codingSource === "Business Rule" ? "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400" :
-                                      "bg-muted text-muted-foreground"
-                                    }`}>{cl.codingSource}</span>
-                                  </TableCell>
-                                  <TableCell>
-                                    <span className={`text-xs px-1.5 py-0.5 rounded font-medium ${
-                                      cl.validationStatus === "Valid" || cl.validationStatus === "Ready for Posting"
-                                        ? "bg-[#30914c]/10 text-[#30914c]"
-                                        : cl.validationStatus === "ERP Validation Pending"
-                                        ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
-                                        : "bg-destructive/10 text-destructive"
-                                    }`}>{cl.validationStatus}</span>
-                                  </TableCell>
-                                </TableRow>
-                              ))}
-                            </TableBody>
-                          </Table>
-                        </div>
-                      );
-                    })}
-                    <div className="flex justify-between items-center p-4 border-t bg-muted/20">
-                      <p className="text-sm text-muted-foreground">{codingLines.length} coding line{codingLines.length !== 1 ? 's' : ''}</p>
-                      <div className="text-right">
-                        <p className="text-sm text-muted-foreground">Coding Total</p>
-                        <p className="text-lg font-semibold">{formatCurrency(codingLines.reduce((s, c) => s + c.amount, 0))}</p>
-                      </div>
-                    </div>
+                  /* ── Match & Code Workbench ───────────────────────────────────────────── */
+                  <div className="overflow-hidden">
+                    <MatchAndCodeWorkbench focusLineId={codingSourceLineFilter ? `wbl-${codingSourceLineFilter}` : null} />
                   </div>
                   )}
                 </CardContent>
@@ -5689,18 +5835,18 @@ function InvoiceContent({
                   <Table>
                     <TableHeader>
                       <TableRow className="bg-muted/30">
-                        <TableHead>Tax Code</TableHead>
+                        {isFieldVisible("t5") && <TableHead>Tax Code</TableHead>}
                         <TableHead>Description</TableHead>
                         {isFieldVisible("t4") && <TableHead>Jurisdiction</TableHead>}
                         {isFieldVisible("t6") && <TableHead className="text-right">Rate %</TableHead>}
                         {isFieldVisible("t7") && <TableHead className="text-right">Base Amount</TableHead>}
-                        <TableHead className="text-right">Tax Amount</TableHead>
+                        {isFieldVisible("t8") && <TableHead className="text-right">Tax Amount</TableHead>}
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {(isEditingTax ? editingTaxLines : invoiceTaxSummary).map((tax, idx) => (
                         <TableRow key={idx} data-testid={`tax-row-${idx}`}>
-                          <TableCell className="font-mono text-sm">{tax.taxCode}</TableCell>
+                          {isFieldVisible("t5") && <TableCell className="font-mono text-sm">{tax.taxCode}</TableCell>}
                           <TableCell>
                             {isEditingTax ? (
                               <Input value={editingTaxLines[idx]?.taxDescription ?? tax.taxDescription} onChange={e => setEditingTaxLines(prev => prev.map((t, i) => i === idx ? { ...t, taxDescription: e.target.value } : t))} className="h-7 text-xs" data-testid={`input-tax-desc-${idx}`} />
@@ -5721,11 +5867,11 @@ function InvoiceContent({
                               <span className="font-mono">{formatCurrency(tax.baseAmount)}</span>
                             )}
                           </TableCell>}
-                          <TableCell className="text-right font-mono font-medium">
+{isFieldVisible("t8") && <TableCell className="text-right font-mono font-medium">
                             {isEditingTax
                               ? formatCurrency((editingTaxLines[idx]?.baseAmount ?? tax.baseAmount) * ((editingTaxLines[idx]?.taxRate ?? tax.taxRate) / 100))
                               : formatCurrency(tax.taxAmount)}
-                          </TableCell>
+                          </TableCell>}
                         </TableRow>
                       ))}
                     </TableBody>
@@ -5769,7 +5915,7 @@ function InvoiceContent({
                         {(isEditingCharges || isFieldVisible("oc2")) && <TableHead>Description</TableHead>}
                         {(isEditingCharges || isFieldVisible("oc6")) && <TableHead>GL Account</TableHead>}
                         {(isEditingCharges || isFieldVisible("oc7")) && <TableHead>Cost Center</TableHead>}
-                        <TableHead>Tax Code</TableHead>
+                        {(isEditingCharges || isFieldVisible("oc5")) && <TableHead>Tax Code</TableHead>}
                         <TableHead className="text-right">Amount</TableHead>
                       </TableRow>
                     </TableHeader>
@@ -5852,13 +5998,13 @@ function InvoiceContent({
                                 <span className="text-destructive text-sm font-medium">Unallocated</span>
                               )}
                             </TableCell>}
-                            <TableCell>
+                            {(isEditingCharges || isFieldVisible("oc5")) && <TableCell>
                               {isEditingCharges ? (
                                 <Input value={ev.taxCode ?? charge.taxCode ?? ""} onChange={e => setChargeField("taxCode", e.target.value)} className="h-7 text-xs w-20" placeholder="Tax Code" data-testid={`input-charge-tc-${charge.id}`} />
                               ) : (
                                 charge.taxCode ? <span className="font-mono text-sm">{charge.taxCode}</span> : <span className="text-muted-foreground text-sm">—</span>
                               )}
-                            </TableCell>
+                             </TableCell>}
                             <TableCell className="text-right">
                               {isEditingCharges ? (
                                 <Input type="number" value={edAmt} onChange={e => setChargeField("amount", parseFloat(e.target.value) || 0)} className="h-7 text-xs text-right w-20" data-testid={`input-charge-amt-${charge.id}`} />

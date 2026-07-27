@@ -1,0 +1,1312 @@
+Act as a principal product designer and senior frontend engineer specializing in enterprise Accounts Payable automation, invoice matching, ERP reconciliation, accounting distributions, and financial controls.
+
+Redesign the Line Items section of the Alevate AP v2.0 Invoice Detail page using the attached current prototype screenshots and the legacy matching-screen screenshot as functional references.
+
+The legacy screenshot may be used only to understand the business workflow of reviewing invoice lines, PO lines, and coding together. Do not copy its dated visual design.
+
+The final experience must look like a modern enterprise cloud AP product and remain consistent with the existing Alevate AP design system, typography, spacing, tables, badges, pink accent color, right-side exception panel, page header, and navigation.
+
+Do not redesign the full Invoice Detail page. Update only the Line Items section and related matching/coding interactions.
+
+==================================================
+1. PRODUCT PROBLEM
+==================================================
+
+The current design uses two sub-tabs:
+
+- Invoice Lines
+- Coding Lines
+
+This separates information that AP users need to compare while resolving an invoice.
+
+An AP processor frequently needs to see, at the same time:
+
+1. What was captured from the supplier invoice.
+2. Which PO line, receipt, or service entry was matched.
+3. How the invoice line is coded and allocated for ERP posting.
+4. Whether the result came from a business rule or a manual override.
+5. What exception or variance prevents the line from completing.
+6. Whether line-level approval is required or already completed.
+
+The new design must support two distinct user experiences:
+
+A. A clean invoice-line summary for reviewers and approvers.
+B. A dedicated Match & Code workbench for AP processors.
+
+==================================================
+2. NEW LINE ITEMS INFORMATION ARCHITECTURE
+==================================================
+
+Replace the current sub-tabs:
+
+- Invoice Lines
+- Coding Lines
+
+with:
+
+1. Invoice Lines
+2. Match & Code
+
+Recommended labels with counts:
+
+- Invoice Lines (4)
+- Match & Code (4)
+
+Invoice Lines is selected by default.
+
+Do not add separate PO Lines, Non-PO Lines, or Coding Lines top-level tabs.
+
+PO, non-PO, receipt, service-entry, and coding information must be represented contextually inside these two views.
+
+==================================================
+3. VIEW 1 — INVOICE LINES
+==================================================
+
+Purpose:
+
+Provide a concise summary of the actual invoice lines captured from the supplier document.
+
+These lines represent the “face of the invoice” and must remain traceable to the source PDF, image, e-invoice, EDI payload, supplier portal submission, or API payload.
+
+Do not silently merge, split, replace, or rewrite source invoice lines because of PO matching or accounting allocation.
+
+Recommended table columns:
+
+1. Line #
+2. Line Type
+3. Description
+4. Quantity
+5. UOM
+6. Unit Price
+7. Net Amount
+8. Tax
+9. Gross Amount
+10. PO Reference
+11. Match Status
+12. Coding Status
+13. Approval Status
+14. Exceptions
+15. Actions
+
+Allow column configuration, but use the above as the default business view.
+
+--------------------------------------------------
+3.1 SOURCE DATA VISUAL TREATMENT
+--------------------------------------------------
+
+Clearly identify values captured from the supplier document.
+
+Use an optional source indicator or tooltip:
+
+“Captured from source invoice”
+
+When a captured value is corrected, show:
+
+- Captured value
+- Corrected value
+- Who changed it
+- Date/time
+- Reason
+
+Do not destroy the original value.
+
+Example:
+
+Captured Quantity: 5
+Corrected Quantity: 4
+Reason: OCR correction after source document review
+
+--------------------------------------------------
+3.2 MATCH STATUS
+--------------------------------------------------
+
+Support these line-level match statuses:
+
+- Not Evaluated
+- Exact Match
+- Within Tolerance
+- Partially Matched
+- Awaiting Goods Receipt
+- Awaiting Service Entry
+- Price Variance
+- Quantity Variance
+- Amount Variance
+- Tax Variance
+- Missing PO
+- Missing PO Line
+- Non-PO
+- Manually Matched
+- Match Overridden
+- Blocked
+
+Use concise badges.
+
+Detailed calculations belong in the Match & Code workbench or the expanded invoice-line details.
+
+--------------------------------------------------
+3.3 CODING STATUS
+--------------------------------------------------
+
+Support these coding statuses:
+
+- Not Coded
+- Coded
+- Inherited from PO
+- Rule Coded
+- Manually Coded
+- Split (2)
+- Split (3)
+- Missing Coding
+- Invalid Coding
+- ERP Validation Pending
+- Ready for Posting
+
+Clicking the Coding Status badge must:
+
+1. Open the Match & Code tab.
+2. Select the related invoice line.
+3. Focus or highlight its Coding & Allocation panel.
+
+--------------------------------------------------
+3.4 APPROVAL STATUS
+--------------------------------------------------
+
+Show Approval Status only when line-level or line-split approval is configured for the invoice.
+
+Possible statuses:
+
+- Approval Not Required
+- Not Started
+- Queued
+- Pending Approval
+- Partially Approved
+- Approved
+- Rejected
+- Sent Back
+- Delegated
+- Reassigned
+- On Hold
+
+Where space allows, show:
+
+- Approval status
+- Current approver or approval group
+- Current approval step
+
+Example:
+
+Pending Approval
+IT Budget Owner
+Step 1 of 2
+
+Clicking the status should open the Approvals tab filtered to the selected invoice line or approval group.
+
+If only header-level approval is configured, show:
+
+“Covered by Header Approval”
+
+Do not show an empty or misleading line-approval column when line-level approval is disabled.
+
+--------------------------------------------------
+3.5 EXPANDED INVOICE LINE
+--------------------------------------------------
+
+Retain an expandable row for additional context.
+
+Sections:
+
+A. Captured Invoice Values
+- Description
+- Quantity
+- UOM
+- Unit price
+- Net amount
+- Tax
+- Gross amount
+- Material number
+- Supplier part number
+- Delivery note
+
+B. Current Match Summary
+- PO number
+- PO line
+- Match type
+- Matched quantity
+- Matched amount
+- Receipt/service entry
+- Match result
+- Variance result
+
+C. Current Coding Summary
+- Number of coding lines
+- Coding total
+- GL accounts
+- Cost centers
+- Profit centers
+- Projects/WBS
+- Coding validation result
+
+D. Approval Summary
+- Line approval required
+- Approval chain
+- Current approver
+- Status
+- SLA
+
+Actions:
+
+- Open in Match & Code
+- View Source Document
+- View Audit History
+- View Approval Chain
+
+==================================================
+4. VIEW 2 — MATCH & CODE WORKBENCH
+==================================================
+
+Purpose:
+
+Provide AP users with one operational workspace where invoice lines, PO/receipt data, and accounting coding can be viewed, compared, updated, and validated together.
+
+Create a modern synchronized three-panel workspace.
+
+Panel 1: Invoice Lines
+Panel 2: PO Match
+Panel 3: Coding & Allocation
+
+Do not use three tiny fixed tables.
+
+Use resizable panels, responsive widths, clear visual hierarchy, and synchronized selection.
+
+Recommended initial widths:
+
+- Invoice Lines: 30%
+- PO Match: 38%
+- Coding & Allocation: 32%
+
+Allow the user to drag panel dividers.
+
+Allow each panel to be:
+
+- Expanded
+- Collapsed
+- Maximized
+- Restored
+
+Add a “Focus Mode” that temporarily collapses the page-level right exception sidebar and gives the workbench more horizontal space.
+
+At smaller desktop widths, allow panels to become stacked or use a master-detail pattern without losing context.
+
+==================================================
+5. WORKBENCH HEADER
+==================================================
+
+At the top of Match & Code, show a compact processing summary:
+
+- Invoice Lines: 4
+- Matched: 2 of 4
+- Coded: 3 of 4
+- Approval Ready: 2 of 4
+- Exceptions: 3
+- Coding Difference: $0.00
+- Posting Readiness: Not Ready
+
+Add actions:
+
+- Run Matching
+- Apply Coding Rules
+- Validate
+- Save
+- Undo Unsaved Changes
+- Expand All
+- Focus Mode
+- More Actions
+
+More Actions:
+
+- Match Selected Lines
+- Unmatch Selected Lines
+- Copy Coding
+- Apply Coding to Selected Lines
+- Clear Coding
+- Export Workbench
+- View Processing Audit
+
+The Save button should remain disabled until a change is made.
+
+==================================================
+6. PANEL 1 — INVOICE LINES
+==================================================
+
+Purpose:
+
+Show the actual source invoice lines and allow the AP user to choose which line is being worked on.
+
+Recommended compact columns:
+
+1. Select
+2. Line #
+3. Description
+4. Qty / UOM
+5. Amount
+6. Match Status
+7. Coding Status
+8. Approval Status
+9. Exception indicator
+
+Do not repeat every accounting field in this panel.
+
+Selecting one line must update the PO Match and Coding & Allocation panels.
+
+Support:
+
+- Single selection
+- Multi-selection for bulk matching/coding
+- Search
+- Filters
+- Show Exceptions Only
+- Keyboard up/down navigation
+- Previous/Next exception navigation
+
+Visually distinguish:
+
+- Current selected line
+- Exact match
+- Within tolerance
+- Exception
+- Non-PO
+- Manually overridden line
+- Line awaiting approval
+
+For each selected line, show a compact source detail summary above or below the list:
+
+- Description
+- Quantity
+- UOM
+- Unit price
+- Net
+- Tax
+- Gross
+- Material number
+- Supplier part number
+- Delivery note
+
+Add a “View on Source Document” action that opens the supplier document and highlights the source line where supported.
+
+==================================================
+7. PANEL 2 — PO MATCH
+==================================================
+
+Purpose:
+
+Show the current match, alternative PO-line candidates, PO balances, and receipt/service-entry support for the selected invoice line.
+
+Use internal sections or compact sub-tabs:
+
+- Current Match
+- PO Candidates
+- Receipts / Service Entries
+- PO History
+
+Do not create additional top-level page tabs.
+
+--------------------------------------------------
+7.1 CURRENT MATCH
+--------------------------------------------------
+
+Show:
+
+- PO number
+- PO line
+- PO description
+- Supplier
+- Entity/company code
+- PO type
+- PO line type
+- Ordered quantity
+- Received quantity
+- Previously invoiced quantity
+- Current invoice quantity
+- Open quantity before current invoice
+- Projected open quantity after current invoice
+- PO unit price
+- Invoice unit price
+- PO line net value
+- Previously invoiced amount
+- Current invoice amount
+- Open amount before current invoice
+- Projected open amount after current invoice
+- Currency
+- GR required
+- Receipt or service-entry reference
+- Match model: 2-Way or 3-Way
+- Match result
+- Tolerances applied
+- Variance amounts
+
+Use clear comparison rows such as:
+
+Quantity
+Invoice: 5 EA
+PO Open: 8 EA
+Result: Pass
+
+Unit Price
+Invoice: $3,500.00
+PO: $3,500.00
+Variance: $0.00
+Result: Exact Match
+
+--------------------------------------------------
+7.2 PO CANDIDATES
+--------------------------------------------------
+
+Show deterministic candidate PO lines found by the matching engine.
+
+Candidate information:
+
+- PO number
+- PO line
+- Description
+- Material number
+- Supplier part number
+- Open quantity
+- Open amount
+- Unit price
+- Delivery date
+- Receipt availability
+- Match reason
+- Candidate status
+
+Do not show an AI confidence score in this non-AI version.
+
+Instead, show a deterministic “Matched By” explanation:
+
+- Exact PO and PO line reference
+- Material number
+- Supplier part number
+- Delivery note
+- Quantity and price
+- Single open PO line
+- Manual selection
+
+Actions:
+
+- Match
+- Replace Current Match
+- Add as Split Match
+- View PO
+- View PO History
+
+--------------------------------------------------
+7.3 RECEIPTS AND SERVICE ENTRIES
+--------------------------------------------------
+
+Show available:
+
+- Goods receipts
+- Service entries
+- Receipt date
+- PO line
+- Quantity
+- UOM
+- Available quantity
+- Already consumed quantity
+- Reserved quantity
+- Delivery note
+- Status
+
+Allow:
+
+- Select receipt/service entry
+- Replace selected receipt
+- Match to multiple receipts
+- Remove receipt association
+
+Do not allow consumption above available quantity without creating a variance.
+
+--------------------------------------------------
+7.4 PO HISTORY
+--------------------------------------------------
+
+Show related ERP/local-ledger history:
+
+- Goods receipt
+- Service entry
+- Invoice
+- Credit note
+- Credit adjustment
+- Debit adjustment
+- Reversal
+
+Display quantity, amount, document number, status, and relationship.
+
+==================================================
+8. MATCHING ACTIONS
+==================================================
+
+Support the following actions for authorized AP users:
+
+- Match invoice line to PO line
+- Replace matched PO line
+- Unmatch
+- Match one invoice line to multiple PO lines
+- Match multiple invoice lines to one PO line when allowed
+- Split invoice line for matching purposes
+- Select or replace goods receipt
+- Select or replace service entry
+- Mark as Non-PO
+- Retry matching
+- Accept variance
+- Send to Resolution Center
+- Request ERP update
+
+When manually replacing or overriding a system match:
+
+Require:
+
+- Override reason
+- Optional comment
+- User confirmation
+
+Suggested reasons:
+
+- Incorrect PO line selected
+- Supplier invoice referenced wrong line
+- Better PO match identified
+- PO updated after invoice capture
+- Receipt association incorrect
+- Buyer confirmed alternate PO
+- Other — comment required
+
+After override, show:
+
+“Manual Override”
+
+Also show:
+
+- Previous match
+- New match
+- User
+- Date/time
+- Reason
+
+Never overwrite the original system-generated match history.
+
+==================================================
+9. MATCH SPLITS
+==================================================
+
+Support:
+
+A. One invoice line matched to multiple PO lines.
+B. One invoice line matched to multiple receipts/service entries.
+C. Multiple invoice lines consuming one open PO line.
+
+For a split match, show:
+
+| Allocation | PO | PO Line | Receipt | Qty | Amount |
+|---|---|---|---|---:|---:|
+
+Validate:
+
+- Sum of matched quantity equals the invoice-line quantity, unless partial match is allowed.
+- Sum of matched amount equals the invoice-line amount, unless a variance is allowed.
+- PO and receipt availability are not exceeded.
+- Currency and UOM are compatible.
+
+Use a visible split indicator:
+
+“Matched to 2 PO lines”
+
+==================================================
+10. PANEL 3 — CODING & ALLOCATION
+==================================================
+
+Purpose:
+
+Show and manage accounting distributions for the selected invoice line.
+
+A single invoice line may have one or many coding distributions.
+
+Recommended fields:
+
+- Coding line ID
+- Allocation %
+- Allocation amount
+- GL account
+- Cost center
+- Profit center
+- Project code
+- WBS element
+- Internal order
+- Tax code
+- Entity/company code
+- Plant
+- Business area, where configured
+- Coding source
+- Validation status
+
+Coding sources:
+
+- Inherited from PO
+- Business Rule
+- ERP Default
+- Supplier Default
+- Manual
+- Imported
+- Copied from Previous Invoice
+- Copied from Another Line
+
+Do not enable AI Suggested in the current version.
+
+--------------------------------------------------
+10.1 CODING SUMMARY
+--------------------------------------------------
+
+Show:
+
+- Source invoice-line amount
+- Coding total
+- Difference
+- Allocation total %
+- Number of coding lines
+- Validation result
+- ERP validation status
+
+Example:
+
+Source Line Amount: $800.00
+Coding Total: $800.00
+Difference: $0.00
+Allocation: 100%
+Status: Valid
+
+--------------------------------------------------
+10.2 CODING ACTIONS
+--------------------------------------------------
+
+Allow authorized users to:
+
+- Add coding line
+- Remove coding line
+- Split coding
+- Edit coding
+- Apply coding rule
+- Inherit coding from current PO match
+- Copy coding from another invoice line
+- Copy coding from previous supplier invoice
+- Apply coding to selected invoice lines
+- Clear manual coding
+- Validate against ERP master data
+
+Use searchable selectors backed by imported ERP master data.
+
+Prevent invalid/inactive values from being saved.
+
+--------------------------------------------------
+10.3 AUTO-CODING BEHAVIOR
+--------------------------------------------------
+
+Business Rules may automatically create coding before the AP user opens the workbench.
+
+Show the result transparently.
+
+Example:
+
+Coding Source: Business Rule
+Rule: BR-COD-014 — IT Equipment Coding
+Rule Version: 3
+Applied: Jul 27, 2026, 10:30 AM
+
+Allow authorized AP users to override rule-generated coding.
+
+When overriding:
+
+- Keep the rule-generated result in audit history.
+- Mark the new coding as Manual Override.
+- Require an override reason.
+- Revalidate reconciliation and ERP master data.
+- Re-evaluate downstream approval routing if coding ownership changed.
+
+==================================================
+11. CROSS-PANEL SYNCHRONIZATION
+==================================================
+
+Selecting an invoice line must update:
+
+- Current match
+- Candidate PO lines
+- Available receipts/service entries
+- PO history
+- Coding distributions
+- Line approval status
+- Active exceptions
+
+Selecting a PO candidate should preview:
+
+- Expected match result
+- Quantity variance
+- Price variance
+- Amount variance
+- Coding inherited from the selected PO line
+- Potential approval impact
+
+Do not commit the candidate until the user selects Match or Replace Match.
+
+Selecting a coding line should highlight its source invoice line and associated PO line.
+
+Use subtle connector indicators or matching IDs, not visual spaghetti lines.
+
+==================================================
+12. BUSINESS RULES AND MANUAL OVERRIDES
+==================================================
+
+The system already supports business rules for:
+
+- Auto matching
+- Auto coding
+- Variance controls
+- Approval routing
+- Auto approval
+
+The workbench must not rerun every rule automatically on each click.
+
+Use these states:
+
+- System Proposed
+- System Applied
+- User Confirmed
+- Manually Overridden
+- Validation Required
+- Exception
+
+Provide an action:
+
+“Re-run Matching and Coding Rules”
+
+Before running it, warn:
+
+“This may replace unconfirmed system suggestions. Confirmed manual overrides will be preserved unless explicitly cleared.”
+
+Manual overrides should remain protected from background rule reprocessing.
+
+==================================================
+13. LINE-LEVEL APPROVAL INTEGRATION
+==================================================
+
+When line-level approval is configured, show the approval status for the selected invoice line.
+
+In the Invoice Lines summary:
+
+- Approval badge
+- Current approver
+- Step count where space allows
+
+In the Match & Code workbench:
+
+Show an Approval section for the selected line:
+
+- Approval required: Yes/No
+- Approval scope: Invoice line or coding allocation group
+- Approval chain
+- Current approver
+- Status
+- SLA
+- Amount in approval scope
+
+If matching or coding is changed after an approval has started:
+
+Evaluate configured restart rules.
+
+Examples:
+
+- PO line changed → restart affected line approval
+- Cost center changed → restart affected cost-center approval chain
+- Allocation changed → restart affected coding-group approval
+- Amount materially increased → restart line and applicable header-level DoA approval
+
+Display a warning before saving:
+
+“This change affects an active approval. Approval for this line will restart.”
+
+==================================================
+14. FIELD SETTINGS ALIGNMENT
+==================================================
+
+Use the existing Invoice Line Item field configuration, but place fields according to their business purpose.
+
+--------------------------------------------------
+14.1 SOURCE INVOICE FIELDS
+--------------------------------------------------
+
+Display primarily in Invoice Lines:
+
+- Line Number
+- Line Type
+- Description
+- Quantity
+- UOM
+- Unit Price
+- Line Net Amount
+- Line Tax Amount
+- Line Gross Amount
+- Material Number
+- Supplier Part Number
+- Delivery Note
+
+--------------------------------------------------
+14.2 MATCHING FIELDS
+--------------------------------------------------
+
+Display primarily in PO Match:
+
+- PO Number
+- PO Line Number
+- Goods Receipt Number
+- Delivery Note
+- Material Number
+- Supplier Part Number
+- Match Status
+- Variance Type
+- Variance Amount
+
+--------------------------------------------------
+14.3 CODING FIELDS
+--------------------------------------------------
+
+Display primarily in Coding & Allocation:
+
+- Tax Code
+- GL Account
+- Cost Center
+- Profit Center
+- WBS / Project Code
+- Internal Order
+- Allocation Percentage
+- Allocation Amount
+
+Do not mix all 26 fields into one giant grid by default.
+
+Field Settings must still control:
+
+- Requirement
+- Invoice Detail visibility
+- Approver visibility
+- Maximum length
+- Master-data source
+
+==================================================
+15. RECONCILIATION AND VALIDATION
+==================================================
+
+For each invoice line:
+
+Sum of coding allocation amounts =
+Invoice line accounting amount
+
+Sum of allocation percentages =
+100%
+
+For matching:
+
+Matched quantity =
+Invoice quantity, unless partial matching is allowed
+
+Matched amount =
+Invoice line amount, unless variance is accepted
+
+For the full invoice:
+
+Invoice net amount =
+Sum of invoice-line net amounts
+
+Tax total =
+Sum of line and/or header tax based on configuration
+
+Coding basis =
+Sum of applicable coding lines
+
+Posting total =
+Net coding + separately posted tax + separately posted charges
+
+Show a compact footer or summary:
+
+Invoice Net: $25,863.64
+Coding Total: $25,863.64
+Difference: $0.00
+Status: Reconciled
+
+Do not use only color. Include text and icons.
+
+==================================================
+16. EXCEPTIONS IN THE WORKBENCH
+==================================================
+
+Keep the existing right-side Active Exceptions panel.
+
+When an invoice line is selected:
+
+- Highlight exceptions belonging to that line.
+- Collapse unrelated exceptions if the user enables “Selected Line Only.”
+- Clicking an exception should focus the affected field or workbench panel.
+
+Examples:
+
+Missing GR:
+- Focus PO Match → Receipts / Service Entries
+
+Price Variance:
+- Focus PO Match → Current Match → Price comparison
+
+Missing Cost Center:
+- Focus Coding & Allocation → Cost Center field
+
+Approval Restart Required:
+- Focus Approval section
+
+==================================================
+17. NON-PO LINES
+==================================================
+
+Non-PO lines must remain visible in Invoice Lines.
+
+In Match & Code:
+
+PO Match panel displays:
+
+“No PO match is required for this line.”
+
+Actions:
+
+- Confirm as Non-PO
+- Search and Link PO
+- Route to Resolution Center
+
+Coding & Allocation remains fully available.
+
+Do not show misleading PO open quantity or open amount values for a confirmed non-PO line.
+
+==================================================
+18. CREDIT NOTES AND ADJUSTMENTS
+==================================================
+
+The same workbench must support:
+
+- Credit notes
+- Credit adjustments
+- Debit adjustments
+- Down payment invoices
+- Recurring invoices
+
+For credit documents:
+
+- Display signed quantities and amounts.
+- Show the original invoice or PO reference.
+- Show remaining eligible credit quantity/value.
+- Prevent over-credit without an exception.
+
+For debit adjustments:
+
+- Show original invoice/PO reference.
+- Show added value.
+- Validate against PO ceiling, tolerance, and approval policy.
+
+==================================================
+19. TOOLBAR AND USER ACTIONS
+==================================================
+
+Invoice Lines view actions:
+
+- View Source Document
+- Export XLSX
+- Import Lines
+- Edit Captured Lines
+- Open Match & Code
+- Column Settings
+
+Match & Code view actions:
+
+- Run Matching
+- Apply Coding Rules
+- Validate
+- Save
+- Undo
+- Match
+- Replace Match
+- Unmatch
+- Split Match
+- Add Coding Line
+- Split Coding
+- Copy Coding
+- Request ERP Update
+- Send to Resolution Center
+- Focus Mode
+- Export Workbench
+
+Only show actions allowed for the current role and invoice status.
+
+==================================================
+20. AUDIT REQUIREMENTS
+==================================================
+
+Create immutable audit events for:
+
+- Invoice line captured
+- Captured line corrected
+- System match proposed
+- System match applied
+- Match confirmed
+- Match replaced
+- Match removed
+- Split match created
+- Receipt/service entry selected
+- Coding inherited from PO
+- Coding generated by business rule
+- Coding manually changed
+- Coding split added
+- Coding split removed
+- Coding copied
+- ERP validation executed
+- Variance accepted
+- Manual override created
+- Approval restart triggered
+- Workbench validation completed
+
+Store:
+
+- User
+- Timestamp
+- Invoice line
+- Previous value
+- New value
+- Rule ID/version
+- Override reason
+- Source and target references
+- Approval impact
+
+==================================================
+21. PERMISSIONS
+==================================================
+
+Suggested permissions:
+
+VIEW_INVOICE_LINES
+EDIT_CAPTURED_LINES
+VIEW_MATCH_WORKBENCH
+RUN_MATCHING
+OVERRIDE_MATCH
+UNMATCH_INVOICE_LINE
+SPLIT_MATCH
+SELECT_RECEIPT
+VIEW_CODING
+EDIT_CODING
+OVERRIDE_RULE_CODING
+VALIDATE_CODING
+REQUEST_ERP_CHANGE
+ACCEPT_VARIANCE
+VIEW_LINE_APPROVAL
+
+Manual overrides must be validated server-side.
+
+==================================================
+22. SAMPLE PROTOTYPE DATA
+==================================================
+
+Use invoice INV-789.
+
+Supplier:
+Acme Supplies
+
+Invoice total:
+$28,450.00
+
+Invoice Line 10:
+- Type: Item
+- Description: Industrial equipment - batch A
+- Quantity: 5 EA
+- Unit Price: $3,500.00
+- Net Amount: $17,500.00
+- Tax: $1,750.00
+- PO: PO-2026-0042, Line 10
+- Match: Exact Match
+- Coding: Split (2)
+- Approval: Approved
+- Current match source: Exact PO and PO line reference
+
+PO Line 10:
+- Ordered Qty: 10
+- Received Qty: 7
+- Previously Invoiced Qty: 2
+- Current Invoice Qty: 5
+- Open Before Current Invoice: 8
+- Projected Open After Current Invoice: 3
+- PO Unit Price: $3,500.00
+- Open Amount Before: $28,000.00
+- Projected Open Amount After: $10,500.00
+
+Coding:
+- 10.1: 60%, $10,500.00, GL 5100 Equipment, CC-1000 IT
+- 10.2: 40%, $7,000.00, GL 5100 Equipment, CC-2000 Finance
+
+Invoice Line 20:
+- Type: Service
+- Description: Installation service
+- Quantity: 1 SVC
+- Unit Price: $5,863.64
+- Net Amount: $5,863.64
+- PO: PO-2026-0042, Line 20
+- Match: Awaiting Service Entry
+- Coding: Inherited from PO
+- Approval: Not Started
+- Exception: Missing Service Entry
+
+Invoice Line 30:
+- Type: Item
+- Description: Extended warranty - 2yr
+- Quantity: 1 EA
+- Unit Price: $2,500.00
+- Net Amount: $2,500.00
+- PO: None
+- Match: Non-PO
+- Coding: Split (3)
+- Approval: Pending
+
+Add at least one example where the current system match is manually replaced by an AP user.
+
+==================================================
+23. VISUAL DESIGN REQUIREMENTS
+==================================================
+
+Use the current Alevate AP design system.
+
+Design characteristics:
+
+- White and light-neutral surfaces
+- Pink primary accent
+- Blue for informational/system-proposed states
+- Green for validated/success states
+- Amber for pending/waiting states
+- Red for blocking exceptions
+- Compact enterprise typography
+- Clear table hierarchy
+- Minimal decorative elements
+- Consistent status badges
+- Accessible contrast
+- Visible keyboard focus states
+
+Do not imitate the Windows-style legacy screenshot.
+
+Do not use heavy gradients, oversized cards, or consumer-app styling.
+
+The workbench should feel dense but controlled, similar to a modern ERP workbench.
+
+==================================================
+24. RESPONSIVE AND LARGE-DATA BEHAVIOR
+==================================================
+
+Support:
+
+- 1440px and 1920px desktop layouts
+- Sticky workbench header
+- Independent panel scrolling
+- Virtualized invoice-line and PO-candidate lists
+- Resizable panels
+- Saved panel widths
+- Full-screen focus mode
+- Keyboard navigation
+- Column show/hide preferences
+- Loading skeletons
+- Empty states
+- Error states
+- Stale ERP-data warnings
+
+For invoices with more than 100 lines, avoid rendering all expanded details simultaneously.
+
+==================================================
+25. ACCEPTANCE CRITERIA
+==================================================
+
+1. Line Items contains Invoice Lines and Match & Code views.
+2. Coding Lines is removed as a standalone top-level sub-tab.
+3. Invoice Lines shows the actual captured supplier invoice lines.
+4. Source values remain traceable even after correction.
+5. Invoice Lines displays line-level approval status when configured.
+6. Match & Code displays invoice lines, PO matching, and coding together.
+7. Selecting an invoice line synchronizes the other panels.
+8. Panels are resizable and independently scrollable.
+9. Users can view the current PO match and alternative PO candidates.
+10. Users can view goods receipts and service entries.
+11. Users can replace or remove a PO match with authorization.
+12. Manual overrides require a reason and create an audit event.
+13. Users can create split matches.
+14. Users can edit or split accounting coding.
+15. Auto-match and auto-code results show their rule source.
+16. Manual overrides are protected from silent business-rule replacement.
+17. Coding totals reconcile to the invoice-line accounting amount.
+18. Match totals reconcile to invoice quantity and amount unless partial matching or variance is allowed.
+19. Non-PO lines are supported without misleading PO balances.
+20. Line-level approval impact is evaluated when matching or coding changes.
+21. Active exceptions link directly to affected workbench fields.
+22. Field Settings continue to control requirement and visibility.
+23. Current Invoice Detail navigation and right-side panels remain functional.
+24. Existing Approvals, Comments, Attachments, and Audit Trail continue to work.
+25. The workbench supports invoices, credit notes, adjustments, down payments, and recurring invoices.
+26. The design works at 1440px and 1920px.
+27. Every match and coding change is auditable.
+28. No unrelated page functionality is removed or redesigned.
+
+==================================================
+26. IMPLEMENTATION COMPONENTS
+==================================================
+
+Create reusable components:
+
+- InvoiceLinesSummary
+- InvoiceLineSummaryTable
+- InvoiceLineApprovalBadge
+- MatchAndCodeWorkbench
+- WorkbenchHeader
+- InvoiceLineSelectorPanel
+- InvoiceSourceDetail
+- POMatchPanel
+- CurrentMatchSummary
+- POCandidateList
+- ReceiptServiceEntryList
+- POHistoryList
+- MatchComparison
+- MatchOverrideDialog
+- SplitMatchEditor
+- CodingAllocationPanel
+- CodingReconciliationSummary
+- CodingDistributionTable
+- AccountingDimensionSelector
+- CodingOverrideDialog
+- LineApprovalSummary
+- WorkbenchValidationSummary
+- ResizablePanelGroup
+- FocusModeContainer
+
+Use mock service abstractions rather than hardcoded UI-only state:
+
+- invoiceLineService
+- matchingService
+- purchaseOrderService
+- receiptService
+- codingService
+- approvalService
+- exceptionService
+- auditService
+- fieldSettingsService
+
+Before modifying the UI:
+
+1. Inspect the current Invoice Detail and Line Items components.
+2. Reuse existing table, badge, dialog, tooltip, field selector, and audit components.
+3. Preserve existing routes and state management.
+4. Refactor rather than duplicate current coding logic.
+5. Keep mock data separated from presentation components.
+6. Do not remove current backend/service interfaces unless required.
+7. Ensure all new actions are represented by explicit state transitions.
+
+The final result should be a production-grade AP Match & Code workbench that allows an AP user to compare supplier invoice data, PO/receipt data, accounting coding, exceptions, and approval impact without switching between disconnected screens.
