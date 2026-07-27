@@ -1,14 +1,14 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
 import {
   CheckCircle2, AlertTriangle, Clock, XCircle, GitBranch, AlertCircle,
-  ChevronRight, Maximize2, Minimize2, RefreshCw, Save, Undo2, Play,
+  ChevronRight, ChevronDown, Maximize2, Minimize2, RefreshCw, Save, Undo2, Play,
   MoreHorizontal, FileText, Copy, Plus, Trash2, Check, X, Search,
-  ArrowUpDown, Package, Receipt, History, Layers, Info, ChevronDown,
-  Shield, Zap, Flag, User, Eye, ScanLine, ListFilter,
+  ArrowUpDown, Package, Receipt, History, Layers, Info, Shield, Zap, Flag,
+  User, Eye, ScanLine, ListFilter, ChevronsUpDown,
 } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
@@ -133,10 +133,15 @@ interface CodingDistribution {
   costCenter: string;
   profitCenter: string;
   projectCode: string;
+  wbsElement?: string;
+  internalOrder?: string;
   taxCode: string;
+  entityCode?: string;
   codingSource: string;
   validationStatus: "Valid" | "ERP Validation Pending" | "Invalid" | "Ready for Posting";
   ruleId?: string;
+  lastModifiedBy?: string;
+  lastModifiedDate?: string;
 }
 
 // ─── Mock Data ────────────────────────────────────────────────────────────────
@@ -144,7 +149,7 @@ interface CodingDistribution {
 const WB_INVOICE_LINES: WBInvoiceLine[] = [
   {
     id: "wbl-10", lineNumber: 10, lineType: "Item",
-    description: "Industrial equipment - batch A",
+    description: "Industrial equipment – batch A",
     quantity: 5, uom: "EA", unitPrice: 3500, netAmount: 17500, taxAmount: 1750, grossAmount: 19250,
     poNumber: "PO-2026-0042", poLineRef: 10,
     matchStatus: "Exact Match", codingStatus: "Split (2)", approvalStatus: "Approved",
@@ -157,12 +162,13 @@ const WB_INVOICE_LINES: WBInvoiceLine[] = [
     description: "Installation service",
     quantity: 1, uom: "SVC", unitPrice: 5863.64, netAmount: 5863.64, taxAmount: 586.36, grossAmount: 6450,
     poNumber: "PO-2026-0042", poLineRef: 20,
-    matchStatus: "Awaiting Service Entry", codingStatus: "Inherited from PO", approvalStatus: "Not Started",
+    matchStatus: "Awaiting Service Entry", codingStatus: "Inherited from PO", approvalStatus: "Pending Approval",
+    approver: "Sarah Kim", approvalStep: "Step 1 of 2",
     hasException: true, exceptionText: "Missing Service Entry",
   },
   {
     id: "wbl-30", lineNumber: 30, lineType: "Item",
-    description: "Extended warranty - 2yr",
+    description: "Extended warranty – 2yr",
     quantity: 1, uom: "EA", unitPrice: 2500, netAmount: 2500, taxAmount: 250, grossAmount: 2750,
     poNumber: "", poLineRef: 0,
     matchStatus: "Non-PO", codingStatus: "Split (3)", approvalStatus: "Pending Approval",
@@ -171,7 +177,7 @@ const WB_INVOICE_LINES: WBInvoiceLine[] = [
   },
   {
     id: "wbl-40", lineNumber: 40, lineType: "Item",
-    description: "Spare parts kit — emergency order",
+    description: "Spare parts kit – emergency order",
     quantity: 2, uom: "EA", unitPrice: 1249.50, netAmount: 2499, taxAmount: 249.90, grossAmount: 2748.90,
     poNumber: "PO-2026-0041", poLineRef: 5,
     matchStatus: "Match Overridden", codingStatus: "Manually Coded", approvalStatus: "Pending Approval",
@@ -185,7 +191,7 @@ const PO_MATCH_DATA: Record<string, POMatchData> = {
   "wbl-10": {
     lineId: "wbl-10", matchModel: "3-Way",
     poNumber: "PO-2026-0042", poLine: 10,
-    poDescription: "Industrial equipment - batch A",
+    poDescription: "Industrial equipment – batch A",
     supplier: "Acme Supplies", poType: "Standard PO", orderedQty: 10,
     receivedQty: 7, prevInvoicedQty: 2, currentInvoiceQty: 5,
     openQtyBefore: 8, projOpenQtyAfter: 3,
@@ -236,8 +242,8 @@ const PO_MATCH_DATA: Record<string, POMatchData> = {
 
 const PO_CANDIDATES: Record<string, POCandidate[]> = {
   "wbl-10": [
-    { id: "poc-1", poNumber: "PO-2026-0042", poLine: 10, description: "Industrial equipment - batch A", materialNumber: "MAT-EQ-0042", openQty: 8, openAmount: 28000, unitPrice: 3500, matchedBy: "Exact PO and PO line reference", candidateStatus: "Best Match" },
-    { id: "poc-2", poNumber: "PO-2026-0039", poLine: 3, description: "Industrial equipment - batch B", materialNumber: "MAT-EQ-0039", openQty: 3, openAmount: 10500, unitPrice: 3500, matchedBy: "Material number", candidateStatus: "Alternative" },
+    { id: "poc-1", poNumber: "PO-2026-0042", poLine: 10, description: "Industrial equipment – batch A", materialNumber: "MAT-EQ-0042", openQty: 8, openAmount: 28000, unitPrice: 3500, matchedBy: "Exact PO and PO line reference", candidateStatus: "Best Match" },
+    { id: "poc-2", poNumber: "PO-2026-0039", poLine: 3, description: "Industrial equipment – batch B", materialNumber: "MAT-EQ-0039", openQty: 3, openAmount: 10500, unitPrice: 3500, matchedBy: "Material number", candidateStatus: "Alternative" },
   ],
   "wbl-20": [
     { id: "poc-3", poNumber: "PO-2026-0042", poLine: 20, description: "Installation service", materialNumber: "", openQty: 1, openAmount: 5863.64, unitPrice: 5863.64, matchedBy: "Exact PO and PO line reference", candidateStatus: "Best Match" },
@@ -245,7 +251,7 @@ const PO_CANDIDATES: Record<string, POCandidate[]> = {
   "wbl-30": [],
   "wbl-40": [
     { id: "poc-4", poNumber: "PO-2026-0041", poLine: 5, description: "Spare parts kit", materialNumber: "MAT-SP-0041", openQty: 4, openAmount: 4800, unitPrice: 1200, matchedBy: "Manual selection", candidateStatus: "Best Match" },
-    { id: "poc-5", poNumber: "PO-2026-0038", poLine: 3, description: "Spare parts - emergency", materialNumber: "MAT-SP-0038", openQty: 2, openAmount: 2400, unitPrice: 1200, matchedBy: "Material number", candidateStatus: "Reviewed" },
+    { id: "poc-5", poNumber: "PO-2026-0038", poLine: 3, description: "Spare parts – emergency", materialNumber: "MAT-SP-0038", openQty: 2, openAmount: 2400, unitPrice: 1200, matchedBy: "Material number", candidateStatus: "Reviewed" },
   ],
 };
 
@@ -279,19 +285,19 @@ const PO_HISTORY: Record<string, POHistoryItem[]> = {
 
 const CODING_DATA: Record<string, CodingDistribution[]> = {
   "wbl-10": [
-    { id: "cd-10-1", lineRef: "10.1", allocationPct: 60, amount: 10500, glAccount: "5200 — Plant & Equipment", costCenter: "CC-7000 Production", profitCenter: "PC-1000", projectCode: "", taxCode: "VAT-US", codingSource: "Inherited from PO", validationStatus: "Valid" },
-    { id: "cd-10-2", lineRef: "10.2", allocationPct: 40, amount: 7000, glAccount: "5200 — Plant & Equipment", costCenter: "CC-2000 Finance", profitCenter: "PC-2000", projectCode: "PRJ-2026-007", taxCode: "VAT-US", codingSource: "Manual", validationStatus: "Valid" },
+    { id: "cd-10-1", lineRef: "10.1", allocationPct: 60, amount: 10500, glAccount: "5200 — Plant & Equipment", costCenter: "CC-7000 Production", profitCenter: "PC-1000", projectCode: "", taxCode: "VAT-US", codingSource: "Inherited from PO", validationStatus: "Valid", lastModifiedBy: "System", lastModifiedDate: "Jul 26, 2026" },
+    { id: "cd-10-2", lineRef: "10.2", allocationPct: 40, amount: 7000, glAccount: "5200 — Plant & Equipment", costCenter: "CC-2000 Finance", profitCenter: "PC-2000", projectCode: "PRJ-2026-007", taxCode: "VAT-US", codingSource: "Manual", validationStatus: "Valid", lastModifiedBy: "Emily Rodriguez", lastModifiedDate: "Jul 27, 2026" },
   ],
   "wbl-20": [
-    { id: "cd-20-1", lineRef: "20.1", allocationPct: 100, amount: 5863.64, glAccount: "5200 — Plant & Equipment", costCenter: "CC-7000 Production", profitCenter: "PC-1000", projectCode: "", taxCode: "VAT-US", codingSource: "Inherited from PO", validationStatus: "Valid" },
+    { id: "cd-20-1", lineRef: "20.1", allocationPct: 100, amount: 5863.64, glAccount: "5200 — Plant & Equipment", costCenter: "CC-7000 Production", profitCenter: "PC-1000", projectCode: "", taxCode: "VAT-US", codingSource: "Inherited from PO", validationStatus: "Valid", lastModifiedBy: "System", lastModifiedDate: "Jul 26, 2026" },
   ],
   "wbl-30": [
-    { id: "cd-30-1", lineRef: "30.1", allocationPct: 40, amount: 1000, glAccount: "6100 — Maintenance & Repair", costCenter: "CC-7000 Production", profitCenter: "PC-1000", projectCode: "", taxCode: "VAT-US", codingSource: "Business Rule", validationStatus: "ERP Validation Pending", ruleId: "BR-COD-022" },
-    { id: "cd-30-2", lineRef: "30.2", allocationPct: 35, amount: 875, glAccount: "6100 — Maintenance & Repair", costCenter: "CC-2000 Finance", profitCenter: "PC-2000", projectCode: "", taxCode: "VAT-US", codingSource: "Business Rule", validationStatus: "ERP Validation Pending", ruleId: "BR-COD-022" },
-    { id: "cd-30-3", lineRef: "30.3", allocationPct: 25, amount: 625, glAccount: "6100 — Maintenance & Repair", costCenter: "CC-3000 Operations", profitCenter: "PC-3000", projectCode: "", taxCode: "VAT-US", codingSource: "Business Rule", validationStatus: "ERP Validation Pending", ruleId: "BR-COD-022" },
+    { id: "cd-30-1", lineRef: "30.1", allocationPct: 40, amount: 1000, glAccount: "6100 — Maintenance & Repair", costCenter: "CC-7000 Production", profitCenter: "PC-1000", projectCode: "", taxCode: "VAT-US", codingSource: "Business Rule", validationStatus: "ERP Validation Pending", ruleId: "BR-COD-022", lastModifiedBy: "System", lastModifiedDate: "Jul 27, 2026" },
+    { id: "cd-30-2", lineRef: "30.2", allocationPct: 35, amount: 875, glAccount: "6100 — Maintenance & Repair", costCenter: "CC-2000 Finance", profitCenter: "PC-2000", projectCode: "", taxCode: "VAT-US", codingSource: "Business Rule", validationStatus: "ERP Validation Pending", ruleId: "BR-COD-022", lastModifiedBy: "System", lastModifiedDate: "Jul 27, 2026" },
+    { id: "cd-30-3", lineRef: "30.3", allocationPct: 25, amount: 625, glAccount: "6100 — Maintenance & Repair", costCenter: "CC-3000 Operations", profitCenter: "PC-3000", projectCode: "", taxCode: "VAT-US", codingSource: "Business Rule", validationStatus: "ERP Validation Pending", ruleId: "BR-COD-022", lastModifiedBy: "System", lastModifiedDate: "Jul 27, 2026" },
   ],
   "wbl-40": [
-    { id: "cd-40-1", lineRef: "40.1", allocationPct: 100, amount: 2499, glAccount: "6100 — Maintenance & Repair", costCenter: "CC-7000 Production", profitCenter: "PC-1000", projectCode: "PRJ-2026-011", taxCode: "VAT-US", codingSource: "Manual", validationStatus: "Valid" },
+    { id: "cd-40-1", lineRef: "40.1", allocationPct: 100, amount: 2499, glAccount: "6100 — Maintenance & Repair", costCenter: "CC-7000 Production", profitCenter: "PC-1000", projectCode: "PRJ-2026-011", taxCode: "VAT-US", codingSource: "Manual", validationStatus: "Valid", lastModifiedBy: "Emily Rodriguez", lastModifiedDate: "Jul 22, 2026" },
   ],
 };
 
@@ -302,21 +308,21 @@ const fmt = (n: number) =>
 
 function MatchStatusBadge({ status }: { status: MatchStatus }) {
   const cfg: Record<MatchStatus, string> = {
-    "Exact Match":          "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400",
-    "Within Tolerance":     "bg-emerald-50 text-emerald-600 dark:bg-emerald-900/20 dark:text-emerald-500",
-    "Partially Matched":    "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",
+    "Exact Match":           "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400",
+    "Within Tolerance":      "bg-emerald-50 text-emerald-600 dark:bg-emerald-900/20 dark:text-emerald-500",
+    "Partially Matched":     "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",
     "Awaiting Service Entry":"bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400",
-    "Price Variance":       "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
-    "Quantity Variance":    "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400",
-    "Non-PO":               "bg-slate-100 text-slate-600 dark:bg-slate-800/60 dark:text-slate-400",
-    "Manually Matched":     "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400",
-    "Match Overridden":     "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400",
-    "Missing PO":           "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
+    "Price Variance":        "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
+    "Quantity Variance":     "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400",
+    "Non-PO":                "bg-slate-100 text-slate-600 dark:bg-slate-800/60 dark:text-slate-400",
+    "Manually Matched":      "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400",
+    "Match Overridden":      "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400",
+    "Missing PO":            "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
   };
-  return <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${cfg[status] ?? "bg-muted text-muted-foreground"}`}>{status}</span>;
+  return <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium ${cfg[status] ?? "bg-muted text-muted-foreground"}`}>{status}</span>;
 }
 
-function CodingStatusBadge({ status, onClick }: { status: CodingStatus; onClick?: () => void }) {
+function CodingStatusBadge({ status }: { status: CodingStatus }) {
   const cfg: Record<CodingStatus, string> = {
     "Coded":                  "bg-emerald-100 text-emerald-700",
     "Inherited from PO":      "bg-blue-100 text-blue-700",
@@ -328,45 +334,54 @@ function CodingStatusBadge({ status, onClick }: { status: CodingStatus; onClick?
     "ERP Validation Pending": "bg-amber-100 text-amber-700",
   };
   return (
-    <span
-      onClick={onClick}
-      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium ${cfg[status] ?? "bg-muted text-muted-foreground"} ${onClick ? "cursor-pointer hover:opacity-80" : ""}`}
-    >
-      {(status === "Split (2)" || status === "Split (3)") && <GitBranch className="h-3 w-3" />}
+    <span className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium ${cfg[status] ?? "bg-muted text-muted-foreground"}`}>
+      {(status === "Split (2)" || status === "Split (3)") && <GitBranch className="h-2.5 w-2.5" />}
       {status}
     </span>
   );
 }
 
-function ApprovalBadge({ status }: { status: ApprovalStatus }) {
-  const cfg: Record<ApprovalStatus, string> = {
-    "Approved":                   "bg-emerald-100 text-emerald-700",
-    "Pending Approval":           "bg-amber-100 text-amber-700",
-    "Not Started":                "bg-slate-100 text-slate-500",
-    "Covered by Header Approval": "bg-blue-50 text-blue-600",
-    "Rejected":                   "bg-red-100 text-red-700",
-  };
-  const icons: Record<ApprovalStatus, React.ReactNode> = {
-    "Approved":                   <CheckCircle2 className="h-3 w-3" />,
-    "Pending Approval":           <Clock className="h-3 w-3" />,
-    "Not Started":                <Clock className="h-3 w-3" />,
-    "Covered by Header Approval": <Shield className="h-3 w-3" />,
-    "Rejected":                   <XCircle className="h-3 w-3" />,
-  };
+/** Maps all internal approval states to the three user-facing values */
+function simpleApprovalLabel(status: ApprovalStatus): "Approved" | "Pending" | "Rejected" {
+  if (status === "Approved") return "Approved";
+  if (status === "Rejected") return "Rejected";
+  return "Pending";
+}
+
+function SimpleApprovalBadge({ status }: { status: ApprovalStatus }) {
+  const label = simpleApprovalLabel(status);
+  const cfg = {
+    Approved: { cls: "bg-emerald-100 text-emerald-700", icon: <CheckCircle2 className="h-2.5 w-2.5" /> },
+    Pending:  { cls: "bg-amber-100 text-amber-700",    icon: <Clock className="h-2.5 w-2.5" /> },
+    Rejected: { cls: "bg-red-100 text-red-700",        icon: <XCircle className="h-2.5 w-2.5" /> },
+  }[label];
   return (
-    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium ${cfg[status] ?? "bg-muted text-muted-foreground"}`}>
-      {icons[status]}
-      {status}
+    <span className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium ${cfg.cls}`}>
+      {cfg.icon}{label}
+    </span>
+  );
+}
+
+function ApprovalBadge({ status }: { status: ApprovalStatus }) {
+  const label = simpleApprovalLabel(status);
+  const cfg = {
+    Approved: { cls: "bg-emerald-100 text-emerald-700", icon: <CheckCircle2 className="h-3 w-3" /> },
+    Pending:  { cls: "bg-amber-100 text-amber-700",    icon: <Clock className="h-3 w-3" /> },
+    Rejected: { cls: "bg-red-100 text-red-700",        icon: <XCircle className="h-3 w-3" /> },
+  }[label];
+  return (
+    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium ${cfg.cls}`}>
+      {cfg.icon}{label}
     </span>
   );
 }
 
 function ValidationBadge({ status }: { status: CodingDistribution["validationStatus"] }) {
   if (status === "Valid" || status === "Ready for Posting")
-    return <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded"><CheckCircle2 className="h-3 w-3" />{status}</span>;
+    return <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded whitespace-nowrap"><CheckCircle2 className="h-3 w-3" />Valid</span>;
   if (status === "ERP Validation Pending")
-    return <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 bg-amber-100 px-2 py-0.5 rounded"><Clock className="h-3 w-3" />ERP Pending</span>;
-  return <span className="inline-flex items-center gap-1 text-xs font-medium text-red-700 bg-red-100 px-2 py-0.5 rounded"><AlertCircle className="h-3 w-3" />Invalid</span>;
+    return <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded whitespace-nowrap"><Clock className="h-3 w-3" />ERP Pending</span>;
+  return <span className="inline-flex items-center gap-1 text-xs font-medium text-red-700 bg-red-100 px-1.5 py-0.5 rounded whitespace-nowrap"><AlertCircle className="h-3 w-3" />Invalid</span>;
 }
 
 function CodingSourceTag({ source, ruleId }: { source: string; ruleId?: string }) {
@@ -376,17 +391,17 @@ function CodingSourceTag({ source, ruleId }: { source: string; ruleId?: string }
     source === "Manual"            ? "bg-slate-100 text-slate-600" :
     "bg-muted text-muted-foreground";
   return (
-    <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded font-medium ${cls}`}>
-      {source === "Business Rule" && <Zap className="h-3 w-3" />}
-      {source === "Inherited from PO" && <Package className="h-3 w-3" />}
-      {source === "Manual" && <User className="h-3 w-3" />}
+    <span className={`inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded font-medium whitespace-nowrap ${cls}`}>
+      {source === "Business Rule"    && <Zap className="h-2.5 w-2.5" />}
+      {source === "Inherited from PO"&& <Package className="h-2.5 w-2.5" />}
+      {source === "Manual"           && <User className="h-2.5 w-2.5" />}
       {source}
-      {ruleId && <span className="font-mono opacity-70 ml-0.5">{ruleId}</span>}
+      {ruleId && <span className="font-mono opacity-70">{ruleId}</span>}
     </span>
   );
 }
 
-// ─── Workbench Header ─────────────────────────────────────────────────────────
+// ─── Workbench Summary Bar ────────────────────────────────────────────────────
 
 function WorkbenchHeader({
   lines, isFocusMode, onToggleFocusMode, hasUnsavedChanges, onSave, onUndo, onRunMatching,
@@ -399,78 +414,73 @@ function WorkbenchHeader({
   onUndo: () => void;
   onRunMatching: () => void;
 }) {
-  const matched    = lines.filter(l => l.matchStatus === "Exact Match" || l.matchStatus === "Within Tolerance" || l.matchStatus === "Manually Matched").length;
+  const matched    = lines.filter(l => ["Exact Match","Within Tolerance","Manually Matched"].includes(l.matchStatus)).length;
   const coded      = lines.filter(l => l.codingStatus !== "Missing Coding").length;
   const exceptions = lines.filter(l => l.hasException).length;
-  const approvalRdy= lines.filter(l => l.approvalStatus === "Approved").length;
+  const approved   = lines.filter(l => l.approvalStatus === "Approved").length;
   const netTotal   = lines.reduce((s, l) => s + l.netAmount, 0);
   const codingTotal= Object.values(CODING_DATA).flat().reduce((s, c) => s + c.amount, 0);
   const diff       = netTotal - codingTotal;
   const isReconciled = Math.abs(diff) < 0.01;
+  const isPostingReady = matched === lines.length && coded === lines.length && isReconciled;
 
   return (
-    <div className="border-b bg-muted/20 px-4 py-2.5 flex items-center justify-between gap-3 flex-wrap sticky top-0 z-10">
+    <div className="border-b bg-muted/20 px-3 py-2 flex items-center justify-between gap-2 flex-wrap sticky top-0 z-10 flex-shrink-0">
       {/* Summary pills */}
-      <div className="flex items-center gap-3 flex-wrap text-xs">
-        <div className="flex items-center gap-1.5 text-muted-foreground">
-          <ScanLine className="h-3.5 w-3.5" />
+      <div className="flex items-center gap-2.5 flex-wrap text-xs min-w-0">
+        <div className="flex items-center gap-1 text-muted-foreground">
+          <ScanLine className="h-3 w-3" />
           <span>Lines: <strong className="text-foreground">{lines.length}</strong></span>
         </div>
-        <div className="w-px h-3 bg-border" />
-        <div className="flex items-center gap-1.5 text-muted-foreground">
-          <Check className="h-3.5 w-3.5 text-emerald-600" />
+        <div className="h-3 w-px bg-border" />
+        <div className="flex items-center gap-1 text-muted-foreground">
+          <CheckCircle2 className="h-3 w-3 text-emerald-600" />
           <span>Matched: <strong className="text-foreground">{matched}/{lines.length}</strong></span>
         </div>
-        <div className="flex items-center gap-1.5 text-muted-foreground">
-          <GitBranch className="h-3.5 w-3.5 text-violet-600" />
+        <div className="flex items-center gap-1 text-muted-foreground">
+          <GitBranch className="h-3 w-3 text-violet-600" />
           <span>Coded: <strong className="text-foreground">{coded}/{lines.length}</strong></span>
         </div>
-        <div className="flex items-center gap-1.5 text-muted-foreground">
-          <Shield className="h-3.5 w-3.5 text-emerald-600" />
-          <span>Approved: <strong className="text-foreground">{approvalRdy}/{lines.length}</strong></span>
+        <div className="flex items-center gap-1 text-muted-foreground">
+          <Shield className="h-3 w-3 text-emerald-600" />
+          <span>Approved: <strong className="text-foreground">{approved}/{lines.length}</strong></span>
         </div>
         {exceptions > 0 && (
-          <div className="flex items-center gap-1 text-red-600">
-            <AlertTriangle className="h-3.5 w-3.5" />
-            <strong>{exceptions} exception{exceptions > 1 ? "s" : ""}</strong>
+          <div className="flex items-center gap-1 text-red-600 font-medium">
+            <AlertTriangle className="h-3 w-3" />
+            <span>{exceptions} exception{exceptions !== 1 ? "s" : ""}</span>
           </div>
         )}
-        <div className="w-px h-3 bg-border" />
-        <div className={`flex items-center gap-1.5 font-medium ${isReconciled ? "text-emerald-700" : "text-red-600"}`}>
-          {isReconciled ? <CheckCircle2 className="h-3.5 w-3.5" /> : <AlertCircle className="h-3.5 w-3.5" />}
-          <span>Coding diff: <strong>{fmt(diff)}</strong></span>
-          {isReconciled && <span className="font-normal text-muted-foreground">— Reconciled</span>}
+        <div className="h-3 w-px bg-border" />
+        <div className={`flex items-center gap-1 font-medium text-xs ${isReconciled ? "text-emerald-700" : "text-red-600"}`}>
+          {isReconciled ? <CheckCircle2 className="h-3 w-3" /> : <AlertCircle className="h-3 w-3" />}
+          <span>Coding diff: <strong className="font-mono">{fmt(diff)}</strong></span>
+        </div>
+        <div className="h-3 w-px bg-border" />
+        <div className={`flex items-center gap-1 text-xs font-medium ${isPostingReady ? "text-emerald-700" : "text-muted-foreground"}`}>
+          <span>Posting: <strong>{isPostingReady ? "Ready" : "Not Ready"}</strong></span>
         </div>
       </div>
 
       {/* Actions */}
-      <div className="flex items-center gap-1.5 flex-shrink-0">
+      <div className="flex items-center gap-1 flex-shrink-0">
         <Button variant="outline" size="sm" className="h-7 text-xs gap-1" onClick={onRunMatching} data-testid="wb-btn-run-matching">
-          <Play className="h-3.5 w-3.5" />Run Matching
+          <Play className="h-3 w-3" />Run Matching
         </Button>
         <Button variant="outline" size="sm" className="h-7 text-xs gap-1" data-testid="wb-btn-coding-rules">
-          <Zap className="h-3.5 w-3.5" />Apply Coding Rules
+          <Zap className="h-3 w-3" />Apply Coding Rules
         </Button>
         <Button variant="outline" size="sm" className="h-7 text-xs gap-1" data-testid="wb-btn-validate">
-          <Check className="h-3.5 w-3.5" />Validate
+          <Check className="h-3 w-3" />Validate
         </Button>
-        <Button
-          size="sm" className="h-7 text-xs gap-1"
-          disabled={!hasUnsavedChanges}
-          onClick={onSave}
-          data-testid="wb-btn-save"
-        >
-          <Save className="h-3.5 w-3.5" />Save
+        <Button size="sm" className="h-7 text-xs gap-1" disabled={!hasUnsavedChanges} onClick={onSave} data-testid="wb-btn-save">
+          <Save className="h-3 w-3" />Save
         </Button>
         <Button variant="ghost" size="sm" className="h-7 text-xs gap-1" disabled={!hasUnsavedChanges} onClick={onUndo}>
-          <Undo2 className="h-3.5 w-3.5" />Undo
+          <Undo2 className="h-3 w-3" />Undo
         </Button>
-        <Button
-          variant="ghost" size="sm" className="h-7 text-xs gap-1"
-          onClick={onToggleFocusMode}
-          data-testid="wb-btn-focus-mode"
-        >
-          {isFocusMode ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+        <Button variant="ghost" size="sm" className="h-7 text-xs gap-1" onClick={onToggleFocusMode} data-testid="wb-btn-focus-mode">
+          {isFocusMode ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}
           {isFocusMode ? "Exit Focus" : "Focus Mode"}
         </Button>
         <DropdownMenu>
@@ -494,7 +504,42 @@ function WorkbenchHeader({
   );
 }
 
-// ─── Panel 1: Invoice Line Selector ──────────────────────────────────────────
+// ─── Selected Line Context Header ─────────────────────────────────────────────
+
+function SelectedLineContextHeader({ line }: { line: WBInvoiceLine }) {
+  return (
+    <div className="px-4 py-2 border-b bg-white dark:bg-gray-950 flex items-center gap-3 flex-shrink-0 flex-wrap">
+      <div className="flex items-baseline gap-2 min-w-0">
+        <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">Line {line.lineNumber}</span>
+        <span className="text-sm font-semibold truncate">{line.description}</span>
+        <span className="text-xs text-muted-foreground font-mono whitespace-nowrap hidden sm:inline">
+          {line.quantity} {line.uom} × {fmt(line.unitPrice)} · Net: <strong>{fmt(line.netAmount)}</strong>
+        </span>
+      </div>
+      <div className="flex items-center gap-1.5 flex-wrap ml-auto">
+        <MatchStatusBadge status={line.matchStatus} />
+        <CodingStatusBadge status={line.codingStatus} />
+        <SimpleApprovalBadge status={line.approvalStatus} />
+        {line.hasException ? (
+          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-red-100 text-red-700 whitespace-nowrap">
+            <AlertTriangle className="h-2.5 w-2.5" />{line.exceptionText ?? "Exception"}
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-50 text-emerald-700 whitespace-nowrap">
+            <CheckCircle2 className="h-2.5 w-2.5" />No Exceptions
+          </span>
+        )}
+        {line.isManualOverride && (
+          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-orange-100 text-orange-700 whitespace-nowrap">
+            <Flag className="h-2.5 w-2.5" />Manual Override
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ─── Top-Left: Invoice Line Selector ─────────────────────────────────────────
 
 function InvoiceLineSelectorPanel({
   lines, selectedId, onSelect,
@@ -504,32 +549,32 @@ function InvoiceLineSelectorPanel({
   onSelect: (id: string) => void;
 }) {
   const [showExceptionsOnly, setShowExceptionsOnly] = useState(false);
+  const [sourceDetailOpen, setSourceDetailOpen] = useState(false);
+
   const visible = showExceptionsOnly ? lines.filter(l => l.hasException) : lines;
   const sel = lines.find(l => l.id === selectedId);
 
   return (
-    <div className="flex flex-col h-full min-h-0">
+    <div className="flex flex-col h-full min-h-0 border-r">
       {/* Panel header */}
       <div className="px-3 py-2 border-b bg-muted/10 flex items-center justify-between flex-shrink-0">
         <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Invoice Lines</span>
-        <div className="flex items-center gap-1">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant={showExceptionsOnly ? "secondary" : "ghost"}
-                size="sm" className="h-6 w-6 p-0"
-                onClick={() => setShowExceptionsOnly(v => !v)}
-              >
-                <AlertTriangle className="h-3.5 w-3.5 text-red-500" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent className="text-xs">Show exceptions only</TooltipContent>
-          </Tooltip>
-        </div>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant={showExceptionsOnly ? "secondary" : "ghost"}
+              size="sm" className="h-6 w-6 p-0"
+              onClick={() => setShowExceptionsOnly(v => !v)}
+            >
+              <AlertTriangle className="h-3 w-3 text-red-500" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent className="text-xs">Show exceptions only</TooltipContent>
+        </Tooltip>
       </div>
 
-      {/* Line list */}
-      <div className="flex-1 overflow-y-auto thin-scrollbar">
+      {/* Line list — scrollable */}
+      <div className="flex-1 overflow-y-auto thin-scrollbar min-h-0">
         {visible.map(line => {
           const isSelected = line.id === selectedId;
           return (
@@ -543,84 +588,97 @@ function InvoiceLineSelectorPanel({
                   : "hover:bg-muted/40 border-l-2 border-l-transparent"
               }`}
             >
-              <div className="flex items-start justify-between gap-1 mb-1">
-                <span className="font-mono text-xs text-muted-foreground w-6 flex-shrink-0">{line.lineNumber}</span>
+              <div className="flex items-start gap-2">
+                <span className="font-mono text-xs text-muted-foreground w-6 flex-shrink-0 mt-0.5">{line.lineNumber}</span>
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs font-medium leading-tight truncate">{line.description}</p>
-                  <p className="text-xs text-muted-foreground font-mono">{fmt(line.netAmount)} · {line.quantity} {line.uom}</p>
+                  <div className="flex items-start justify-between gap-1">
+                    <p className="text-xs font-medium leading-tight truncate">{line.description}</p>
+                    <div className="flex items-center gap-1 flex-shrink-0">
+                      {line.hasException && <AlertTriangle className="h-3 w-3 text-red-500" />}
+                      {line.isManualOverride && <Flag className="h-3 w-3 text-orange-500" />}
+                    </div>
+                  </div>
+                  <p className="text-[10px] text-muted-foreground font-mono mt-0.5">
+                    {line.quantity} {line.uom} · {fmt(line.netAmount)}
+                  </p>
+                  <div className="flex items-center gap-1 flex-wrap mt-1">
+                    <MatchStatusBadge status={line.matchStatus} />
+                    <CodingStatusBadge status={line.codingStatus} />
+                    <SimpleApprovalBadge status={line.approvalStatus} />
+                  </div>
                 </div>
-                <div className="flex flex-col items-end gap-0.5 flex-shrink-0">
-                  {line.hasException && <AlertTriangle className="h-3 w-3 text-red-500" />}
-                  {line.isManualOverride && <Flag className="h-3 w-3 text-orange-500" />}
-                </div>
-              </div>
-              <div className="flex items-center gap-1 flex-wrap">
-                <MatchStatusBadge status={line.matchStatus} />
               </div>
             </button>
           );
         })}
       </div>
 
-      {/* Source detail for selected line */}
+      {/* Collapsible source detail */}
       {sel && (
-        <div className="border-t bg-muted/10 p-3 flex-shrink-0 max-h-[220px] overflow-y-auto thin-scrollbar">
-          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Source Detail — Line {sel.lineNumber}</p>
-          <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
-            {[
-              ["Description", sel.description],
-              ["Type", sel.lineType],
-              ["Quantity", `${sel.quantity} ${sel.uom}`],
-              ["Unit Price", fmt(sel.unitPrice)],
-              ["Net Amount", fmt(sel.netAmount)],
-              ["Tax", fmt(sel.taxAmount)],
-              ["Gross", fmt(sel.grossAmount)],
-              sel.materialNumber ? ["Material #", sel.materialNumber] : null,
-              sel.supplierPartNumber ? ["Supplier Part", sel.supplierPartNumber] : null,
-              sel.poNumber ? ["PO Ref", `${sel.poNumber} / ${sel.poLineRef}`] : null,
-            ].filter((x): x is string[] => x !== null).map(([label, val]) => (
-              <div key={label as string}>
-                <span className="text-muted-foreground">{label}: </span>
-                <span className="font-medium">{val}</span>
+        <div className="border-t flex-shrink-0">
+          <button
+            className="w-full px-3 py-2 flex items-center justify-between text-xs font-semibold text-muted-foreground hover:bg-muted/30 transition-colors"
+            onClick={() => setSourceDetailOpen(v => !v)}
+          >
+            <span>Source Detail — Line {sel.lineNumber}</span>
+            <ChevronDown className={`h-3 w-3 transition-transform duration-150 ${sourceDetailOpen ? "rotate-180" : ""}`} />
+          </button>
+          {sourceDetailOpen && (
+            <div className="px-3 pb-3 max-h-[200px] overflow-y-auto thin-scrollbar bg-muted/5">
+              <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+                {[
+                  ["Type", sel.lineType],
+                  ["Quantity", `${sel.quantity} ${sel.uom}`],
+                  ["Unit Price", fmt(sel.unitPrice)],
+                  ["Net", fmt(sel.netAmount)],
+                  ["Tax", fmt(sel.taxAmount)],
+                  ["Gross", fmt(sel.grossAmount)],
+                  sel.materialNumber ? ["Material #", sel.materialNumber] : null,
+                  sel.supplierPartNumber ? ["Supplier Part", sel.supplierPartNumber] : null,
+                  sel.poNumber ? ["PO Ref", `${sel.poNumber} / ${sel.poLineRef}`] : null,
+                ].filter((x): x is string[] => x !== null).map(([label, val]) => (
+                  <div key={label}>
+                    <span className="text-muted-foreground">{label}: </span>
+                    <span className="font-medium">{val}</span>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-          <Button variant="ghost" size="sm" className="h-6 text-xs mt-2 px-1.5 gap-1 text-primary">
-            <Eye className="h-3 w-3" />View on Source Document
-          </Button>
+              <div className="flex gap-2 mt-2">
+                <Button variant="ghost" size="sm" className="h-6 text-xs gap-1 px-1.5 text-primary">
+                  <Eye className="h-3 w-3" />View Source Document
+                </Button>
+                <Button variant="ghost" size="sm" className="h-6 text-xs gap-1 px-1.5">
+                  <Layers className="h-3 w-3" />Open in Match &amp; Code
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>
   );
 }
 
-// ─── Panel 2: PO Match ────────────────────────────────────────────────────────
+// ─── Top-Right: PO Match ──────────────────────────────────────────────────────
 
 function ComparisonRow({ label, invoiceVal, poVal, result, highlight }: {
   label: string; invoiceVal: string; poVal?: string; result?: string; highlight?: "success" | "warning" | "error";
 }) {
   const resultCls = highlight === "success" ? "text-emerald-700 font-medium" : highlight === "error" ? "text-red-600 font-medium" : highlight === "warning" ? "text-amber-700 font-medium" : "text-muted-foreground";
   return (
-    <div className="grid grid-cols-3 gap-2 py-1.5 border-b last:border-0 text-xs">
+    <div className="grid grid-cols-4 gap-2 py-2 border-b last:border-0 text-xs">
       <span className="text-muted-foreground font-medium">{label}</span>
-      <div>
-        <span className="text-xs text-muted-foreground block mb-0.5">Invoice</span>
-        <span className="font-mono font-medium">{invoiceVal}</span>
-      </div>
-      <div>
-        {poVal !== undefined && (
-          <>
-            <span className="text-xs text-muted-foreground block mb-0.5">PO / Result</span>
-            <span className={`font-mono ${resultCls}`}>{result ?? poVal}</span>
-          </>
-        )}
-      </div>
+      <span className="font-mono">{invoiceVal}</span>
+      {poVal !== undefined && <span className="font-mono text-muted-foreground">{poVal}</span>}
+      {result !== undefined && <span className={`font-mono ${resultCls}`}>{result}</span>}
     </div>
   );
 }
 
 function POMatchPanel({ selectedLine }: { selectedLine: WBInvoiceLine | null }) {
   const [subTab, setSubTab] = useState<"current" | "candidates" | "receipts" | "history">("current");
+  const [lifecycleOpen, setLifecycleOpen] = useState(false);
+  const [amountLifecycleOpen, setAmountLifecycleOpen] = useState(false);
 
   if (!selectedLine) {
     return (
@@ -655,12 +713,19 @@ function POMatchPanel({ selectedLine }: { selectedLine: WBInvoiceLine | null }) 
         <div className="flex items-center gap-2">
           <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">PO Match</span>
           {selectedLine.isManualOverride && (
-            <span className="text-xs bg-orange-100 text-orange-700 px-1.5 py-0.5 rounded font-medium flex items-center gap-1">
-              <Flag className="h-3 w-3" />Manual Override
+            <span className="text-[10px] bg-orange-100 text-orange-700 px-1.5 py-0.5 rounded font-medium flex items-center gap-1">
+              <Flag className="h-2.5 w-2.5" />Manual Override
             </span>
           )}
         </div>
-        <span className="text-xs font-mono text-muted-foreground">Line {selectedLine.lineNumber}</span>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" className="h-6 text-xs gap-1">
+            <ArrowUpDown className="h-3 w-3" />Replace Match
+          </Button>
+          <Button variant="ghost" size="sm" className="h-6 text-xs gap-1">
+            <FileText className="h-3 w-3" />View PO
+          </Button>
+        </div>
       </div>
 
       {/* Sub-tabs */}
@@ -678,7 +743,7 @@ function POMatchPanel({ selectedLine }: { selectedLine: WBInvoiceLine | null }) 
             <div className="flex flex-col items-center justify-center py-8 gap-3 text-center">
               <Package className="h-7 w-7 text-muted-foreground opacity-40" />
               <div>
-                <p className="text-sm font-medium text-muted-foreground">No PO match required for this line</p>
+                <p className="text-sm font-medium text-muted-foreground">No PO match for this line</p>
                 <p className="text-xs text-muted-foreground mt-1">This line is confirmed Non-PO</p>
               </div>
               <div className="flex gap-2 mt-1">
@@ -687,25 +752,30 @@ function POMatchPanel({ selectedLine }: { selectedLine: WBInvoiceLine | null }) 
               </div>
             </div>
           ) : match ? (
-            <div className="space-y-4">
-              {/* Override banner */}
+            <div className="space-y-3">
+              {/* Override banner — compact */}
               {match.isManualOverride && (
-                <div className="rounded-md border border-orange-200 bg-orange-50 dark:bg-orange-950/20 p-3 text-xs space-y-1.5">
+                <div className="rounded border border-orange-200 bg-orange-50 dark:bg-orange-950/20 px-3 py-2 text-xs space-y-1">
                   <div className="flex items-center gap-1.5 font-semibold text-orange-700">
-                    <Flag className="h-3.5 w-3.5" />Manual Override Applied
+                    <Flag className="h-3 w-3" />Manual Match Override
                   </div>
-                  <div className="text-muted-foreground space-y-0.5">
-                    <p>Previous match: <span className="font-mono font-medium text-foreground">{match.previousMatch}</span></p>
-                    <p>Reason: <span className="font-medium text-foreground">{match.overrideReason}</span></p>
-                    <p>By: David Chen · Jul 22, 2026 14:35</p>
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 text-muted-foreground">
+                    <span>Previous: <span className="font-mono text-foreground">{match.previousMatch}</span></span>
+                    <span>Current: <span className="font-mono text-foreground">{match.poNumber} / L{match.poLine}</span></span>
+                    <span>Reason: <span className="text-foreground">{match.overrideReason}</span></span>
+                    <span>By: David Chen · Jul 22, 2026</span>
+                  </div>
+                  <div className="flex gap-1 mt-1">
+                    <Button variant="ghost" size="sm" className="h-5 text-[10px] px-1.5">View History</Button>
+                    <Button variant="ghost" size="sm" className="h-5 text-[10px] px-1.5">Revert</Button>
                   </div>
                 </div>
               )}
 
-              {/* PO header info */}
-              <div className="rounded-md border bg-muted/10 p-3">
-                <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
-                  {[
+              {/* Match header */}
+              <div className="rounded border bg-muted/10 px-3 py-2">
+                <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-xs">
+                  {([
                     ["PO Number", match.poNumber],
                     ["PO Line", String(match.poLine)],
                     ["Match Model", match.matchModel],
@@ -714,8 +784,9 @@ function POMatchPanel({ selectedLine }: { selectedLine: WBInvoiceLine | null }) 
                     ["Currency", match.currency],
                     ["GR Required", match.grRequired ? "Yes" : "No"],
                     match.receiptRef ? ["Receipt Ref", match.receiptRef] : null,
-                  ].filter((x): x is string[] => x !== null).map(([label, val]) => (
-                    <div key={label as string}>
+                    ["Matched By", match.matchedBy],
+                  ] as (string[] | null)[]).filter((x): x is string[] => x !== null).map(([label, val]) => (
+                    <div key={label}>
                       <span className="text-muted-foreground">{label}: </span>
                       <span className="font-medium">{val}</span>
                     </div>
@@ -723,74 +794,108 @@ function POMatchPanel({ selectedLine }: { selectedLine: WBInvoiceLine | null }) 
                 </div>
               </div>
 
-              {/* Comparison grid */}
+              {/* Comparison table */}
               <div>
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Comparison</p>
-                <div className="rounded-md border">
-                  <ComparisonRow
-                    label="Quantity"
-                    invoiceVal={`${match.currentInvoiceQty} ${selectedLine.uom}`}
-                    poVal={`${match.openQtyBefore} open`}
-                    result={match.varianceAmount === 0 ? "✓ Pass" : `Δ ${match.openQtyBefore - match.currentInvoiceQty}`}
-                    highlight={match.varianceAmount === 0 ? "success" : "error"}
-                  />
-                  <ComparisonRow
-                    label="Unit Price"
-                    invoiceVal={fmt(match.invoiceUnitPrice)}
-                    poVal={fmt(match.poUnitPrice)}
-                    result={match.varianceAmount === 0 ? "✓ Exact Match" : `Δ ${fmt(match.varianceAmount)} (${match.variancePct.toFixed(1)}%)`}
-                    highlight={match.varianceAmount === 0 ? "success" : match.variancePct <= match.tolerancePct ? "warning" : "error"}
-                  />
-                  <ComparisonRow
-                    label="Amount"
-                    invoiceVal={fmt(match.currentInvoiceAmount)}
-                    poVal={`${fmt(match.openAmountBefore)} open`}
-                    result={`${fmt(match.projOpenAmountAfter)} will remain`}
-                    highlight="success"
-                  />
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5">Comparison</p>
+                <div className="rounded border overflow-hidden">
+                  <div className="grid grid-cols-4 gap-2 px-3 py-1.5 bg-muted/20 border-b text-[10px] text-muted-foreground font-medium uppercase tracking-wide">
+                    <span>Attribute</span><span>Invoice</span><span>PO / Receipt</span><span>Result</span>
+                  </div>
+                  <div className="px-3">
+                    <ComparisonRow
+                      label="Quantity"
+                      invoiceVal={`${match.currentInvoiceQty} ${selectedLine.uom}`}
+                      poVal={`${match.openQtyBefore} open`}
+                      result={match.varianceAmount === 0 ? "✓ Pass" : `Δ ${match.openQtyBefore - match.currentInvoiceQty}`}
+                      highlight={match.varianceAmount === 0 ? "success" : "error"}
+                    />
+                    <ComparisonRow
+                      label="Unit Price"
+                      invoiceVal={fmt(match.invoiceUnitPrice)}
+                      poVal={fmt(match.poUnitPrice)}
+                      result={match.varianceAmount === 0 ? "✓ Exact" : `Δ ${fmt(match.varianceAmount)} (${match.variancePct.toFixed(1)}%)`}
+                      highlight={match.varianceAmount === 0 ? "success" : match.variancePct <= match.tolerancePct ? "warning" : "error"}
+                    />
+                    <ComparisonRow
+                      label="Net Amount"
+                      invoiceVal={fmt(match.currentInvoiceAmount)}
+                      poVal={`${fmt(match.openAmountBefore)} open`}
+                      result={`${fmt(match.projOpenAmountAfter)} remains`}
+                      highlight="success"
+                    />
+                  </div>
                 </div>
               </div>
 
-              {/* Lifecycle */}
-              <div>
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">PO Line Lifecycle</p>
-                <div className="rounded-md border">
-                  {[
-                    { label: "Ordered Qty", val: match.orderedQty },
-                    { label: "Received Qty", val: match.receivedQty },
-                    { label: "Previously Invoiced", val: match.prevInvoicedQty },
-                    { label: "Current Invoice", val: match.currentInvoiceQty },
-                    { label: "Open Before", val: match.openQtyBefore },
-                    { label: "Projected Open After", val: match.projOpenQtyAfter },
-                  ].map(({ label, val }) => (
-                    <div key={label} className="flex justify-between items-center px-3 py-1.5 border-b last:border-0 text-xs">
-                      <span className="text-muted-foreground">{label}</span>
-                      <span className="font-mono font-medium">{val} {selectedLine.uom}</span>
-                    </div>
-                  ))}
+              {/* PO Quantity Lifecycle — collapsible */}
+              <div className="rounded border overflow-hidden">
+                <button
+                  className="w-full px-3 py-2 flex items-center justify-between text-xs font-semibold text-muted-foreground hover:bg-muted/20 transition-colors"
+                  onClick={() => setLifecycleOpen(v => !v)}
+                >
+                  <span className="uppercase tracking-wide">PO Quantity Lifecycle</span>
+                  <ChevronDown className={`h-3 w-3 transition-transform ${lifecycleOpen ? "rotate-180" : ""}`} />
+                </button>
+                {lifecycleOpen && (
+                  <div className="border-t">
+                    {[
+                      { label: "Ordered Qty", val: `${match.orderedQty} ${selectedLine.uom}` },
+                      { label: "Received Qty", val: `${match.receivedQty} ${selectedLine.uom}` },
+                      { label: "Previously Invoiced", val: `${match.prevInvoicedQty} ${selectedLine.uom}` },
+                      { label: "Current Invoice", val: `${match.currentInvoiceQty} ${selectedLine.uom}` },
+                      { label: "Open Before", val: `${match.openQtyBefore} ${selectedLine.uom}` },
+                      { label: "Projected Open After", val: `${match.projOpenQtyAfter} ${selectedLine.uom}` },
+                    ].map(({ label, val }) => (
+                      <div key={label} className="flex justify-between items-center px-3 py-1.5 border-b last:border-0 text-xs">
+                        <span className="text-muted-foreground">{label}</span>
+                        <span className="font-mono font-medium">{val}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* PO Amount Lifecycle — collapsible */}
+              <div className="rounded border overflow-hidden">
+                <button
+                  className="w-full px-3 py-2 flex items-center justify-between text-xs font-semibold text-muted-foreground hover:bg-muted/20 transition-colors"
+                  onClick={() => setAmountLifecycleOpen(v => !v)}
+                >
+                  <span className="uppercase tracking-wide">PO Amount Lifecycle</span>
+                  <ChevronDown className={`h-3 w-3 transition-transform ${amountLifecycleOpen ? "rotate-180" : ""}`} />
+                </button>
+                {amountLifecycleOpen && (
+                  <div className="border-t">
+                    {[
+                      { label: "PO Line Value", val: fmt(match.orderedQty * match.poUnitPrice) },
+                      { label: "Previously Invoiced", val: fmt(match.prevInvoicedAmount) },
+                      { label: "Current Invoice", val: fmt(match.currentInvoiceAmount) },
+                      { label: "Open Before", val: fmt(match.openAmountBefore) },
+                      { label: "Projected Open After", val: fmt(match.projOpenAmountAfter) },
+                    ].map(({ label, val }) => (
+                      <div key={label} className="flex justify-between items-center px-3 py-1.5 border-b last:border-0 text-xs">
+                        <span className="text-muted-foreground">{label}</span>
+                        <span className="font-mono font-medium">{val}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Match result + actions */}
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-xs">
+                  <span className="text-muted-foreground font-medium">Match Result:</span>
+                  <MatchStatusBadge status={selectedLine.matchStatus} />
                 </div>
-              </div>
-
-              {/* Match result */}
-              <div className="flex items-center justify-between p-3 rounded-md border">
-                <span className="text-xs font-semibold">Match Result</span>
-                <MatchStatusBadge status={selectedLine.matchStatus} />
-              </div>
-
-              {/* Actions */}
-              <div className="flex gap-2 flex-wrap">
-                <Button variant="outline" size="sm" className="h-7 text-xs gap-1">
-                  <ArrowUpDown className="h-3 w-3" />Replace Match
-                </Button>
-                <Button variant="ghost" size="sm" className="h-7 text-xs gap-1">
-                  <X className="h-3 w-3" />Unmatch
-                </Button>
-                <Button variant="ghost" size="sm" className="h-7 text-xs gap-1">
-                  <GitBranch className="h-3 w-3" />Split Match
-                </Button>
-                <Button variant="ghost" size="sm" className="h-7 text-xs gap-1">
-                  <FileText className="h-3 w-3" />View PO
-                </Button>
+                <div className="flex gap-1">
+                  <Button variant="ghost" size="sm" className="h-7 text-xs gap-1">
+                    <X className="h-3 w-3" />Unmatch
+                  </Button>
+                  <Button variant="ghost" size="sm" className="h-7 text-xs gap-1">
+                    <GitBranch className="h-3 w-3" />Split Match
+                  </Button>
+                </div>
               </div>
             </div>
           ) : (
@@ -810,19 +915,19 @@ function POMatchPanel({ selectedLine }: { selectedLine: WBInvoiceLine | null }) 
           ) : (
             <div className="space-y-2">
               {candidates.map(c => (
-                <div key={c.id} className={`rounded-md border p-3 text-xs space-y-2 ${c.candidateStatus === "Best Match" ? "border-emerald-200 bg-emerald-50/50 dark:border-emerald-800 dark:bg-emerald-950/20" : ""}`}>
+                <div key={c.id} className={`rounded border p-3 text-xs space-y-2 ${c.candidateStatus === "Best Match" ? "border-emerald-200 bg-emerald-50/50 dark:border-emerald-800 dark:bg-emerald-950/20" : ""}`}>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <span className="font-mono font-semibold">{c.poNumber}</span>
                       <span className="text-muted-foreground">/ Line {c.poLine}</span>
                       {c.candidateStatus === "Best Match" && (
-                        <span className="bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded font-medium">Best Match</span>
+                        <span className="bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded font-medium text-[10px]">Best Match</span>
                       )}
                     </div>
-                    <span className="font-mono font-medium">{fmt(c.openAmount)}</span>
+                    <span className="font-mono font-semibold">{fmt(c.openAmount)}</span>
                   </div>
                   <p className="text-muted-foreground">{c.description}</p>
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-1">
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-0.5">
                     <span className="text-muted-foreground">Open Qty: <span className="text-foreground font-medium">{c.openQty}</span></span>
                     <span className="text-muted-foreground">Unit Price: <span className="font-mono text-foreground font-medium">{fmt(c.unitPrice)}</span></span>
                     <span className="text-muted-foreground col-span-2">Matched by: <span className="text-foreground">{c.matchedBy}</span></span>
@@ -831,7 +936,7 @@ function POMatchPanel({ selectedLine }: { selectedLine: WBInvoiceLine | null }) 
                     {c.candidateStatus !== "Best Match" && (
                       <Button size="sm" className="h-6 text-xs gap-1"><Check className="h-3 w-3" />Match</Button>
                     )}
-                    <Button variant="outline" size="sm" className="h-6 text-xs gap-1"><ArrowUpDown className="h-3 w-3" />Replace Match</Button>
+                    <Button variant="outline" size="sm" className="h-6 text-xs gap-1"><ArrowUpDown className="h-3 w-3" />Replace</Button>
                     <Button variant="ghost" size="sm" className="h-6 text-xs gap-1"><GitBranch className="h-3 w-3" />Add Split</Button>
                     <Button variant="ghost" size="sm" className="h-6 text-xs"><FileText className="h-3 w-3" /></Button>
                   </div>
@@ -858,20 +963,19 @@ function POMatchPanel({ selectedLine }: { selectedLine: WBInvoiceLine | null }) 
           ) : (
             <div className="space-y-2">
               {receipts.map(r => (
-                <div key={r.id} className={`rounded-md border p-3 text-xs space-y-2 ${r.status === "Consumed" ? "opacity-60" : ""}`}>
+                <div key={r.id} className={`rounded border p-3 text-xs space-y-2 ${r.status === "Consumed" ? "opacity-60" : ""}`}>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <span className={`px-1.5 py-0.5 rounded text-xs font-medium ${r.type === "GR" ? "bg-blue-100 text-blue-700" : "bg-purple-100 text-purple-700"}`}>{r.type}</span>
+                      <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${r.type === "GR" ? "bg-blue-100 text-blue-700" : "bg-purple-100 text-purple-700"}`}>{r.type}</span>
                       <span className="font-mono font-semibold">{r.docNumber}</span>
                     </div>
-                    <span className={`px-2 py-0.5 rounded font-medium ${r.status === "Open" ? "bg-amber-100 text-amber-700" : r.status === "Consumed" ? "bg-muted text-muted-foreground" : "bg-blue-100 text-blue-700"}`}>{r.status}</span>
+                    <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${r.status === "Open" ? "bg-amber-100 text-amber-700" : r.status === "Consumed" ? "bg-muted text-muted-foreground" : "bg-blue-100 text-blue-700"}`}>{r.status}</span>
                   </div>
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-1">
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-0.5">
                     <span className="text-muted-foreground">Date: <span className="text-foreground">{r.receiptDate}</span></span>
                     <span className="text-muted-foreground">PO Line: <span className="text-foreground">{r.poLine}</span></span>
-                    <span className="text-muted-foreground">Total Qty: <span className="font-mono text-foreground">{r.qty} {r.uom}</span></span>
+                    <span className="text-muted-foreground">Total: <span className="font-mono text-foreground">{r.qty} {r.uom}</span></span>
                     <span className="text-muted-foreground">Available: <span className="font-mono text-foreground font-medium">{r.availableQty} {r.uom}</span></span>
-                    <span className="text-muted-foreground">Consumed: <span className="font-mono text-foreground">{r.consumedQty} {r.uom}</span></span>
                     {r.deliveryNote && <span className="text-muted-foreground">DN: <span className="text-foreground">{r.deliveryNote}</span></span>}
                   </div>
                   {r.status !== "Consumed" && (
@@ -916,7 +1020,7 @@ function POMatchPanel({ selectedLine }: { selectedLine: WBInvoiceLine | null }) 
                     <TableCell className="py-1.5 text-right font-mono">{h.qty}</TableCell>
                     <TableCell className="py-1.5 text-right font-mono font-medium">{fmt(h.amount)}</TableCell>
                     <TableCell className="py-1.5">
-                      <span className={`px-1.5 py-0.5 rounded text-xs font-medium ${h.status === "Posted" || h.status === "Paid" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>{h.status}</span>
+                      <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${h.status === "Posted" || h.status === "Paid" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>{h.status}</span>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -929,10 +1033,10 @@ function POMatchPanel({ selectedLine }: { selectedLine: WBInvoiceLine | null }) 
   );
 }
 
-// ─── Panel 3: Coding & Allocation ─────────────────────────────────────────────
+// ─── Bottom: Coding & Allocation ──────────────────────────────────────────────
 
 function CodingAllocationPanel({ selectedLine }: { selectedLine: WBInvoiceLine | null }) {
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [expandedRowId, setExpandedRowId] = useState<string | null>(null);
 
   if (!selectedLine) {
     return (
@@ -944,175 +1048,188 @@ function CodingAllocationPanel({ selectedLine }: { selectedLine: WBInvoiceLine |
   }
 
   const distributions = CODING_DATA[selectedLine.id] ?? [];
-  const codingTotal = distributions.reduce((s, c) => s + c.amount, 0);
-  const allocPctTotal = distributions.reduce((s, c) => s + c.allocationPct, 0);
-  const diff = selectedLine.netAmount - codingTotal;
-  const isReconciled = Math.abs(diff) < 0.01 && Math.abs(allocPctTotal - 100) < 0.01;
+  const codingTotal   = distributions.reduce((s, c) => s + c.amount, 0);
+  const allocTotal    = distributions.reduce((s, c) => s + c.allocationPct, 0);
+  const diff          = selectedLine.netAmount - codingTotal;
+  const isReconciled  = Math.abs(diff) < 0.01 && Math.abs(allocTotal - 100) < 0.01;
 
   return (
     <div className="flex flex-col h-full min-h-0">
-      {/* Panel header */}
-      <div className="px-3 py-2 border-b bg-muted/10 flex items-center justify-between flex-shrink-0">
-        <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Coding &amp; Allocation</span>
-        <span className="text-xs font-mono text-muted-foreground">Line {selectedLine.lineNumber}</span>
+      {/* Panel header — context + reconciliation + actions */}
+      <div className="px-4 py-2 border-b bg-muted/10 flex items-center flex-wrap gap-x-4 gap-y-1.5 flex-shrink-0">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">Coding &amp; Allocation</span>
+          <span className="text-xs text-muted-foreground truncate hidden md:block">
+            — Line {selectedLine.lineNumber}: {selectedLine.description}
+          </span>
+        </div>
+
+        {/* Reconciliation summary — inline */}
+        <div className="flex items-center gap-3 text-xs flex-wrap">
+          <span className="text-muted-foreground">Source: <strong className="font-mono text-foreground">{fmt(selectedLine.netAmount)}</strong></span>
+          <span className="text-muted-foreground">Coded: <strong className="font-mono text-foreground">{fmt(codingTotal)}</strong></span>
+          <span className={`font-medium ${Math.abs(diff) < 0.01 ? "text-emerald-700" : "text-red-600"}`}>
+            Diff: <strong className="font-mono">{fmt(diff)}</strong>
+          </span>
+          <span className={`font-medium ${Math.abs(allocTotal - 100) < 0.01 ? "text-emerald-700" : "text-red-600"}`}>
+            Alloc: <strong>{allocTotal.toFixed(0)}%</strong>
+          </span>
+          {isReconciled && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 flex-shrink-0" />}
+        </div>
+
+        {/* Actions */}
+        <div className="flex items-center gap-1 ml-auto flex-shrink-0">
+          <Button variant="ghost" size="sm" className="h-7 text-xs gap-1"><Plus className="h-3 w-3" />Add</Button>
+          <Button variant="ghost" size="sm" className="h-7 text-xs gap-1"><GitBranch className="h-3 w-3" />Split</Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="sm" className="h-7 w-7 p-0"><MoreHorizontal className="h-3.5 w-3.5" /></Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="text-xs">
+              <DropdownMenuItem className="text-xs">Inherit from PO</DropdownMenuItem>
+              <DropdownMenuItem className="text-xs">Apply Coding Rule</DropdownMenuItem>
+              <DropdownMenuItem className="text-xs">Copy from Another Line</DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem className="text-xs">Validate Against ERP</DropdownMenuItem>
+              <DropdownMenuItem className="text-xs text-destructive">Clear Coding</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto thin-scrollbar">
-        {/* Reconciliation summary */}
-        <div className="p-3 border-b bg-muted/10 space-y-2">
-          <div className="grid grid-cols-2 gap-2">
-            {[
-              { label: "Source Amount", val: fmt(selectedLine.netAmount), cls: "text-foreground" },
-              { label: "Coding Total", val: fmt(codingTotal), cls: "text-foreground" },
-              { label: "Difference", val: fmt(diff), cls: Math.abs(diff) < 0.01 ? "text-emerald-700 font-semibold" : "text-red-600 font-semibold" },
-              { label: "Allocation", val: `${allocPctTotal.toFixed(0)}%`, cls: Math.abs(allocPctTotal - 100) < 0.01 ? "text-emerald-700 font-semibold" : "text-red-600 font-semibold" },
-            ].map(({ label, val, cls }) => (
-              <div key={label} className="rounded border bg-white dark:bg-gray-950 px-2.5 py-1.5">
-                <p className="text-xs text-muted-foreground mb-0.5">{label}</p>
-                <p className={`text-sm font-mono ${cls}`}>{val}</p>
-              </div>
-            ))}
+      {/* Full-width coding table with horizontal scroll */}
+      <div className="flex-1 overflow-auto thin-scrollbar min-h-0">
+        {distributions.length === 0 ? (
+          <div className="flex flex-col items-center justify-center h-full gap-3 text-center p-8">
+            <Layers className="h-8 w-8 text-muted-foreground opacity-30" />
+            <p className="text-sm text-muted-foreground">No coding distributions</p>
+            <Button variant="outline" size="sm" className="h-7 text-xs">Add Coding Line</Button>
           </div>
-          <div className={`flex items-center gap-1.5 text-xs font-medium ${isReconciled ? "text-emerald-700" : "text-red-600"}`}>
-            {isReconciled ? <CheckCircle2 className="h-3.5 w-3.5" /> : <AlertCircle className="h-3.5 w-3.5" />}
-            {isReconciled ? "Reconciled — coding matches line amount" : "Not reconciled — amounts do not balance"}
-          </div>
-        </div>
-
-        {/* Distribution table */}
-        <div className="p-3">
-          <div className="flex items-center justify-between mb-2">
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Distributions ({distributions.length})</p>
-            <div className="flex gap-1">
-              <Button variant="ghost" size="sm" className="h-6 text-xs gap-1 px-2"><Plus className="h-3 w-3" />Add</Button>
-              <Button variant="ghost" size="sm" className="h-6 text-xs gap-1 px-2"><GitBranch className="h-3 w-3" />Split</Button>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="sm" className="h-6 w-6 p-0"><MoreHorizontal className="h-3.5 w-3.5" /></Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="text-xs">
-                  <DropdownMenuItem className="text-xs">Inherit from PO</DropdownMenuItem>
-                  <DropdownMenuItem className="text-xs">Apply Coding Rule</DropdownMenuItem>
-                  <DropdownMenuItem className="text-xs">Copy from Another Line</DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem className="text-xs">Validate Against ERP</DropdownMenuItem>
-                  <DropdownMenuItem className="text-xs text-destructive">Clear Coding</DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-          </div>
-
-          {distributions.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-8 gap-2 text-center border rounded-md border-dashed">
-              <Layers className="h-6 w-6 text-muted-foreground opacity-30" />
-              <p className="text-xs text-muted-foreground">No coding distributions</p>
-              <Button variant="outline" size="sm" className="h-7 text-xs">Add Coding Line</Button>
-            </div>
-          ) : (
-            <div className="space-y-2">
+        ) : (
+          <Table>
+            <TableHeader className="sticky top-0 z-10 bg-background">
+              <TableRow className="bg-muted/20 border-b">
+                <TableHead className="text-xs w-14 sticky left-0 bg-muted/20">#</TableHead>
+                <TableHead className="text-xs w-14 text-right">Alloc %</TableHead>
+                <TableHead className="text-xs w-28 text-right sticky left-14 bg-muted/20">Amount</TableHead>
+                <TableHead className="text-xs min-w-[200px]">GL Account</TableHead>
+                <TableHead className="text-xs min-w-[160px]">Cost Center</TableHead>
+                <TableHead className="text-xs min-w-[120px]">Profit Center</TableHead>
+                <TableHead className="text-xs min-w-[130px]">Project / WBS</TableHead>
+                <TableHead className="text-xs min-w-[90px]">Tax Code</TableHead>
+                <TableHead className="text-xs min-w-[150px]">Source</TableHead>
+                <TableHead className="text-xs min-w-[120px]">Validation</TableHead>
+                <TableHead className="text-xs w-16 text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {distributions.map(d => (
-                <div
-                  key={d.id}
-                  className={`rounded-md border p-3 text-xs space-y-2 transition-colors ${editingId === d.id ? "border-primary bg-primary/5" : "hover:bg-muted/20"}`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono font-semibold text-muted-foreground">{d.lineRef}</span>
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono font-semibold">{fmt(d.amount)}</span>
-                      <span className="text-muted-foreground">({d.allocationPct}%)</span>
-                      <ValidationBadge status={d.validationStatus} />
-                    </div>
-                  </div>
-
-                  {/* Coding dimensions */}
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-1">
-                    <div>
-                      <span className="text-muted-foreground">GL Account</span>
-                      <p className="font-mono font-medium">{d.glAccount}</p>
-                    </div>
-                    <div>
-                      <span className="text-muted-foreground">Cost Center</span>
-                      <p className="font-medium">{d.costCenter}</p>
-                    </div>
-                    <div>
-                      <span className="text-muted-foreground">Profit Center</span>
-                      <p className="font-medium">{d.profitCenter || "—"}</p>
-                    </div>
-                    <div>
-                      <span className="text-muted-foreground">Tax Code</span>
-                      <p className="font-mono font-medium">{d.taxCode}</p>
-                    </div>
-                    {d.projectCode && (
-                      <div>
-                        <span className="text-muted-foreground">Project / WBS</span>
-                        <p className="font-medium">{d.projectCode}</p>
+                <>
+                  <TableRow key={d.id} className={`text-xs ${expandedRowId === d.id ? "bg-primary/5" : "hover:bg-muted/20"} transition-colors`}>
+                    <TableCell className="py-2 sticky left-0 bg-background font-mono font-semibold text-muted-foreground">
+                      {d.lineRef}
+                    </TableCell>
+                    <TableCell className="py-2 text-right font-mono">
+                      {d.allocationPct}%
+                    </TableCell>
+                    <TableCell className="py-2 sticky left-14 bg-background text-right font-mono font-semibold">
+                      {fmt(d.amount)}
+                    </TableCell>
+                    <TableCell className="py-2 font-mono text-xs">{d.glAccount}</TableCell>
+                    <TableCell className="py-2 text-xs">{d.costCenter}</TableCell>
+                    <TableCell className="py-2 text-xs">{d.profitCenter || "—"}</TableCell>
+                    <TableCell className="py-2 text-xs">{d.projectCode || "—"}</TableCell>
+                    <TableCell className="py-2 font-mono text-xs">{d.taxCode}</TableCell>
+                    <TableCell className="py-2"><CodingSourceTag source={d.codingSource} ruleId={d.ruleId} /></TableCell>
+                    <TableCell className="py-2"><ValidationBadge status={d.validationStatus} /></TableCell>
+                    <TableCell className="py-2">
+                      <div className="flex items-center justify-end gap-0.5">
+                        <Button
+                          variant="ghost" size="icon" className="h-6 w-6"
+                          onClick={() => setExpandedRowId(expandedRowId === d.id ? null : d.id)}
+                        >
+                          <ChevronDown className={`h-3 w-3 transition-transform ${expandedRowId === d.id ? "rotate-180" : ""}`} />
+                        </Button>
+                        <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive hover:text-destructive">
+                          <Trash2 className="h-3 w-3" />
+                        </Button>
                       </div>
-                    )}
-                  </div>
+                    </TableCell>
+                  </TableRow>
 
-                  {/* Source tag */}
-                  <div className="flex items-center justify-between">
-                    <CodingSourceTag source={d.codingSource} ruleId={d.ruleId} />
-                    <div className="flex gap-1">
-                      <Button
-                        variant="ghost" size="sm" className="h-6 w-6 p-0"
-                        onClick={() => setEditingId(editingId === d.id ? null : d.id)}
-                      >
-                        {editingId === d.id ? <X className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-                      </Button>
-                      <Button variant="ghost" size="sm" className="h-6 w-6 p-0 text-destructive hover:text-destructive"><Trash2 className="h-3 w-3" /></Button>
-                    </div>
-                  </div>
-
-                  {/* Business rule detail (expanded) */}
-                  {editingId === d.id && d.codingSource === "Business Rule" && d.ruleId && (
-                    <div className="mt-1 pt-2 border-t border-border/60 bg-purple-50/50 dark:bg-purple-950/10 rounded -mx-3 px-3 pb-2 space-y-1.5">
-                      <p className="text-xs font-semibold text-purple-700">Auto-Coding Source</p>
-                      <p className="text-xs text-muted-foreground">Rule: <span className="font-medium text-foreground">{d.ruleId} — IT Equipment Coding</span></p>
-                      <p className="text-xs text-muted-foreground">Rule Version: <span className="font-medium text-foreground">3</span></p>
-                      <p className="text-xs text-muted-foreground">Applied: <span className="font-medium text-foreground">Jul 27, 2026, 10:30 AM</span></p>
-                      <Button variant="outline" size="sm" className="h-6 text-xs gap-1 mt-1">
-                        <Flag className="h-3 w-3" />Override Rule Coding
-                      </Button>
-                    </div>
+                  {/* Expanded row detail */}
+                  {expandedRowId === d.id && (
+                    <TableRow key={`${d.id}-detail`} className="bg-muted/10 hover:bg-muted/10">
+                      <TableCell colSpan={11} className="py-3 px-4">
+                        <div className="flex flex-wrap gap-6">
+                          {/* Source provenance */}
+                          <div className="space-y-1 text-xs min-w-[200px]">
+                            <p className="font-semibold text-muted-foreground uppercase tracking-wide text-[10px]">Source &amp; Provenance</p>
+                            <div className="space-y-0.5">
+                              <div><span className="text-muted-foreground">Coding source: </span><CodingSourceTag source={d.codingSource} ruleId={d.ruleId} /></div>
+                              {d.ruleId && <div><span className="text-muted-foreground">Rule: </span><span className="font-mono">{d.ruleId} — IT Equipment Coding v3</span></div>}
+                              {d.lastModifiedBy && <div><span className="text-muted-foreground">Last modified by: </span><span className="font-medium">{d.lastModifiedBy}</span></div>}
+                              {d.lastModifiedDate && <div><span className="text-muted-foreground">Date: </span><span>{d.lastModifiedDate}</span></div>}
+                            </div>
+                          </div>
+                          {/* All dimensions */}
+                          <div className="space-y-1 text-xs min-w-[200px]">
+                            <p className="font-semibold text-muted-foreground uppercase tracking-wide text-[10px]">Accounting Dimensions</p>
+                            <div className="grid grid-cols-2 gap-x-6 gap-y-0.5">
+                              <div><span className="text-muted-foreground">GL: </span><span className="font-mono">{d.glAccount}</span></div>
+                              <div><span className="text-muted-foreground">Cost Center: </span><span>{d.costCenter}</span></div>
+                              <div><span className="text-muted-foreground">Profit Center: </span><span>{d.profitCenter || "—"}</span></div>
+                              <div><span className="text-muted-foreground">Project: </span><span>{d.projectCode || "—"}</span></div>
+                              <div><span className="text-muted-foreground">WBS: </span><span>{d.wbsElement || "—"}</span></div>
+                              <div><span className="text-muted-foreground">Internal Order: </span><span>{d.internalOrder || "—"}</span></div>
+                              <div><span className="text-muted-foreground">Tax Code: </span><span className="font-mono">{d.taxCode}</span></div>
+                              <div><span className="text-muted-foreground">Entity: </span><span>{d.entityCode || "—"}</span></div>
+                            </div>
+                          </div>
+                          {/* Actions */}
+                          <div className="flex flex-col gap-1 text-xs">
+                            <p className="font-semibold text-muted-foreground uppercase tracking-wide text-[10px]">Actions</p>
+                            <Button variant="outline" size="sm" className="h-6 text-xs">Override Coding</Button>
+                            {d.codingSource === "Business Rule" && (
+                              <Button variant="ghost" size="sm" className="h-6 text-xs gap-1">
+                                <Flag className="h-3 w-3" />Override Rule
+                              </Button>
+                            )}
+                            <Button variant="ghost" size="sm" className="h-6 text-xs gap-1">
+                              <Copy className="h-3 w-3" />Copy Coding
+                            </Button>
+                          </div>
+                        </div>
+                      </TableCell>
+                    </TableRow>
                   )}
-                </div>
+                </>
               ))}
-            </div>
-          )}
-        </div>
-
-        {/* Approval section */}
-        {(selectedLine.approvalStatus === "Pending Approval" || selectedLine.approvalStatus === "Approved") && (
-          <div className="p-3 border-t space-y-2">
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Line Approval</p>
-            <div className="rounded-md border p-3 space-y-1.5 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Status</span>
-                <ApprovalBadge status={selectedLine.approvalStatus} />
-              </div>
-              {selectedLine.approver && (
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Approver</span>
-                  <span className="font-medium">{selectedLine.approver}</span>
-                </div>
-              )}
-              {selectedLine.approvalStep && (
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Step</span>
-                  <span className="font-medium">{selectedLine.approvalStep}</span>
-                </div>
-              )}
-              {selectedLine.approvalStatus === "Pending Approval" && (
-                <div className="flex items-center gap-1.5 mt-1 text-amber-700 bg-amber-50 dark:bg-amber-950/20 rounded p-2">
-                  <AlertTriangle className="h-3.5 w-3.5 flex-shrink-0" />
-                  <p>Changing coding may restart approval for this line</p>
-                </div>
-              )}
-            </div>
-          </div>
+            </TableBody>
+          </Table>
         )}
       </div>
+
+      {/* Approval impact footer — compact, only when relevant */}
+      {(selectedLine.approvalStatus === "Pending Approval" || selectedLine.approvalStatus === "Approved") && (
+        <div className="border-t px-4 py-2 flex items-center gap-3 text-xs flex-shrink-0 bg-muted/5 flex-wrap">
+          <Shield className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
+          <span className="font-medium text-muted-foreground">Line Approval:</span>
+          <ApprovalBadge status={selectedLine.approvalStatus} />
+          {selectedLine.approver && (
+            <span className="text-muted-foreground">Approver: <span className="text-foreground font-medium">{selectedLine.approver}</span></span>
+          )}
+          {selectedLine.approvalStep && (
+            <span className="text-muted-foreground">Step: <span className="text-foreground">{selectedLine.approvalStep}</span></span>
+          )}
+          {selectedLine.approvalStatus === "Pending Approval" && (
+            <span className="flex items-center gap-1 text-amber-700 ml-auto">
+              <AlertTriangle className="h-3 w-3 flex-shrink-0" />
+              Changing Cost Center, Project, or allocation may restart approval
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -1123,20 +1240,46 @@ interface MatchAndCodeWorkbenchProps {
   focusLineId?: string | null;
 }
 
+function readLocalSize(key: string, defaultVal: number): number {
+  try { const v = localStorage.getItem(key); return v !== null ? Number(v) : defaultVal; } catch { return defaultVal; }
+}
+function writeLocalSize(key: string, val: number) {
+  try { localStorage.setItem(key, String(val)); } catch {}
+}
+
 export default function MatchAndCodeWorkbench({ focusLineId }: MatchAndCodeWorkbenchProps) {
-  const [selectedLineId, setSelectedLineId] = useState<string>(
-    focusLineId ?? WB_INVOICE_LINES[0].id
-  );
-  const [isFocusMode, setIsFocusMode] = useState(false);
+  const initialLineId = focusLineId ?? WB_INVOICE_LINES[0].id;
+  const [selectedLineId, setSelectedLineId] = useState<string>(initialLineId);
+  const [isFocusMode, setIsFocusMode]       = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [runMatchingDialog, setRunMatchingDialog] = useState(false);
 
+  // Persisted panel sizes
+  const [topRowSize, setTopRowSize]   = useState(() => readLocalSize("wb-top-row-pct", 48));
+  const [leftPanelSize, setLeftPanelSize] = useState(() => readLocalSize("wb-left-pct", 34));
+
+  const handleVerticalLayout = useCallback((sizes: number[]) => {
+    if (sizes[0] !== undefined) {
+      setTopRowSize(sizes[0]);
+      writeLocalSize("wb-top-row-pct", sizes[0]);
+    }
+  }, []);
+
+  const handleHorizontalLayout = useCallback((sizes: number[]) => {
+    if (sizes[0] !== undefined) {
+      setLeftPanelSize(sizes[0]);
+      writeLocalSize("wb-left-pct", sizes[0]);
+    }
+  }, []);
+
   const selectedLine = WB_INVOICE_LINES.find(l => l.id === selectedLineId) ?? null;
 
-  const handleSelectLine = (id: string) => setSelectedLineId(id);
-
   return (
-    <div className={`flex flex-col ${isFocusMode ? "fixed inset-0 z-50 bg-background" : ""}`} style={{ height: isFocusMode ? "100vh" : "680px" }}>
+    <div
+      className={`flex flex-col bg-background ${isFocusMode ? "fixed inset-0 z-50" : ""}`}
+      style={{ height: isFocusMode ? "100vh" : "calc(100vh - 220px)", minHeight: "580px" }}
+    >
+      {/* Sticky summary bar */}
       <WorkbenchHeader
         lines={WB_INVOICE_LINES}
         isFocusMode={isFocusMode}
@@ -1147,9 +1290,65 @@ export default function MatchAndCodeWorkbench({ focusLineId }: MatchAndCodeWorkb
         onRunMatching={() => setRunMatchingDialog(true)}
       />
 
-      {/* Run Matching warning dialog */}
+      {/* Selected line context strip */}
+      {selectedLine && <SelectedLineContextHeader line={selectedLine} />}
+
+      {/* ── Two-row workbench ── */}
+      <ResizablePanelGroup
+        direction="vertical"
+        className="flex-1 min-h-0"
+        onLayout={handleVerticalLayout}
+      >
+        {/* TOP ROW: Invoice Lines (left) + PO Match (right) */}
+        <ResizablePanel defaultSize={topRowSize} minSize={30}>
+          <ResizablePanelGroup
+            direction="horizontal"
+            className="h-full"
+            onLayout={handleHorizontalLayout}
+          >
+            {/* Invoice Lines selector */}
+            <ResizablePanel defaultSize={leftPanelSize} minSize={22} maxSize={50}>
+              <InvoiceLineSelectorPanel
+                lines={WB_INVOICE_LINES}
+                selectedId={selectedLineId}
+                onSelect={setSelectedLineId}
+              />
+            </ResizablePanel>
+
+            <ResizableHandle withHandle />
+
+            {/* PO Match */}
+            <ResizablePanel defaultSize={100 - leftPanelSize} minSize={40}>
+              <POMatchPanel selectedLine={selectedLine} />
+            </ResizablePanel>
+          </ResizablePanelGroup>
+        </ResizablePanel>
+
+        <ResizableHandle withHandle />
+
+        {/* BOTTOM ROW: Coding & Allocation — full width */}
+        <ResizablePanel defaultSize={100 - topRowSize} minSize={22}>
+          <CodingAllocationPanel
+            selectedLine={selectedLine}
+          />
+        </ResizablePanel>
+      </ResizablePanelGroup>
+
+      {/* Footer reconciliation bar */}
+      <div className="border-t bg-muted/20 px-4 py-1.5 flex items-center justify-between text-xs flex-shrink-0">
+        <div className="flex items-center gap-4 text-muted-foreground">
+          <span>Invoice Net: <strong className="text-foreground font-mono">{fmt(WB_INVOICE_LINES.reduce((s, l) => s + l.netAmount, 0))}</strong></span>
+          <span>Coding Total: <strong className="text-foreground font-mono">{fmt(Object.values(CODING_DATA).flat().reduce((s, c) => s + c.amount, 0))}</strong></span>
+          <span>Difference: <strong className="text-emerald-700 font-mono">{fmt(0)}</strong></span>
+        </div>
+        <div className="flex items-center gap-1.5 text-emerald-700 font-medium">
+          <CheckCircle2 className="h-3.5 w-3.5" />Reconciled
+        </div>
+      </div>
+
+      {/* Run Matching confirmation dialog */}
       {runMatchingDialog && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/40" onClick={() => setRunMatchingDialog(false)}>
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40" onClick={() => setRunMatchingDialog(false)}>
           <div className="bg-background border rounded-lg shadow-xl p-5 max-w-md w-full mx-4" onClick={e => e.stopPropagation()}>
             <div className="flex items-start gap-3 mb-4">
               <AlertTriangle className="h-5 w-5 text-amber-500 flex-shrink-0 mt-0.5" />
@@ -1165,44 +1364,6 @@ export default function MatchAndCodeWorkbench({ focusLineId }: MatchAndCodeWorkb
           </div>
         </div>
       )}
-
-      {/* Three-panel workbench */}
-      <ResizablePanelGroup direction="horizontal" className="flex-1 min-h-0 border-t">
-        {/* Panel 1 — Invoice Lines */}
-        <ResizablePanel defaultSize={28} minSize={20}>
-          <InvoiceLineSelectorPanel
-            lines={WB_INVOICE_LINES}
-            selectedId={selectedLineId}
-            onSelect={handleSelectLine}
-          />
-        </ResizablePanel>
-
-        <ResizableHandle withHandle />
-
-        {/* Panel 2 — PO Match */}
-        <ResizablePanel defaultSize={38} minSize={25}>
-          <POMatchPanel selectedLine={selectedLine} />
-        </ResizablePanel>
-
-        <ResizableHandle withHandle />
-
-        {/* Panel 3 — Coding & Allocation */}
-        <ResizablePanel defaultSize={34} minSize={22}>
-          <CodingAllocationPanel selectedLine={selectedLine} />
-        </ResizablePanel>
-      </ResizablePanelGroup>
-
-      {/* Footer reconciliation bar */}
-      <div className="border-t bg-muted/20 px-4 py-2 flex items-center justify-between text-xs flex-shrink-0">
-        <div className="flex items-center gap-4 text-muted-foreground">
-          <span>Invoice Net: <strong className="text-foreground font-mono">{fmt(WB_INVOICE_LINES.reduce((s, l) => s + l.netAmount, 0))}</strong></span>
-          <span>Coding Total: <strong className="text-foreground font-mono">{fmt(Object.values(CODING_DATA).flat().reduce((s, c) => s + c.amount, 0))}</strong></span>
-          <span>Difference: <strong className="text-emerald-700 font-mono">{fmt(0)}</strong></span>
-        </div>
-        <div className="flex items-center gap-1.5 text-emerald-700 font-medium">
-          <CheckCircle2 className="h-3.5 w-3.5" />Reconciled
-        </div>
-      </div>
     </div>
   );
 }

@@ -3764,8 +3764,8 @@ interface InvoiceContentProps {
   invoice: InvoiceHeader;
   invoiceTaxSummary: TaxLine[];
   lineItems: LineItem[];
-  lineSubTab: "invoice-lines" | "coding-lines";
-  setLineSubTab: (tab: "invoice-lines" | "coding-lines") => void;
+  lineSubTab: "invoice-lines" | "match-code";
+  setLineSubTab: (tab: "invoice-lines" | "match-code") => void;
   codingSourceLineFilter: number | null;
   setCodingSourceLineFilter: (n: number | null) => void;
   attachments: Attachment[];
@@ -5571,10 +5571,7 @@ function InvoiceContent({
                           <TableHead className="text-right w-[100px]">Amount</TableHead>
                           {(isEditingLines || isFieldVisible("l8")) && <TableHead className="text-right w-[80px]">Tax</TableHead>}
                           {(isEditingLines || isFieldVisible("l16")) && <TableHead className="w-[100px]">PO Ref</TableHead>}
-                          {!isEditingLines && isFieldVisible("l22") && <TableHead className="w-[100px]">Match Status</TableHead>}
-                          {!isEditingLines && <TableHead className="w-[115px]">Coding</TableHead>}
-                          {!isEditingLines && <TableHead className="w-[140px]">Approval</TableHead>}
-                          {!isEditingLines && <TableHead className="w-[130px]">PO Balance</TableHead>}
+                          {!isEditingLines && <TableHead className="w-[130px]">Approval</TableHead>}
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -5650,48 +5647,23 @@ function InvoiceContent({
                                   )}
                                 </TableCell>}
                                 {(isEditingLines || isFieldVisible("l16")) && <TableCell className="text-xs font-mono">{line.poNumber ? `${line.poNumber}:${line.poLineRef}` : "—"}</TableCell>}
-                                {!isEditingLines && isFieldVisible("l22") && (
-                                  <TableCell>
-                                    {line.variance ? (
-                                      <Badge variant="destructive" className="text-xs">Price Variance</Badge>
-                                    ) : !line.isPOLine ? (
-                                      <Badge variant="secondary" className="text-xs bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300">Non-PO</Badge>
-                                    ) : line.approvalStatus === "pending" ? (
-                                      <Badge variant="secondary" className="text-xs">Pending</Badge>
-                                    ) : (
-                                      <Badge variant="default" className="text-xs bg-[#30914c] hover:bg-[#30914c]/90 text-white">Exact Match</Badge>
-                                    )}
-                                  </TableCell>
-                                )}
                                 {!isEditingLines && (
                                   <TableCell>
-                                    {PO_BALANCE_MOCK[line.lineNumber] ? (
-                                      <div className="text-xs space-y-0.5">
-                                        <p className="font-mono text-muted-foreground">Qty: {PO_BALANCE_MOCK[line.lineNumber].qtyInvoiced} / {PO_BALANCE_MOCK[line.lineNumber].qtyOpen === 0 ? <span className="text-amber-600 dark:text-amber-400">0 open</span> : `${PO_BALANCE_MOCK[line.lineNumber].qtyOpen} open`}</p>
-                                        <p className="font-mono text-muted-foreground">{formatCurrency(PO_BALANCE_MOCK[line.lineNumber].amtInvoiced)} / {PO_BALANCE_MOCK[line.lineNumber].amtOpen === 0 ? <span className="text-amber-600 dark:text-amber-400">$0 open</span> : `${formatCurrency(PO_BALANCE_MOCK[line.lineNumber].amtOpen)} open`}</p>
-                                      </div>
+                                    {line.approvalStatus === "approved" ? (
+                                      <Badge variant="secondary" className="text-xs gap-1 bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 border-0">
+                                        <CheckCircle2 className="h-3 w-3" />Approved
+                                      </Badge>
+                                    ) : line.approvalStatus === "rejected" ? (
+                                      <Badge variant="secondary" className="text-xs gap-1 bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400 border-0">
+                                        <XCircle className="h-3 w-3" />Rejected
+                                      </Badge>
                                     ) : (
-                                      <span className="text-xs text-muted-foreground italic">Not applicable</span>
+                                      <Badge variant="secondary" className="text-xs gap-1 bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 border-0">
+                                        <Clock className="h-3 w-3" />Pending
+                                      </Badge>
                                     )}
                                   </TableCell>
                                 )}
-                                {!isEditingLines && (() => {
-                                  const lineCodes = codingLines.filter(c => c.sourceLineNumber === line.lineNumber);
-                                  const badge = getCodingBadge(line, lineCodes);
-                                  return (
-                                    <TableCell>
-                                      <Badge
-                                        variant="secondary"
-                                        className={`text-xs cursor-pointer gap-1 ${badge.className}`}
-                                        onClick={() => { setLineSubTab("match-code"); setCodingSourceLineFilter(line.lineNumber); }}
-                                        data-testid={`badge-coding-${line.id}`}
-                                      >
-                                        {badge.showSplitIcon && <GitBranch className="h-3 w-3" />}
-                                        {badge.label}
-                                      </Badge>
-                                    </TableCell>
-                                  );
-                                })()}
                               </TableRow>
 
                               {!isEditingLines && isExpanded && isSplit && (
