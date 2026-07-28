@@ -73,7 +73,6 @@ import { SettingsProvider } from "@/context/SettingsContext";
 import { FieldSettingsProvider } from "@/context/FieldSettingsContext";
 import { VersionProvider } from "@/context/VersionContext";
 import { ApprovalStoreProvider } from "@/context/ApprovalStoreContext";
-import VersionBanner from "@/components/VersionBanner";
 import VersionHistory from "@/pages/VersionHistory";
 import ChangeTracker from "@/components/ChangeTracker";
 
@@ -178,8 +177,7 @@ export default function App() {
                 <div className="flex flex-col flex-1 overflow-hidden">
                   <TopNav />
                   <ChangeTracker />
-                  <VersionBanner />
-                  <main className="flex-1 overflow-y-auto p-6">
+                  <main className="flex-1 overflow-y-auto p-4">
                     <LocationGuard>
                       <Router />
                     </LocationGuard>

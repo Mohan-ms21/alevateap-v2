@@ -618,7 +618,7 @@ export default function Suppliers() {
   return (
     <div className="flex flex-col min-h-0" data-testid="page-suppliers">
       {/* Block A: Fixed header, KPIs, and toolbar */}
-      <div className="space-y-6">
+      <div className="space-y-3">
         <div className="flex items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Suppliers</h1>
@@ -1137,7 +1137,7 @@ export default function Suppliers() {
       </div>
 
       {/* Block B: Data table */}
-      <div className="border rounded-md mt-6 overflow-hidden">
+      <div className="border rounded-md mt-2 overflow-hidden">
         <Table className="w-full min-w-full">
           <TableHeader>
             <TableRow className="bg-gray-50/50 dark:bg-gray-900/50">

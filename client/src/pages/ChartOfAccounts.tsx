@@ -26,7 +26,7 @@ export default function ChartOfAccounts() {
   ];
 
   return (
-    <div className="space-y-6" data-testid="page-chart-of-accounts">
+    <div className="space-y-3" data-testid="page-chart-of-accounts">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-semibold">Chart of Accounts</h1>

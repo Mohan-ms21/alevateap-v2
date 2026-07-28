@@ -75,7 +75,7 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="space-y-6" data-testid="page-dashboard">
+    <div className="space-y-3" data-testid="page-dashboard">
       <div>
         <h1 className="text-2xl font-semibold">Dashboard</h1>
         <p className="text-muted-foreground mt-0.5 text-sm">Overview of your accounts payable operations</p>

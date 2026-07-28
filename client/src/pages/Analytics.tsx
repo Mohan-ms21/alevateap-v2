@@ -36,7 +36,7 @@ export default function Analytics() {
   ];
 
   return (
-    <div className="space-y-6" data-testid="page-analytics">
+    <div className="space-y-3" data-testid="page-analytics">
       <div>
         <h1 className="text-2xl font-semibold">Analytics</h1>
         <p className="text-muted-foreground mt-0.5 text-sm">Insights and performance metrics</p>

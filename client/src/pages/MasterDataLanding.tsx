@@ -200,7 +200,7 @@ export default function MasterDataLanding() {
     <div data-testid="page-master-data-landing">
 
       {/* Page header */}
-      <div className="flex items-center justify-between gap-4 mb-8">
+      <div className="flex items-center justify-between gap-4 mb-4">
         <div>
           <h1 className="text-2xl font-semibold" data-testid="text-page-title">Master Data</h1>
           <p className="text-muted-foreground text-sm mt-1" data-testid="text-page-subtitle">
@@ -256,7 +256,7 @@ export default function MasterDataLanding() {
       </div>
 
       {/* Tab subtitle */}
-      <p className="text-sm text-muted-foreground mt-5 mb-6" data-testid="text-tab-subtitle">
+      <p className="text-sm text-muted-foreground mt-3 mb-4" data-testid="text-tab-subtitle">
         {currentTab.subtitle}
       </p>
 

@@ -6213,7 +6213,7 @@ export default function BusinessRules() {
   }, [isDragDisabled, showReorderConfirm]);
 
   return (
-    <div className="space-y-5 -m-6 p-6 min-h-full bg-[#F8FAFC] dark:bg-background" data-testid="page-business-rules">
+    <div className="space-y-5 -m-4 p-4 min-h-full bg-[#F8FAFC] dark:bg-background" data-testid="page-business-rules">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-2xl font-semibold" style={{ fontFamily: "'Roboto', sans-serif", fontSize: '24px', fontWeight: 600, color: '#334155' }}>Business Rules</h1>

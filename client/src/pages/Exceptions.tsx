@@ -2471,7 +2471,7 @@ export default function Exceptions() {
   };
 
   return (
-    <div className="space-y-6" data-testid="page-resolution-center">
+    <div className="space-y-3" data-testid="page-resolution-center">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold">Resolution Center</h1>

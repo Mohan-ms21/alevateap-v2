@@ -11,7 +11,7 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   Bell, User, Settings, LogOut, Moon, Sun,
-  ChevronDown, Check, AlertTriangle, GitBranch,
+  ChevronDown, Check, AlertTriangle, GitBranch, Star,
 } from "lucide-react";
 import serraLaLogoUrl from "@assets/Logo-Serrala-Vertical-Ruby-4c_1785195812346.jpg";
 import { useState } from "react";
@@ -20,6 +20,7 @@ import { HelpButton } from "@/components/GuideManager";
 import { useRoleImpersonation, ALL_ROLES, type SystemRole } from "@/context/RoleImpersonationContext";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
 
 import Logo_Serrala_Vertical_Ruby_4c from "@assets/Logo-Serrala-Vertical-Ruby-4c.jpg";
 
@@ -61,11 +62,24 @@ export default function TopNav({ notificationCount = 3 }: TopNavProps) {
 
   const roleColor = ROLE_COLORS[currentRole];
 
+  const { data: registry } = useQuery<{
+    currentDevReference: string | null;
+    versions: Array<{ versionId: string; versionName: string; status: string }>;
+  }>({
+    queryKey: ["/api/prototype-versions"],
+    staleTime: 60_000,
+  });
+
+  const currentRef = registry?.currentDevReference ?? null;
+  const refVersion = currentRef
+    ? registry?.versions.find((v) => v.versionId === currentRef)
+    : null;
+
   return (
-    <header className="flex items-center justify-between gap-2 px-4 py-2 border-b bg-background" data-testid="header-main">
+    <header className="flex items-center justify-between gap-2 px-3 py-[2px] border-b bg-background" data-testid="header-main">
       {/* Left: Serrala logo */}
       <div className="flex items-center">
-        <img src={Logo_Serrala_Vertical_Ruby_4c} alt="Serrala" className="h-[52px] object-contain opacity-[1] border-t-[0px] border-r-[0px] border-b-[0px] border-l-[0px] rounded-tl-[0px] rounded-tr-[0px] rounded-br-[0px] rounded-bl-[0px] ml-[0px] mr-[0px] mt-[-6px] mb-[-6px]" />
+        <img src={Logo_Serrala_Vertical_Ruby_4c} alt="Serrala" className="h-[33px] object-contain" />
       </div>
       {/* Right: Controls */}
       <div className="flex items-center gap-2">
@@ -82,8 +96,22 @@ export default function TopNav({ notificationCount = 3 }: TopNavProps) {
               <span className="font-semibold text-violet-700 dark:text-violet-300 hidden sm:inline">Working prototype</span>
             </button>
           </TooltipTrigger>
-          <TooltipContent side="bottom" className="text-xs">
-            View Prototype Versions (internal tooling)
+          <TooltipContent side="bottom" className="text-xs max-w-xs">
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center gap-1.5">
+                <GitBranch className="h-3.5 w-3.5 text-violet-500 flex-shrink-0" />
+                <span className="font-semibold text-violet-700 dark:text-violet-300">Working prototype</span>
+                <span className="inline-flex items-center px-1.5 py-0 rounded border border-violet-300 text-violet-600 dark:border-violet-700 dark:text-violet-400 text-[10px] font-medium">Internal</span>
+              </div>
+              {refVersion ? (
+                <div className="flex items-center gap-1.5 text-muted-foreground">
+                  <Star className="h-3 w-3 text-emerald-500 flex-shrink-0" />
+                  <span>Dev reference: <span className="font-medium text-foreground">{refVersion.versionId}</span> · {refVersion.versionName}</span>
+                </div>
+              ) : (
+                <span className="text-muted-foreground/70">No dev reference set</span>
+              )}
+            </div>
           </TooltipContent>
         </Tooltip>
 
@@ -160,13 +188,14 @@ export default function TopNav({ notificationCount = 3 }: TopNavProps) {
         <Button
           variant="ghost"
           size="icon"
+          className="h-7 w-7"
           onClick={handleThemeToggle}
           data-testid="button-theme-toggle"
         >
           {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
         </Button>
 
-        <Button variant="ghost" size="icon" className="relative" data-testid="button-notifications">
+        <Button variant="ghost" size="icon" className="h-7 w-7 relative" data-testid="button-notifications">
           <Bell className="h-4 w-4" />
           {notificationCount > 0 && (
             <Badge className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 text-xs">

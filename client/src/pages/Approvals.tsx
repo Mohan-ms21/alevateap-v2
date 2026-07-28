@@ -238,7 +238,7 @@ export default function Approvals() {
 
   return (
     <div className="flex flex-col h-full overflow-hidden" data-testid="page-approvals">
-      <div className="flex-shrink-0 space-y-6 pb-6">
+      <div className="flex-shrink-0 space-y-3 pb-3">
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
             <h1
@@ -348,13 +348,13 @@ export default function Approvals() {
             <Card className="border-border" data-testid="tile-pending">
               <CardContent className="p-2.5">
                 <div className="flex items-center justify-between gap-1 mb-1">
-                  <p className="text-[10px] text-muted-foreground uppercase tracking-wide">
+                  <p className="text-xs font-medium text-muted-foreground">
                     Pending My Decision
                   </p>
                   <Clock className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
                 </div>
                 <p
-                  className="text-xl font-bold text-foreground"
+                  className="text-2xl font-bold text-foreground mt-1"
                   data-testid="metric-pending-count"
                 >
                   7
@@ -382,13 +382,13 @@ export default function Approvals() {
             >
               <CardContent className="p-2.5">
                 <div className="flex items-center justify-between gap-1 mb-1">
-                  <p className="text-[10px] text-muted-foreground uppercase tracking-wide">
+                  <p className="text-xs font-medium text-muted-foreground">
                     SLA Overdue
                   </p>
                   <AlertTriangle className="h-3.5 w-3.5 text-destructive flex-shrink-0" />
                 </div>
                 <p
-                  className="text-xl font-bold text-destructive"
+                  className="text-2xl font-bold text-destructive mt-1"
                   data-testid="metric-overdue-count"
                 >
                   3
@@ -405,13 +405,13 @@ export default function Approvals() {
             <Card data-testid="tile-delegated">
               <CardContent className="p-2.5">
                 <div className="flex items-center justify-between gap-1 mb-1">
-                  <p className="text-[10px] text-muted-foreground uppercase tracking-wide">
+                  <p className="text-xs font-medium text-muted-foreground">
                     Delegated Out
                   </p>
                   <UserCog className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
                 </div>
                 <p
-                  className="text-xl font-bold"
+                  className="text-2xl font-bold mt-1"
                   data-testid="metric-delegated-count"
                 >
                   2
@@ -431,13 +431,13 @@ export default function Approvals() {
             >
               <CardContent className="p-2.5">
                 <div className="flex items-center justify-between gap-1 mb-1">
-                  <p className="text-[10px] text-muted-foreground uppercase tracking-wide">
+                  <p className="text-xs font-medium text-muted-foreground">
                     Approved This Week
                   </p>
                   <CheckCircle2 className="h-3.5 w-3.5 text-green-600 flex-shrink-0" />
                 </div>
                 <p
-                  className="text-xl font-bold text-green-700 dark:text-green-400"
+                  className="text-2xl font-bold text-green-700 dark:text-green-400 mt-1"
                   data-testid="metric-approved-count"
                 >
                   24
@@ -518,7 +518,7 @@ export default function Approvals() {
         </div>
       </div>
 
-      <div className="flex-1 min-h-0 pt-4">
+      <div className="flex-1 min-h-0 pt-1">
         {activeTab === "my_queue" && (
           <div className="h-full" data-testid="tab-content-my-queue">
             <ApprovalsWorkspace
@@ -530,7 +530,7 @@ export default function Approvals() {
 
         {activeTab === "delegated" && (
           <div
-            className="overflow-y-auto pt-6 space-y-3"
+            className="overflow-y-auto pt-1 space-y-3"
             data-testid="tab-content-delegated"
           >
             <Card>
@@ -634,7 +634,7 @@ export default function Approvals() {
 
         {activeTab === "approved" && (
           <div
-            className="overflow-y-auto pt-6 space-y-3"
+            className="overflow-y-auto pt-1 space-y-3"
             data-testid="tab-content-approved"
           >
             <div className="flex items-center gap-2 p-3 rounded-md bg-muted/40 border text-sm text-muted-foreground">
@@ -757,7 +757,7 @@ export default function Approvals() {
 
         {activeTab === "rejected" && (
           <div
-            className="overflow-y-auto pt-6 space-y-3"
+            className="overflow-y-auto pt-1 space-y-3"
             data-testid="tab-content-rejected"
           >
             <div className="flex items-center gap-2 p-3 rounded-md bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900 text-sm text-muted-foreground">

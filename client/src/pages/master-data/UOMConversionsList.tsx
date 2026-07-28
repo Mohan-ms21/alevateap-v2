@@ -139,7 +139,7 @@ export default function UOMConversionsList() {
   const allCategories: UOMCategory[] = ["Quantity", "Weight", "Length", "Volume", "Area", "Time"];
 
   return (
-    <div className="space-y-6" data-testid="page-uom-conversions-list">
+    <div className="space-y-3" data-testid="page-uom-conversions-list">
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
         <Link href="/master-data" className="transition-colors flex items-center gap-1" data-testid="link-breadcrumb-master-data">
           <ChevronLeft className="h-3.5 w-3.5" />

@@ -1353,7 +1353,7 @@ export default function Invoices() {
   ];
 
   return (
-    <div className="space-y-5" data-testid="page-invoices">
+    <div className="space-y-3" data-testid="page-invoices">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold">Documents</h1>
