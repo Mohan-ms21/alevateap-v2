@@ -21,6 +21,8 @@ import { useRoleImpersonation, ALL_ROLES, type SystemRole } from "@/context/Role
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
 
+import Logo_Serrala_Vertical_Ruby_4c from "@assets/Logo-Serrala-Vertical-Ruby-4c.jpg";
+
 interface TopNavProps {
   notificationCount?: number;
 }
@@ -63,9 +65,8 @@ export default function TopNav({ notificationCount = 3 }: TopNavProps) {
     <header className="flex items-center justify-between gap-2 px-4 py-2 border-b bg-background" data-testid="header-main">
       {/* Left: Serrala logo */}
       <div className="flex items-center">
-        <img src={serraLaLogoUrl} alt="Serrala" className="h-[52px] object-contain" />
+        <img src={Logo_Serrala_Vertical_Ruby_4c} alt="Serrala" className="h-[52px] object-contain opacity-[1] border-t-[0px] border-r-[0px] border-b-[0px] border-l-[0px] rounded-tl-[0px] rounded-tr-[0px] rounded-br-[0px] rounded-bl-[0px] ml-[0px] mr-[0px] mt-[-6px] mb-[-6px]" />
       </div>
-
       {/* Right: Controls */}
       <div className="flex items-center gap-2">
 
