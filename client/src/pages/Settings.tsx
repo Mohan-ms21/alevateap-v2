@@ -14,6 +14,7 @@ import {
   Settings2,
   Search,
   Bot,
+  ShieldCheck,
 } from "lucide-react";
 
 interface SettingsCategory {
@@ -34,6 +35,7 @@ const tagColorPalettes: Record<string, { bg: string; text: string }> = {
   "erp": { bg: "#b647a7", text: "#ffffff" },         // Purple/Pink
   "self-service": { bg: "#1e4c4f", text: "#ffffff" }, // Dark Teal
   "users": { bg: "#948bb5", text: "#ffffff" },       // Purple/Gray
+  "readiness": { bg: "#16A34A", text: "#ffffff" },  // Green
 };
 
 const settingsCategories: SettingsCategory[] = [
@@ -83,6 +85,15 @@ const settingsCategories: SettingsCategory[] = [
     href: "/settings/users-roles",
     subItems: ["Users", "Roles", "Permissions", "Access Control"],
     keywords: ["user", "role", "permission", "access", "control", "invite", "team"],
+  },
+  {
+    id: "readiness",
+    title: "Setup Readiness",
+    description: "Live health check across all go-live configuration areas — ERP, master data, rules, users",
+    icon: ShieldCheck,
+    href: "/settings/readiness",
+    subItems: ["ERP Integration", "Master Data", "Business Rules", "Users & Roles"],
+    keywords: ["readiness", "go-live", "health", "checklist", "progress", "setup", "score", "complete"],
   },
 ];
 

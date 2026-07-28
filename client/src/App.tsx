@@ -69,6 +69,7 @@ import MasterDataTaxCodes from "@/pages/settings/master-data/TaxCodes";
 import Currencies from "@/pages/settings/master-data/Currencies";
 import PaymentMethods from "@/pages/settings/master-data/PaymentMethods";
 import PaymentTerms from "@/pages/settings/master-data/PaymentTerms";
+import SetupReadiness from "@/pages/SetupReadiness";
 import { SettingsProvider } from "@/context/SettingsContext";
 import { FieldSettingsProvider } from "@/context/FieldSettingsContext";
 import { VersionProvider } from "@/context/VersionContext";
@@ -138,6 +139,7 @@ function Router() {
       <Route path="/settings/erp-integration" component={ERPIntegration} />
       <Route path="/settings/entity-management">{() => <Redirect to="/master-data/entities" />}</Route>
       <Route path="/settings/users-roles" component={UsersRoles} />
+      <Route path="/settings/readiness" component={SetupReadiness} />
       <Route path="/settings/master-data" component={MasterData} />
       <Route path="/settings/master-data/gl-accounts" component={GLAccounts} />
       <Route path="/settings/master-data/cost-centers" component={CostCenters} />
