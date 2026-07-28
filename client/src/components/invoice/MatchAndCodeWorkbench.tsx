@@ -7,12 +7,29 @@ import {
   ChevronRight, ChevronDown, Maximize2, Minimize2, Save, Undo2,
   MoreHorizontal, FileText, Copy, Plus, Trash2, Check, X, Search,
   ArrowUpDown, Package, Receipt, History, Layers, Shield, Zap, Flag,
-  User, Eye, ScanLine, Link2, BookOpen, Play,
+  User, Eye, ScanLine, Link2, BookOpen, Play, RefreshCw, Scissors,
+  Info, ExternalLink, ArrowRight, SplitSquare, PenLine, ClipboardCopy,
 } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+
+// ─── Dialog State ─────────────────────────────────────────────────────────────
+
+type WBDialog =
+  | { kind: "apply-rules" }
+  | { kind: "validate" }
+  | { kind: "replace-match"; lineId: string }
+  | { kind: "view-po"; lineId: string }
+  | { kind: "unmatch"; lineId: string }
+  | { kind: "split-match"; lineId: string }
+  | { kind: "add-coding"; lineId: string }
+  | { kind: "split-coding"; lineId: string; distId: string }
+  | { kind: "clear-coding"; lineId: string }
+  | { kind: "match-candidate"; lineId: string; candidateId: string }
+  | { kind: "copy-coding"; fromLineId: string }
+  | { kind: "view-source-doc"; lineId: string };
 
 // ─── Design Tokens ────────────────────────────────────────────────────────────
 const T = {
@@ -419,6 +436,7 @@ function CodingSourceTag({ source, ruleId }: { source: string; ruleId?: string }
 
 function WorkbenchHeader({
   lines, isFocusMode, onToggleFocusMode, hasUnsavedChanges, onSave, onUndo, onRunMatching,
+  onApplyCodingRules, onValidate, onOpenDialog,
 }: {
   lines: WBInvoiceLine[];
   isFocusMode: boolean;
@@ -427,6 +445,9 @@ function WorkbenchHeader({
   onSave: () => void;
   onUndo: () => void;
   onRunMatching: () => void;
+  onApplyCodingRules: () => void;
+  onValidate: () => void;
+  onOpenDialog: (d: WBDialog) => void;
 }) {
   const matched    = lines.filter(l => ["Exact Match","Within Tolerance","Manually Matched"].includes(l.matchStatus)).length;
   const coded      = lines.filter(l => l.codingStatus !== "Missing Coding").length;
@@ -483,10 +504,10 @@ function WorkbenchHeader({
         <Button variant="outline" size="sm" className="h-7 text-xs gap-1.5" onClick={onRunMatching} data-testid="wb-btn-run-matching">
           <Play className="h-3 w-3" />Run Matching
         </Button>
-        <Button variant="outline" size="sm" className="h-7 text-xs gap-1.5" data-testid="wb-btn-coding-rules">
+        <Button variant="outline" size="sm" className="h-7 text-xs gap-1.5" onClick={onApplyCodingRules} data-testid="wb-btn-coding-rules">
           <Zap className="h-3 w-3" />Apply Coding Rules
         </Button>
-        <Button variant="outline" size="sm" className="h-7 text-xs gap-1.5" data-testid="wb-btn-validate">
+        <Button variant="outline" size="sm" className="h-7 text-xs gap-1.5" onClick={onValidate} data-testid="wb-btn-validate">
           <Check className="h-3 w-3" />Validate
         </Button>
 
@@ -516,15 +537,15 @@ function WorkbenchHeader({
             <Button variant="ghost" size="sm" className="h-7 w-7 p-0"><MoreHorizontal className="h-4 w-4" /></Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="text-sm">
-            <DropdownMenuItem className="text-xs">Match Selected Lines</DropdownMenuItem>
-            <DropdownMenuItem className="text-xs">Unmatch Selected Lines</DropdownMenuItem>
+            <DropdownMenuItem className="text-xs" onClick={onRunMatching}>Match Selected Lines</DropdownMenuItem>
+            <DropdownMenuItem className="text-xs" onClick={() => onOpenDialog({ kind: "unmatch", lineId: "" })}>Unmatch Selected Lines</DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem className="text-xs">Copy Coding</DropdownMenuItem>
-            <DropdownMenuItem className="text-xs">Apply Coding to Selected</DropdownMenuItem>
-            <DropdownMenuItem className="text-xs">Clear Coding</DropdownMenuItem>
+            <DropdownMenuItem className="text-xs" onClick={() => onOpenDialog({ kind: "copy-coding", fromLineId: "" })}>Copy Coding</DropdownMenuItem>
+            <DropdownMenuItem className="text-xs" onClick={onApplyCodingRules}>Apply Coding to Selected</DropdownMenuItem>
+            <DropdownMenuItem className="text-xs text-destructive" onClick={() => onOpenDialog({ kind: "clear-coding", lineId: "" })}>Clear Coding</DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem className="text-xs">Export Workbench</DropdownMenuItem>
-            <DropdownMenuItem className="text-xs">View Processing Audit</DropdownMenuItem>
+            <DropdownMenuItem className="text-xs" onClick={onValidate}>View Processing Audit</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -736,7 +757,7 @@ function InvoiceLineSelectorPanel({
                 ))}
               </div>
               <div className="flex gap-2 mt-3 pt-2 border-t border-border/50">
-                <Button variant="ghost" size="sm" className="h-6 text-xs gap-1 px-2" style={{ color: T.invoiceAccent }}>
+                <Button variant="ghost" size="sm" className="h-6 text-xs gap-1 px-2" style={{ color: T.invoiceAccent }} onClick={() => selectedLine && onOpenDialog({ kind: "view-source-doc", lineId: selectedLine.id })}>
                   <Eye className="h-3 w-3" />View Source Document
                 </Button>
               </div>
@@ -750,7 +771,13 @@ function InvoiceLineSelectorPanel({
 
 // ─── Top-Right: PO Match ──────────────────────────────────────────────────────
 
-function POMatchPanel({ selectedLine }: { selectedLine: WBInvoiceLine | null }) {
+function POMatchPanel({ selectedLine, linesData, onOpenDialog, onMatchCandidate, onSetUnsaved }: {
+  selectedLine: WBInvoiceLine | null;
+  linesData: WBInvoiceLine[];
+  onOpenDialog: (d: WBDialog) => void;
+  onMatchCandidate: (lineId: string, candidateId: string) => void;
+  onSetUnsaved: () => void;
+}) {
   const [subTab, setSubTab] = useState<"current" | "candidates" | "receipts" | "history">("current");
   const [lifecycleOpen, setLifecycleOpen] = useState(false);
   const [amountLifecycleOpen, setAmountLifecycleOpen] = useState(false);
@@ -810,10 +837,10 @@ function POMatchPanel({ selectedLine }: { selectedLine: WBInvoiceLine | null }) 
           )}
         </div>
         <div className="flex items-center gap-1.5 flex-shrink-0">
-          <Button variant="outline" size="sm" className="h-6 text-xs gap-1">
+          <Button variant="outline" size="sm" className="h-6 text-xs gap-1" onClick={() => selectedLine && onOpenDialog({ kind: "replace-match", lineId: selectedLine.id })}>
             <ArrowUpDown className="h-3 w-3" />Replace Match
           </Button>
-          <Button variant="ghost" size="sm" className="h-6 text-xs gap-1 text-muted-foreground">
+          <Button variant="ghost" size="sm" className="h-6 text-xs gap-1 text-muted-foreground" onClick={() => selectedLine && onOpenDialog({ kind: "view-po", lineId: selectedLine.id })}>
             <FileText className="h-3 w-3" />View PO
           </Button>
         </div>
@@ -1016,10 +1043,10 @@ function POMatchPanel({ selectedLine }: { selectedLine: WBInvoiceLine | null }) 
                   <MatchStatusChip status={selectedLine.matchStatus} />
                 </div>
                 <div className="flex gap-1">
-                  <Button variant="ghost" size="sm" className="h-7 text-xs gap-1 text-destructive hover:text-destructive">
+                  <Button variant="ghost" size="sm" className="h-7 text-xs gap-1 text-destructive hover:text-destructive" onClick={() => selectedLine && onOpenDialog({ kind: "unmatch", lineId: selectedLine.id })}>
                     <X className="h-3 w-3" />Unmatch
                   </Button>
-                  <Button variant="ghost" size="sm" className="h-7 text-xs gap-1">
+                  <Button variant="ghost" size="sm" className="h-7 text-xs gap-1" onClick={() => selectedLine && onOpenDialog({ kind: "split-match", lineId: selectedLine.id })}>
                     <GitBranch className="h-3 w-3" />Split Match
                   </Button>
                 </div>
@@ -1061,11 +1088,11 @@ function POMatchPanel({ selectedLine }: { selectedLine: WBInvoiceLine | null }) 
                   </div>
                   <div className="flex gap-2 pt-1">
                     {c.candidateStatus !== "Best Match" && (
-                      <Button size="sm" className="h-6 text-xs gap-1 bg-[#FA1468] hover:bg-[#E00B54] text-white"><Check className="h-3 w-3" />Match</Button>
+                      <Button size="sm" className="h-6 text-xs gap-1 bg-[#FA1468] hover:bg-[#E00B54] text-white" onClick={() => { onMatchCandidate(selectedLine.id, c.id); onSetUnsaved(); }}><Check className="h-3 w-3" />Match</Button>
                     )}
-                    <Button variant="outline" size="sm" className="h-6 text-xs gap-1"><ArrowUpDown className="h-3 w-3" />Replace</Button>
-                    <Button variant="ghost" size="sm" className="h-6 text-xs gap-1"><GitBranch className="h-3 w-3" />Add Split</Button>
-                    <Button variant="ghost" size="sm" className="h-6 text-xs"><FileText className="h-3 w-3" /></Button>
+                    <Button variant="outline" size="sm" className="h-6 text-xs gap-1" onClick={() => onOpenDialog({ kind: "replace-match", lineId: selectedLine.id })}><ArrowUpDown className="h-3 w-3" />Replace</Button>
+                    <Button variant="ghost" size="sm" className="h-6 text-xs gap-1" onClick={() => onOpenDialog({ kind: "split-match", lineId: selectedLine.id })}><GitBranch className="h-3 w-3" />Add Split</Button>
+                    <Button variant="ghost" size="sm" className="h-6 text-xs" onClick={() => onOpenDialog({ kind: "view-po", lineId: selectedLine.id })}><FileText className="h-3 w-3" /></Button>
                   </div>
                 </div>
               ))}
@@ -1118,8 +1145,8 @@ function POMatchPanel({ selectedLine }: { selectedLine: WBInvoiceLine | null }) 
                   </div>
                   {r.status !== "Consumed" && (
                     <div className="flex gap-2 pt-1">
-                      <Button size="sm" className="h-6 text-xs gap-1 bg-[#FA1468] hover:bg-[#E00B54] text-white"><Check className="h-3 w-3" />Select</Button>
-                      <Button variant="ghost" size="sm" className="h-6 text-xs">Replace</Button>
+                      <Button size="sm" className="h-6 text-xs gap-1 bg-[#FA1468] hover:bg-[#E00B54] text-white" onClick={() => { onSetUnsaved(); }}><Check className="h-3 w-3" />Select</Button>
+                      <Button variant="ghost" size="sm" className="h-6 text-xs" onClick={() => onOpenDialog({ kind: "replace-match", lineId: selectedLine.id })}>Replace</Button>
                     </div>
                   )}
                 </div>
@@ -1177,7 +1204,13 @@ function POMatchPanel({ selectedLine }: { selectedLine: WBInvoiceLine | null }) 
 
 // ─── Bottom: Coding & Allocation ──────────────────────────────────────────────
 
-function CodingAllocationPanel({ selectedLine }: { selectedLine: WBInvoiceLine | null }) {
+function CodingAllocationPanel({ selectedLine, distributions, onOpenDialog, onDeleteDist, onSetUnsaved }: {
+  selectedLine: WBInvoiceLine | null;
+  distributions: CodingDistribution[];
+  onOpenDialog: (d: WBDialog) => void;
+  onDeleteDist: (lineId: string, distId: string) => void;
+  onSetUnsaved: () => void;
+}) {
   const [expandedRowId, setExpandedRowId] = useState<string | null>(null);
 
   if (!selectedLine) {
@@ -1188,8 +1221,6 @@ function CodingAllocationPanel({ selectedLine }: { selectedLine: WBInvoiceLine |
       </div>
     );
   }
-
-  const distributions = CODING_DATA[selectedLine.id] ?? [];
   const codingTotal   = distributions.reduce((s, c) => s + c.amount, 0);
   const allocTotal    = distributions.reduce((s, c) => s + c.allocationPct, 0);
   const diff          = selectedLine.netAmount - codingTotal;
@@ -1210,19 +1241,19 @@ function CodingAllocationPanel({ selectedLine }: { selectedLine: WBInvoiceLine |
           </span>
         </div>
         <div className="flex items-center gap-1.5 ml-auto flex-shrink-0">
-          <Button variant="outline" size="sm" className="h-7 text-xs gap-1"><Plus className="h-3 w-3" />Add</Button>
-          <Button variant="outline" size="sm" className="h-7 text-xs gap-1"><GitBranch className="h-3 w-3" />Split</Button>
+          <Button variant="outline" size="sm" className="h-7 text-xs gap-1" onClick={() => onOpenDialog({ kind: "add-coding", lineId: selectedLine.id })}><Plus className="h-3 w-3" />Add</Button>
+          <Button variant="outline" size="sm" className="h-7 text-xs gap-1" onClick={() => distributions.length > 0 && onOpenDialog({ kind: "split-coding", lineId: selectedLine.id, distId: distributions[0].id })}><GitBranch className="h-3 w-3" />Split</Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="sm" className="h-7 w-7 p-0"><MoreHorizontal className="h-3.5 w-3.5" /></Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem className="text-xs">Inherit from PO</DropdownMenuItem>
-              <DropdownMenuItem className="text-xs">Apply Coding Rule</DropdownMenuItem>
-              <DropdownMenuItem className="text-xs">Copy from Another Line</DropdownMenuItem>
+              <DropdownMenuItem className="text-xs" onClick={() => { onSetUnsaved(); }}>Inherit from PO</DropdownMenuItem>
+              <DropdownMenuItem className="text-xs" onClick={() => onOpenDialog({ kind: "apply-rules" })}>Apply Coding Rule</DropdownMenuItem>
+              <DropdownMenuItem className="text-xs" onClick={() => onOpenDialog({ kind: "copy-coding", fromLineId: selectedLine.id })}>Copy from Another Line</DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem className="text-xs">Validate Against ERP</DropdownMenuItem>
-              <DropdownMenuItem className="text-xs text-destructive">Clear Coding</DropdownMenuItem>
+              <DropdownMenuItem className="text-xs" onClick={() => onOpenDialog({ kind: "validate" })}>Validate Against ERP</DropdownMenuItem>
+              <DropdownMenuItem className="text-xs text-destructive" onClick={() => onOpenDialog({ kind: "clear-coding", lineId: selectedLine.id })}>Clear Coding</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -1256,7 +1287,7 @@ function CodingAllocationPanel({ selectedLine }: { selectedLine: WBInvoiceLine |
           <div className="flex flex-col items-center justify-center h-full gap-3 text-center p-8">
             <Layers className="h-8 w-8 opacity-20" style={{ color: T.codingAccent }} />
             <p className="text-sm text-muted-foreground">No coding distributions</p>
-            <Button variant="outline" size="sm" className="h-7 text-xs">Add Coding Line</Button>
+            <Button variant="outline" size="sm" className="h-7 text-xs" onClick={() => onOpenDialog({ kind: "add-coding", lineId: selectedLine.id })}>Add Coding Line</Button>
           </div>
         ) : (
           <Table>
@@ -1308,7 +1339,7 @@ function CodingAllocationPanel({ selectedLine }: { selectedLine: WBInvoiceLine |
                         >
                           <ChevronDown className={`h-3 w-3 transition-transform ${expandedRowId === d.id ? "rotate-180" : ""}`} />
                         </Button>
-                        <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive hover:text-destructive">
+                        <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive hover:text-destructive" onClick={() => { onDeleteDist(selectedLine.id, d.id); onSetUnsaved(); }}>
                           <Trash2 className="h-3 w-3" />
                         </Button>
                       </div>
@@ -1354,11 +1385,11 @@ function CodingAllocationPanel({ selectedLine }: { selectedLine: WBInvoiceLine |
                           </div>
                           <div className="flex flex-col gap-1.5 text-xs">
                             <p className="font-semibold text-[10px] text-muted-foreground uppercase tracking-wide">Actions</p>
-                            <Button variant="outline" size="sm" className="h-6 text-xs">Override Coding</Button>
+                            <Button variant="outline" size="sm" className="h-6 text-xs" onClick={() => onOpenDialog({ kind: "add-coding", lineId: selectedLine.id })}>Override Coding</Button>
                             {d.codingSource === "Business Rule" && (
-                              <Button variant="ghost" size="sm" className="h-6 text-xs gap-1"><Flag className="h-3 w-3" />Override Rule</Button>
+                              <Button variant="ghost" size="sm" className="h-6 text-xs gap-1" onClick={() => onOpenDialog({ kind: "apply-rules" })}><Flag className="h-3 w-3" />Override Rule</Button>
                             )}
-                            <Button variant="ghost" size="sm" className="h-6 text-xs gap-1"><Copy className="h-3 w-3" />Copy Coding</Button>
+                            <Button variant="ghost" size="sm" className="h-6 text-xs gap-1" onClick={() => onOpenDialog({ kind: "copy-coding", fromLineId: selectedLine.id })}><Copy className="h-3 w-3" />Copy Coding</Button>
                           </div>
                         </div>
                       </TableCell>
@@ -1408,12 +1439,37 @@ function writeLocalSize(key: string, val: number) {
   try { localStorage.setItem(key, String(val)); } catch {}
 }
 
+// ─── Dialog Overlay ────────────────────────────────────────────────────────────
+function DialogShell({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40" onClick={onClose}>
+      <div className="bg-white border rounded-xl shadow-xl w-full mx-4 max-h-[90vh] overflow-y-auto" style={{ maxWidth: 520 }} onClick={e => e.stopPropagation()}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 export default function MatchAndCodeWorkbench({ focusLineId }: MatchAndCodeWorkbenchProps) {
   const initialLineId = focusLineId ?? WB_INVOICE_LINES[0].id;
   const [selectedLineId, setSelectedLineId] = useState<string>(initialLineId);
   const [isFocusMode, setIsFocusMode]       = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [runMatchingDialog, setRunMatchingDialog] = useState(false);
+  const [activeDialog, setActiveDialog] = useState<WBDialog | null>(null);
+
+  // Mutable state — lifted from static consts so actions mutate the UI
+  const [linesData, setLinesData] = useState<WBInvoiceLine[]>(WB_INVOICE_LINES);
+  const [codingData, setCodingData] = useState<Record<string, CodingDistribution[]>>(CODING_DATA);
+
+  // Local form state for dialogs
+  const [addCodingForm, setAddCodingForm] = useState({ glAccount: "", costCenter: "", allocationPct: 0 });
+  const [splitPct, setSplitPct] = useState(50);
+  const [replacePOSearch, setReplacePOSearch] = useState("");
+  const [validateRunning, setValidateRunning] = useState(false);
+  const [validateDone, setValidateDone] = useState(false);
+  const [applyRulesRunning, setApplyRulesRunning] = useState(false);
+  const [applyRulesDone, setApplyRulesDone] = useState(false);
 
   const [topRowSize, setTopRowSize]       = useState(() => readLocalSize("wb-top-row-pct", 48));
   const [leftPanelSize, setLeftPanelSize] = useState(() => readLocalSize("wb-left-pct", 34));
@@ -1421,12 +1477,88 @@ export default function MatchAndCodeWorkbench({ focusLineId }: MatchAndCodeWorkb
   const handleVerticalLayout = useCallback((sizes: number[]) => {
     if (sizes[0] !== undefined) { setTopRowSize(sizes[0]); writeLocalSize("wb-top-row-pct", sizes[0]); }
   }, []);
-
   const handleHorizontalLayout = useCallback((sizes: number[]) => {
     if (sizes[0] !== undefined) { setLeftPanelSize(sizes[0]); writeLocalSize("wb-left-pct", sizes[0]); }
   }, []);
 
-  const selectedLine = WB_INVOICE_LINES.find(l => l.id === selectedLineId) ?? null;
+  const selectedLine = linesData.find(l => l.id === selectedLineId) ?? null;
+  const closeDialog = () => {
+    setActiveDialog(null);
+    setValidateRunning(false); setValidateDone(false);
+    setApplyRulesRunning(false); setApplyRulesDone(false);
+    setReplacePOSearch(""); setSplitPct(50);
+    setAddCodingForm({ glAccount: "", costCenter: "", allocationPct: 0 });
+  };
+
+  // ── Coding mutations ────────────────────────────────────────────────────────
+  const handleDeleteDist = useCallback((lineId: string, distId: string) => {
+    setCodingData(prev => ({
+      ...prev,
+      [lineId]: (prev[lineId] ?? []).filter(d => d.id !== distId),
+    }));
+  }, []);
+
+  const handleAddCoding = useCallback((lineId: string, partial: Partial<CodingDistribution>) => {
+    const existing = codingData[lineId] ?? [];
+    const newId = `cd-${lineId}-${Date.now()}`;
+    const newDist: CodingDistribution = {
+      id: newId,
+      lineRef: `${lineId.replace("wbl-", "")}.${existing.length + 1}`,
+      allocationPct: partial.allocationPct ?? 0,
+      amount: partial.amount ?? 0,
+      glAccount: partial.glAccount ?? "",
+      costCenter: partial.costCenter ?? "",
+      profitCenter: partial.profitCenter ?? "",
+      projectCode: partial.projectCode ?? "",
+      taxCode: partial.taxCode ?? "VAT-US",
+      codingSource: "Manual",
+      validationStatus: "ERP Validation Pending",
+      lastModifiedBy: "Current User",
+      lastModifiedDate: "Jul 28, 2026",
+    };
+    setCodingData(prev => ({ ...prev, [lineId]: [...(prev[lineId] ?? []), newDist] }));
+  }, [codingData]);
+
+  const handleSplitCoding = useCallback((lineId: string, distId: string, pct: number) => {
+    const existing = codingData[lineId] ?? [];
+    const orig = existing.find(d => d.id === distId);
+    if (!orig) return;
+    const splitAmt = orig.amount * (pct / 100);
+    const remainAmt = orig.amount - splitAmt;
+    const splitPctVal = orig.allocationPct * (pct / 100);
+    const remainPctVal = orig.allocationPct - splitPctVal;
+    const splitDist: CodingDistribution = { ...orig, id: `${orig.id}-b`, lineRef: orig.lineRef + "b", amount: splitAmt, allocationPct: splitPctVal };
+    const updated = existing.map(d => d.id === distId ? { ...d, amount: remainAmt, allocationPct: remainPctVal } : d);
+    const idx = updated.findIndex(d => d.id === distId);
+    updated.splice(idx + 1, 0, splitDist);
+    setCodingData(prev => ({ ...prev, [lineId]: updated }));
+  }, [codingData]);
+
+  const handleMatchCandidate = useCallback((lineId: string, _candidateId: string) => {
+    setLinesData(prev => prev.map(l => l.id === lineId ? { ...l, matchStatus: "Manually Matched" } : l));
+  }, []);
+
+  const handleUnmatch = useCallback((lineId: string) => {
+    setLinesData(prev => prev.map(l => l.id === lineId ? { ...l, matchStatus: "Missing PO", isManualOverride: false } : l));
+  }, []);
+
+  const handleClearCoding = useCallback((lineId: string) => {
+    setCodingData(prev => ({ ...prev, [lineId]: [] }));
+  }, []);
+
+  const totalNet   = linesData.reduce((s, l) => s + l.netAmount, 0);
+  const totalCoded = Object.values(codingData).flat().reduce((s, c) => s + c.amount, 0);
+  const totalDiff  = totalNet - totalCoded;
+  const isFullyReconciled = Math.abs(totalDiff) < 0.01;
+
+  // Current coding dists for selected line
+  const selectedDists = selectedLine ? (codingData[selectedLine.id] ?? []) : [];
+
+  // Lookup data for dialogs
+  const dialogLine = activeDialog && "lineId" in activeDialog && activeDialog.lineId
+    ? linesData.find(l => l.id === activeDialog.lineId) ?? selectedLine
+    : selectedLine;
+  const dialogMatch = dialogLine ? PO_MATCH_DATA[dialogLine.id] : null;
 
   return (
     <div
@@ -1439,13 +1571,16 @@ export default function MatchAndCodeWorkbench({ focusLineId }: MatchAndCodeWorkb
     >
       {/* ① Sticky summary bar */}
       <WorkbenchHeader
-        lines={WB_INVOICE_LINES}
+        lines={linesData}
         isFocusMode={isFocusMode}
         onToggleFocusMode={() => setIsFocusMode(v => !v)}
         hasUnsavedChanges={hasUnsavedChanges}
         onSave={() => setHasUnsavedChanges(false)}
         onUndo={() => setHasUnsavedChanges(false)}
         onRunMatching={() => setRunMatchingDialog(true)}
+        onApplyCodingRules={() => { setApplyRulesDone(false); setApplyRulesRunning(false); setActiveDialog({ kind: "apply-rules" }); }}
+        onValidate={() => { setValidateDone(false); setValidateRunning(false); setActiveDialog({ kind: "validate" }); }}
+        onOpenDialog={setActiveDialog}
       />
 
       {/* ② Workflow orientation strip + selected line context */}
@@ -1473,7 +1608,7 @@ export default function MatchAndCodeWorkbench({ focusLineId }: MatchAndCodeWorkb
                 style={{ border: `1px solid ${T.panelBorder}`, boxShadow: T.panelShadow }}
               >
                 <InvoiceLineSelectorPanel
-                  lines={WB_INVOICE_LINES}
+                  lines={linesData}
                   selectedId={selectedLineId}
                   onSelect={(id) => { setSelectedLineId(id); setHasUnsavedChanges(true); }}
                 />
@@ -1488,7 +1623,13 @@ export default function MatchAndCodeWorkbench({ focusLineId }: MatchAndCodeWorkb
                 className="h-full overflow-hidden rounded-xl"
                 style={{ border: `1px solid ${T.panelBorder}`, boxShadow: T.panelShadow }}
               >
-                <POMatchPanel selectedLine={selectedLine} />
+                <POMatchPanel
+                  selectedLine={selectedLine}
+                  linesData={linesData}
+                  onOpenDialog={setActiveDialog}
+                  onMatchCandidate={handleMatchCandidate}
+                  onSetUnsaved={() => setHasUnsavedChanges(true)}
+                />
               </div>
             </ResizablePanel>
           </ResizablePanelGroup>
@@ -1502,7 +1643,13 @@ export default function MatchAndCodeWorkbench({ focusLineId }: MatchAndCodeWorkb
             className="h-full overflow-hidden rounded-xl"
             style={{ border: `1px solid ${T.panelBorder}`, boxShadow: T.panelShadow }}
           >
-            <CodingAllocationPanel selectedLine={selectedLine} />
+            <CodingAllocationPanel
+              selectedLine={selectedLine}
+              distributions={selectedDists}
+              onOpenDialog={setActiveDialog}
+              onDeleteDist={handleDeleteDist}
+              onSetUnsaved={() => setHasUnsavedChanges(true)}
+            />
           </div>
         </ResizablePanel>
       </ResizablePanelGroup>
@@ -1510,21 +1657,22 @@ export default function MatchAndCodeWorkbench({ focusLineId }: MatchAndCodeWorkb
       {/* ④ Footer reconciliation bar */}
       <div className="bg-white border-t px-4 py-1.5 flex items-center justify-between text-xs flex-shrink-0 mt-3">
         <div className="flex items-center gap-4 text-muted-foreground">
-          <span>Invoice Net: <strong className="text-foreground font-mono tabular-nums">{fmt(WB_INVOICE_LINES.reduce((s, l) => s + l.netAmount, 0))}</strong></span>
+          <span>Invoice Net: <strong className="text-foreground font-mono tabular-nums">{fmt(totalNet)}</strong></span>
           <span className="h-3 w-px bg-border" />
-          <span>Coding Total: <strong className="text-foreground font-mono tabular-nums">{fmt(Object.values(CODING_DATA).flat().reduce((s, c) => s + c.amount, 0))}</strong></span>
+          <span>Coding Total: <strong className="text-foreground font-mono tabular-nums">{fmt(totalCoded)}</strong></span>
           <span className="h-3 w-px bg-border" />
-          <span>Difference: <strong className="font-mono tabular-nums" style={{ color: T.green }}>{fmt(0)}</strong></span>
+          <span>Difference: <strong className="font-mono tabular-nums" style={{ color: isFullyReconciled ? T.green : T.red }}>{fmt(totalDiff)}</strong></span>
         </div>
-        <div className="flex items-center gap-1.5 font-medium" style={{ color: T.green }}>
-          <CheckCircle2 className="h-3.5 w-3.5" />Reconciled
+        <div className="flex items-center gap-1.5 font-medium" style={{ color: isFullyReconciled ? T.green : T.amber }}>
+          {isFullyReconciled ? <CheckCircle2 className="h-3.5 w-3.5" /> : <AlertTriangle className="h-3.5 w-3.5" />}
+          {isFullyReconciled ? "Reconciled" : "Out of Balance"}
         </div>
       </div>
 
-      {/* Run Matching confirmation dialog */}
+      {/* ── Run Matching dialog ───────────────────────────────────────────────── */}
       {runMatchingDialog && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40" onClick={() => setRunMatchingDialog(false)}>
-          <div className="bg-white border rounded-xl shadow-xl p-5 max-w-md w-full mx-4" onClick={e => e.stopPropagation()}>
+        <DialogShell onClose={() => setRunMatchingDialog(false)}>
+          <div className="p-5">
             <div className="flex items-start gap-3 mb-4">
               <AlertTriangle className="h-5 w-5 text-amber-500 flex-shrink-0 mt-0.5" />
               <div>
@@ -1539,7 +1687,487 @@ export default function MatchAndCodeWorkbench({ focusLineId }: MatchAndCodeWorkb
               </Button>
             </div>
           </div>
-        </div>
+        </DialogShell>
+      )}
+
+      {/* ── Apply Coding Rules dialog ─────────────────────────────────────────── */}
+      {activeDialog?.kind === "apply-rules" && (
+        <DialogShell onClose={closeDialog}>
+          <div className="p-5">
+            <div className="flex items-start gap-3 mb-4">
+              <Zap className="h-5 w-5 flex-shrink-0 mt-0.5" style={{ color: T.codingAccent }} />
+              <div>
+                <p className="font-semibold text-sm">Apply Coding Rules</p>
+                <p className="text-xs text-muted-foreground mt-0.5">System will simulate rule application across all uncoded lines. Review suggestions before accepting.</p>
+              </div>
+            </div>
+            {!applyRulesDone ? (
+              <>
+                <div className="rounded-lg border divide-y text-xs mb-4">
+                  {[
+                    { rule: "BR-COD-022", desc: "IT Equipment → Plant & Equipment (5200)", lines: "Line 10, Line 20", action: "Inherit from PO" },
+                    { rule: "BR-COD-045", desc: "Service PO → Maintenance Accrual (6100)", lines: "Line 20", action: "Apply rule" },
+                    { rule: "BR-COD-011", desc: "Cost Center split by entity allocation table", lines: "Line 30", action: "Apply rule" },
+                  ].map(r => (
+                    <div key={r.rule} className="px-3 py-2.5 flex items-center justify-between gap-3">
+                      <div>
+                        <span className="font-mono font-semibold text-violet-700">{r.rule}</span>
+                        <span className="mx-1.5 text-muted-foreground">·</span>
+                        <span className="text-muted-foreground">{r.desc}</span>
+                        <p className="text-[10px] text-muted-foreground mt-0.5">Affects: {r.lines}</p>
+                      </div>
+                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-violet-50 text-violet-700 border border-violet-100 whitespace-nowrap">{r.action}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="flex justify-end gap-2">
+                  <Button variant="outline" size="sm" onClick={closeDialog}>Cancel</Button>
+                  <Button size="sm" className="bg-[#FA1468] hover:bg-[#E00B54] text-white gap-1.5" onClick={() => { setApplyRulesRunning(true); setTimeout(() => { setApplyRulesRunning(false); setApplyRulesDone(true); setHasUnsavedChanges(true); }, 1400); }}>
+                    {applyRulesRunning ? <><RefreshCw className="h-3 w-3 animate-spin" />Applying…</> : <><Zap className="h-3 w-3" />Apply Rules</>}
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 flex items-center gap-3 text-sm text-emerald-700 mb-4">
+                  <CheckCircle2 className="h-4 w-4 flex-shrink-0" />
+                  <span>3 coding rules applied successfully. Changes are staged — click Save to post.</span>
+                </div>
+                <div className="flex justify-end"><Button size="sm" onClick={closeDialog}>Done</Button></div>
+              </>
+            )}
+          </div>
+        </DialogShell>
+      )}
+
+      {/* ── Validate dialog ───────────────────────────────────────────────────── */}
+      {activeDialog?.kind === "validate" && (
+        <DialogShell onClose={closeDialog}>
+          <div className="p-5">
+            <div className="flex items-start gap-3 mb-4">
+              <Shield className="h-5 w-5 flex-shrink-0 mt-0.5" style={{ color: T.invoiceAccent }} />
+              <div>
+                <p className="font-semibold text-sm">Validate Against ERP</p>
+                <p className="text-xs text-muted-foreground mt-0.5">Runs GL account, cost center, and tax code validation for all coding distributions.</p>
+              </div>
+            </div>
+            {!validateDone ? (
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" size="sm" onClick={closeDialog}>Cancel</Button>
+                <Button size="sm" className="gap-1.5" style={{ background: T.invoiceAccent }} onClick={() => { setValidateRunning(true); setTimeout(() => { setValidateRunning(false); setValidateDone(true); }, 1600); }}>
+                  {validateRunning ? <><RefreshCw className="h-3 w-3 animate-spin text-white" /><span className="text-white">Validating…</span></> : <><Check className="h-3 w-3 text-white" /><span className="text-white">Run Validation</span></>}
+                </Button>
+              </div>
+            ) : (
+              <>
+                <div className="rounded-lg border divide-y text-xs mb-4">
+                  {linesData.map(line => {
+                    const dists = codingData[line.id] ?? [];
+                    const hasIssue = dists.some(d => d.validationStatus !== "Valid" && d.validationStatus !== "Ready for Posting");
+                    return (
+                      <div key={line.id} className="px-3 py-2.5 flex items-center gap-3">
+                        <span className="font-mono font-semibold w-10 flex-shrink-0">L{line.lineNumber}</span>
+                        <span className="flex-1 truncate text-muted-foreground">{line.description}</span>
+                        {dists.length === 0 ? (
+                          <StatusChip icon={<AlertCircle className="h-2.5 w-2.5" />} label="No Coding" color="amber" />
+                        ) : hasIssue ? (
+                          <StatusChip icon={<AlertTriangle className="h-2.5 w-2.5" />} label="ERP Pending" color="amber" />
+                        ) : (
+                          <StatusChip icon={<CheckCircle2 className="h-2.5 w-2.5" />} label="Valid" color="green" />
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="flex justify-end gap-2">
+                  <Button variant="outline" size="sm" onClick={() => { setValidateDone(false); }}>Re-run</Button>
+                  <Button size="sm" onClick={closeDialog}>Done</Button>
+                </div>
+              </>
+            )}
+          </div>
+        </DialogShell>
+      )}
+
+      {/* ── Replace Match dialog ──────────────────────────────────────────────── */}
+      {activeDialog?.kind === "replace-match" && (
+        <DialogShell onClose={closeDialog}>
+          <div className="p-5">
+            <div className="flex items-start gap-3 mb-4">
+              <ArrowUpDown className="h-5 w-5 flex-shrink-0 mt-0.5" style={{ color: T.matchAccent }} />
+              <div>
+                <p className="font-semibold text-sm">Replace PO Match</p>
+                <p className="text-xs text-muted-foreground mt-0.5">Search for a different PO line to match against Line {dialogLine?.lineNumber}.</p>
+              </div>
+            </div>
+            <div className="relative mb-3">
+              <Search className="h-3.5 w-3.5 absolute left-2.5 top-2.5 text-muted-foreground" />
+              <input
+                className="w-full border rounded-lg pl-8 pr-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-violet-300"
+                placeholder="Search by PO number, description, or material…"
+                value={replacePOSearch}
+                onChange={e => setReplacePOSearch(e.target.value)}
+              />
+            </div>
+            <div className="rounded-lg border divide-y text-xs mb-4 max-h-52 overflow-y-auto">
+              {Object.values(PO_CANDIDATES).flat()
+                .filter(c => !replacePOSearch || c.poNumber.toLowerCase().includes(replacePOSearch.toLowerCase()) || c.description.toLowerCase().includes(replacePOSearch.toLowerCase()))
+                .map(c => (
+                  <div key={c.id} className="px-3 py-2.5 flex items-center justify-between gap-3 hover:bg-slate-50">
+                    <div>
+                      <span className="font-mono font-semibold">{c.poNumber}</span>
+                      <span className="text-muted-foreground ml-1">/ Line {c.poLine}</span>
+                      <p className="text-muted-foreground mt-0.5">{c.description}</p>
+                    </div>
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      <span className="font-mono">{fmt(c.openAmount)}</span>
+                      <Button size="sm" className="h-6 text-[10px] bg-[#FA1468] hover:bg-[#E00B54] text-white px-2" onClick={() => { activeDialog.lineId && handleMatchCandidate(activeDialog.lineId, c.id); setHasUnsavedChanges(true); closeDialog(); }}>Select</Button>
+                    </div>
+                  </div>
+                ))}
+            </div>
+            <div className="flex justify-end">
+              <Button variant="outline" size="sm" onClick={closeDialog}>Cancel</Button>
+            </div>
+          </div>
+        </DialogShell>
+      )}
+
+      {/* ── View PO dialog ────────────────────────────────────────────────────── */}
+      {activeDialog?.kind === "view-po" && (
+        <DialogShell onClose={closeDialog}>
+          <div className="p-5">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <FileText className="h-4 w-4" style={{ color: T.matchAccent }} />
+                <p className="font-semibold text-sm">{dialogMatch?.poNumber ?? "—"}</p>
+                <StatusChip icon={null} label={dialogMatch?.poType ?? "PO"} color="violet" />
+              </div>
+              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={closeDialog}><X className="h-4 w-4" /></Button>
+            </div>
+            {dialogMatch ? (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
+                  {[
+                    ["Supplier", dialogMatch.supplier],
+                    ["PO Line", String(dialogMatch.poLine)],
+                    ["Match Model", dialogMatch.matchModel],
+                    ["Currency", dialogMatch.currency],
+                    ["Ordered Qty", `${dialogMatch.orderedQty} ${dialogLine?.uom}`],
+                    ["Received Qty", `${dialogMatch.receivedQty} ${dialogLine?.uom}`],
+                    ["PO Unit Price", fmt(dialogMatch.poUnitPrice)],
+                    ["Open Amount", fmt(dialogMatch.openAmountBefore)],
+                    ["GR Required", dialogMatch.grRequired ? "Yes" : "No"],
+                    ["Receipt Ref", dialogMatch.receiptRef || "—"],
+                  ].map(([label, val]) => (
+                    <div key={label}>
+                      <p className="text-[10px] text-muted-foreground">{label}</p>
+                      <p className="font-medium font-mono">{val}</p>
+                    </div>
+                  ))}
+                </div>
+                <div className="rounded-lg border bg-slate-50 px-3 py-2 text-xs">
+                  <p className="text-muted-foreground">Description</p>
+                  <p className="font-medium mt-0.5">{dialogMatch.poDescription}</p>
+                </div>
+              </div>
+            ) : (
+              <p className="text-xs text-muted-foreground">No PO data available for this line.</p>
+            )}
+            <div className="flex justify-end mt-4">
+              <Button size="sm" onClick={closeDialog}>Close</Button>
+            </div>
+          </div>
+        </DialogShell>
+      )}
+
+      {/* ── Unmatch dialog ────────────────────────────────────────────────────── */}
+      {activeDialog?.kind === "unmatch" && (
+        <DialogShell onClose={closeDialog}>
+          <div className="p-5">
+            <div className="flex items-start gap-3 mb-4">
+              <AlertTriangle className="h-5 w-5 text-destructive flex-shrink-0 mt-0.5" />
+              <div>
+                <p className="font-semibold text-sm">Unmatch Line {dialogLine?.lineNumber}?</p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  This will remove the current PO match ({dialogMatch?.poNumber ?? "—"} / Line {dialogMatch?.poLine ?? "—"}) and reset the line to "Missing PO" status. The action can be reversed by re-matching.
+                </p>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" size="sm" onClick={closeDialog}>Cancel</Button>
+              <Button size="sm" variant="destructive" onClick={() => { activeDialog.lineId && handleUnmatch(activeDialog.lineId); setHasUnsavedChanges(true); closeDialog(); }}>
+                <X className="h-3 w-3 mr-1" />Unmatch
+              </Button>
+            </div>
+          </div>
+        </DialogShell>
+      )}
+
+      {/* ── Split Match dialog ────────────────────────────────────────────────── */}
+      {activeDialog?.kind === "split-match" && (
+        <DialogShell onClose={closeDialog}>
+          <div className="p-5">
+            <div className="flex items-start gap-3 mb-4">
+              <GitBranch className="h-5 w-5 flex-shrink-0 mt-0.5" style={{ color: T.matchAccent }} />
+              <div>
+                <p className="font-semibold text-sm">Split Match — Line {dialogLine?.lineNumber}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">Distribute this invoice line across two PO lines.</p>
+              </div>
+            </div>
+            <div className="space-y-3 text-xs mb-4">
+              <div className="rounded-lg border p-3 space-y-2">
+                <p className="font-semibold text-muted-foreground uppercase tracking-wide text-[10px]">Primary Match</p>
+                <div className="flex items-center gap-3">
+                  <span className="font-mono font-semibold flex-1">{dialogMatch?.poNumber ?? "—"} / L{dialogMatch?.poLine ?? "—"}</span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-muted-foreground">Split %</span>
+                    <input type="number" min={1} max={99} value={splitPct} onChange={e => setSplitPct(Number(e.target.value))}
+                      className="w-16 border rounded px-2 py-1 text-xs text-right focus:outline-none focus:ring-1 focus:ring-violet-300" />
+                    <span className="text-muted-foreground">%</span>
+                  </div>
+                  <span className="font-mono font-semibold">{dialogLine ? fmt(dialogLine.netAmount * splitPct / 100) : "—"}</span>
+                </div>
+              </div>
+              <div className="rounded-lg border border-dashed p-3 space-y-2">
+                <p className="font-semibold text-muted-foreground uppercase tracking-wide text-[10px]">Secondary Match (add PO line)</p>
+                <div className="flex items-center gap-3">
+                  <input className="flex-1 border rounded px-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-violet-300" placeholder="Search PO number…" />
+                  <span className="text-muted-foreground">{100 - splitPct}%</span>
+                  <span className="font-mono font-semibold">{dialogLine ? fmt(dialogLine.netAmount * (100 - splitPct) / 100) : "—"}</span>
+                </div>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" size="sm" onClick={closeDialog}>Cancel</Button>
+              <Button size="sm" className="bg-[#FA1468] hover:bg-[#E00B54] text-white gap-1" onClick={() => { setHasUnsavedChanges(true); closeDialog(); }}>
+                <GitBranch className="h-3 w-3" />Confirm Split
+              </Button>
+            </div>
+          </div>
+        </DialogShell>
+      )}
+
+      {/* ── Add Coding Line dialog ────────────────────────────────────────────── */}
+      {activeDialog?.kind === "add-coding" && (
+        <DialogShell onClose={closeDialog}>
+          <div className="p-5">
+            <div className="flex items-start gap-3 mb-4">
+              <Plus className="h-5 w-5 flex-shrink-0 mt-0.5" style={{ color: T.codingAccent }} />
+              <div>
+                <p className="font-semibold text-sm">Add Coding Line</p>
+                <p className="text-xs text-muted-foreground mt-0.5">Add a manual coding distribution for Line {dialogLine?.lineNumber}.</p>
+              </div>
+            </div>
+            <div className="space-y-3 text-xs mb-4">
+              {[
+                { label: "GL Account", placeholder: "e.g. 5200 — Plant & Equipment", key: "glAccount" as const },
+                { label: "Cost Center", placeholder: "e.g. CC-7000 Production", key: "costCenter" as const },
+              ].map(f => (
+                <div key={f.key}>
+                  <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">{f.label}</label>
+                  <input
+                    className="w-full border rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-300"
+                    placeholder={f.placeholder}
+                    value={addCodingForm[f.key]}
+                    onChange={e => setAddCodingForm(prev => ({ ...prev, [f.key]: e.target.value }))}
+                  />
+                </div>
+              ))}
+              <div>
+                <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide mb-1 block">Allocation %</label>
+                <input type="number" min={0} max={100}
+                  className="w-full border rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-300"
+                  value={addCodingForm.allocationPct}
+                  onChange={e => setAddCodingForm(prev => ({ ...prev, allocationPct: Number(e.target.value) }))}
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" size="sm" onClick={closeDialog}>Cancel</Button>
+              <Button size="sm" className="gap-1" style={{ background: T.codingAccent }} disabled={!addCodingForm.glAccount || !addCodingForm.costCenter}
+                onClick={() => {
+                  if (!activeDialog.lineId) return;
+                  const line = linesData.find(l => l.id === activeDialog.lineId);
+                  handleAddCoding(activeDialog.lineId, {
+                    glAccount: addCodingForm.glAccount,
+                    costCenter: addCodingForm.costCenter,
+                    allocationPct: addCodingForm.allocationPct,
+                    amount: line ? line.netAmount * addCodingForm.allocationPct / 100 : 0,
+                  });
+                  setHasUnsavedChanges(true);
+                  closeDialog();
+                }}>
+                <Plus className="h-3 w-3 text-white" /><span className="text-white">Add Line</span>
+              </Button>
+            </div>
+          </div>
+        </DialogShell>
+      )}
+
+      {/* ── Split Coding dialog ───────────────────────────────────────────────── */}
+      {activeDialog?.kind === "split-coding" && (
+        <DialogShell onClose={closeDialog}>
+          <div className="p-5">
+            <div className="flex items-start gap-3 mb-4">
+              <Scissors className="h-5 w-5 flex-shrink-0 mt-0.5" style={{ color: T.codingAccent }} />
+              <div>
+                <p className="font-semibold text-sm">Split Coding Distribution</p>
+                <p className="text-xs text-muted-foreground mt-0.5">Divide the selected row into two distributions.</p>
+              </div>
+            </div>
+            {(() => {
+              const dist = activeDialog.lineId ? (codingData[activeDialog.lineId] ?? []).find(d => d.id === activeDialog.distId) : null;
+              if (!dist) return <p className="text-xs text-muted-foreground">Distribution not found.</p>;
+              return (
+                <>
+                  <div className="rounded-lg border p-3 text-xs mb-3">
+                    <p className="font-mono font-semibold">{dist.glAccount}</p>
+                    <p className="text-muted-foreground mt-0.5">{dist.costCenter} · {fmt(dist.amount)} · {dist.allocationPct}%</p>
+                  </div>
+                  <div className="space-y-2 text-xs mb-4">
+                    <div className="flex items-center gap-3">
+                      <span className="text-muted-foreground w-20 flex-shrink-0">Part A split</span>
+                      <input type="number" min={1} max={99} value={splitPct} onChange={e => setSplitPct(Number(e.target.value))}
+                        className="w-20 border rounded px-2 py-1 text-xs text-right focus:outline-none focus:ring-1 focus:ring-emerald-300" />
+                      <span className="text-muted-foreground">%</span>
+                      <span className="font-mono font-semibold">{fmt(dist.amount * splitPct / 100)}</span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className="text-muted-foreground w-20 flex-shrink-0">Part B</span>
+                      <span className="w-20 text-right font-mono">{100 - splitPct}%</span>
+                      <span className="text-muted-foreground" />
+                      <span className="font-mono font-semibold">{fmt(dist.amount * (100 - splitPct) / 100)}</span>
+                    </div>
+                  </div>
+                  <div className="flex justify-end gap-2">
+                    <Button variant="outline" size="sm" onClick={closeDialog}>Cancel</Button>
+                    <Button size="sm" className="gap-1" style={{ background: T.codingAccent }} onClick={() => { handleSplitCoding(activeDialog.lineId, activeDialog.distId, splitPct); setHasUnsavedChanges(true); closeDialog(); }}>
+                      <Scissors className="h-3 w-3 text-white" /><span className="text-white">Split</span>
+                    </Button>
+                  </div>
+                </>
+              );
+            })()}
+          </div>
+        </DialogShell>
+      )}
+
+      {/* ── Clear Coding dialog ───────────────────────────────────────────────── */}
+      {activeDialog?.kind === "clear-coding" && (
+        <DialogShell onClose={closeDialog}>
+          <div className="p-5">
+            <div className="flex items-start gap-3 mb-4">
+              <Trash2 className="h-5 w-5 text-destructive flex-shrink-0 mt-0.5" />
+              <div>
+                <p className="font-semibold text-sm">Clear All Coding?</p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  This will remove all {activeDialog.lineId ? (codingData[activeDialog.lineId] ?? []).length : 0} coding distribution{(activeDialog.lineId ? (codingData[activeDialog.lineId] ?? []).length : 0) !== 1 ? "s" : ""} for Line {dialogLine?.lineNumber}. This cannot be undone without re-applying rules or manually re-entering coding.
+                </p>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" size="sm" onClick={closeDialog}>Cancel</Button>
+              <Button size="sm" variant="destructive" onClick={() => { activeDialog.lineId && handleClearCoding(activeDialog.lineId); setHasUnsavedChanges(true); closeDialog(); }}>
+                <Trash2 className="h-3 w-3 mr-1" />Clear Coding
+              </Button>
+            </div>
+          </div>
+        </DialogShell>
+      )}
+
+      {/* ── Copy Coding dialog ────────────────────────────────────────────────── */}
+      {activeDialog?.kind === "copy-coding" && (
+        <DialogShell onClose={closeDialog}>
+          <div className="p-5">
+            <div className="flex items-start gap-3 mb-4">
+              <ClipboardCopy className="h-5 w-5 flex-shrink-0 mt-0.5" style={{ color: T.codingAccent }} />
+              <div>
+                <p className="font-semibold text-sm">Copy Coding from Another Line</p>
+                <p className="text-xs text-muted-foreground mt-0.5">Select a source line. Its coding distributions will be copied and proportionally scaled.</p>
+              </div>
+            </div>
+            <div className="rounded-lg border divide-y text-xs mb-4">
+              {linesData.filter(l => l.id !== activeDialog.fromLineId && (codingData[l.id] ?? []).length > 0).map(l => (
+                <div key={l.id} className="px-3 py-2.5 flex items-center justify-between gap-3 hover:bg-slate-50">
+                  <div>
+                    <span className="font-semibold">Line {l.lineNumber}</span>
+                    <span className="text-muted-foreground ml-1.5">{l.description}</span>
+                    <p className="text-muted-foreground mt-0.5">{(codingData[l.id] ?? []).length} distribution{(codingData[l.id] ?? []).length !== 1 ? "s" : ""}</p>
+                  </div>
+                  <Button size="sm" className="h-6 text-[10px] gap-1 bg-[#FA1468] hover:bg-[#E00B54] text-white px-2"
+                    onClick={() => {
+                      if (!activeDialog.fromLineId || !selectedLine) return;
+                      const sourceDists = codingData[l.id] ?? [];
+                      const targetAmt = selectedLine.netAmount;
+                      const sourceAmt = l.netAmount;
+                      const scaled = sourceDists.map(d => ({
+                        ...d,
+                        id: `cd-${selectedLine.id}-${Date.now()}-${d.id}`,
+                        amount: sourceAmt > 0 ? d.amount / sourceAmt * targetAmt : d.amount,
+                        lastModifiedBy: "Current User",
+                        lastModifiedDate: "Jul 28, 2026",
+                        codingSource: "Manual",
+                        validationStatus: "ERP Validation Pending" as const,
+                      }));
+                      setCodingData(prev => ({ ...prev, [selectedLine.id]: scaled }));
+                      setHasUnsavedChanges(true);
+                      closeDialog();
+                    }}>
+                    <Copy className="h-2.5 w-2.5" />Copy
+                  </Button>
+                </div>
+              ))}
+            </div>
+            <div className="flex justify-end"><Button variant="outline" size="sm" onClick={closeDialog}>Cancel</Button></div>
+          </div>
+        </DialogShell>
+      )}
+
+      {/* ── View Source Document dialog ───────────────────────────────────────── */}
+      {activeDialog?.kind === "view-source-doc" && (
+        <DialogShell onClose={closeDialog}>
+          <div className="p-5">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <FileText className="h-4 w-4" style={{ color: T.invoiceAccent }} />
+                <p className="font-semibold text-sm">Source Document — Line {dialogLine?.lineNumber}</p>
+              </div>
+              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={closeDialog}><X className="h-4 w-4" /></Button>
+            </div>
+            {dialogLine && (
+              <div className="space-y-3 text-xs">
+                <div className="grid grid-cols-2 gap-x-6 gap-y-2.5">
+                  {[
+                    ["Line Number", String(dialogLine.lineNumber)],
+                    ["Line Type", dialogLine.lineType],
+                    ["Description", dialogLine.description],
+                    ["Quantity", `${dialogLine.quantity} ${dialogLine.uom}`],
+                    ["Unit Price", fmt(dialogLine.unitPrice)],
+                    ["Net Amount", fmt(dialogLine.netAmount)],
+                    ["Tax Amount", fmt(dialogLine.taxAmount)],
+                    ["Gross Amount", fmt(dialogLine.grossAmount)],
+                    ...(dialogLine.materialNumber ? [["Material #", dialogLine.materialNumber]] : []),
+                    ...(dialogLine.supplierPartNumber ? [["Supplier Part #", dialogLine.supplierPartNumber]] : []),
+                    ...(dialogLine.poNumber ? [["PO Ref", `${dialogLine.poNumber} / L${dialogLine.poLineRef}`]] : []),
+                  ].map(([label, val]) => (
+                    <div key={label}>
+                      <p className="text-[10px] text-muted-foreground">{label}</p>
+                      <p className="font-medium font-mono">{val}</p>
+                    </div>
+                  ))}
+                </div>
+                <div className="rounded-lg bg-slate-50 border px-3 py-2 flex items-center gap-2">
+                  <Info className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
+                  <span className="text-muted-foreground">Original invoice data. Changes to match or coding do not affect source document values.</span>
+                </div>
+              </div>
+            )}
+            <div className="flex justify-end mt-4">
+              <Button size="sm" onClick={closeDialog}>Close</Button>
+            </div>
+          </div>
+        </DialogShell>
       )}
     </div>
   );
