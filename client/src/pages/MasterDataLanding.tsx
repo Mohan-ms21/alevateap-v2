@@ -33,7 +33,7 @@ const enabledEntities = new Set([
 const tabs = [
   {
     id: "organisation",
-    label: "Organisation",
+    label: "Organization",
     subtitle: "Legal entities and company codes that define your AP processing scope",
     slugs: ["entities"],
   },
@@ -197,19 +197,19 @@ export default function MasterDataLanding() {
     .filter((e): e is EntitySummary => e != null);
 
   return (
-    <div className="space-y-0" data-testid="page-master-data-landing">
+    <div data-testid="page-master-data-landing">
 
       {/* Page header */}
-      <div className="flex items-start justify-between gap-4 mb-5">
+      <div className="flex items-center justify-between gap-4 mb-8">
         <div>
           <h1 className="text-2xl font-semibold" data-testid="text-page-title">Master Data</h1>
-          <p className="text-muted-foreground text-sm mt-0.5" data-testid="text-page-subtitle">
+          <p className="text-muted-foreground text-sm mt-1" data-testid="text-page-subtitle">
             Reference data synced from your ERP systems
           </p>
         </div>
 
-        <div className="flex items-center gap-3 mt-1 shrink-0">
-          <span className="text-xs text-muted-foreground flex items-center gap-1" data-testid="text-last-synced">
+        <div className="flex items-center gap-4 shrink-0">
+          <span className="text-xs text-muted-foreground" data-testid="text-last-synced">
             Last synced: Today, 09:12 AM
           </span>
           <button
@@ -230,7 +230,7 @@ export default function MasterDataLanding() {
 
       {/* Tabs */}
       <div className="border-b border-border">
-        <nav className="flex gap-0" role="tablist">
+        <nav className="flex" role="tablist">
           {tabs.map(tab => {
             const isActive = tab.id === activeTab;
             return (
@@ -241,7 +241,7 @@ export default function MasterDataLanding() {
                 onClick={() => setActiveTab(tab.id)}
                 data-testid={`tab-${tab.id}`}
                 className={`
-                  relative px-4 py-2.5 text-sm font-medium transition-colors
+                  relative px-5 py-3 text-sm font-medium transition-colors whitespace-nowrap
                   ${isActive
                     ? "text-[hsl(var(--sidebar-primary))] after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-[hsl(var(--sidebar-primary))]"
                     : "text-muted-foreground hover:text-foreground"
@@ -256,13 +256,13 @@ export default function MasterDataLanding() {
       </div>
 
       {/* Tab subtitle */}
-      <p className="text-sm text-muted-foreground mt-4 mb-5" data-testid="text-tab-subtitle">
+      <p className="text-sm text-muted-foreground mt-5 mb-6" data-testid="text-tab-subtitle">
         {currentTab.subtitle}
       </p>
 
       {/* Entity card grid */}
       <div
-        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
+        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
         data-testid={`section-${currentTab.id}`}
       >
         {currentEntities.map(entity => (
