@@ -1,19 +1,40 @@
-import { useState, useCallback } from "react";
-import { Badge } from "@/components/ui/badge";
+import React, { useState, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
 import {
   CheckCircle2, AlertTriangle, Clock, XCircle, GitBranch, AlertCircle,
-  ChevronRight, ChevronDown, Maximize2, Minimize2, RefreshCw, Save, Undo2, Play,
+  ChevronRight, ChevronDown, Maximize2, Minimize2, Save, Undo2,
   MoreHorizontal, FileText, Copy, Plus, Trash2, Check, X, Search,
-  ArrowUpDown, Package, Receipt, History, Layers, Info, Shield, Zap, Flag,
-  User, Eye, ScanLine, ListFilter, ChevronsUpDown,
+  ArrowUpDown, Package, Receipt, History, Layers, Shield, Zap, Flag,
+  User, Eye, ScanLine, Link2, BookOpen, Play,
 } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+
+// ─── Design Tokens ────────────────────────────────────────────────────────────
+const T = {
+  // Panel accent colors
+  invoiceAccent:  "#1F84FF",
+  invoiceTint:    "#EBF4FF",
+  matchAccent:    "#8B5CF6",
+  matchTint:      "#F5F3FF",
+  codingAccent:   "#16A34A",
+  codingTint:     "#F0FDF4",
+  // Selected line
+  selectedSurface: "#FFF5F8",
+  selectedBorder:  "#FA1468",
+  // Semantic
+  green:  "#16A34A",
+  amber:  "#D97706",
+  red:    "#DC2626",
+  // Neutral panel
+  panelBorder: "#E5E7EB",
+  panelShadow: "0 1px 2px rgba(20,30,50,0.06)",
+  canvas:      "#F7F8FA",
+} as const;
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -306,97 +327,90 @@ const CODING_DATA: Record<string, CodingDistribution[]> = {
 const fmt = (n: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n);
 
-function MatchStatusBadge({ status }: { status: MatchStatus }) {
-  const cfg: Record<MatchStatus, string> = {
-    "Exact Match":           "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400",
-    "Within Tolerance":      "bg-emerald-50 text-emerald-600 dark:bg-emerald-900/20 dark:text-emerald-500",
-    "Partially Matched":     "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",
-    "Awaiting Service Entry":"bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400",
-    "Price Variance":        "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
-    "Quantity Variance":     "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400",
-    "Non-PO":                "bg-slate-100 text-slate-600 dark:bg-slate-800/60 dark:text-slate-400",
-    "Manually Matched":      "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400",
-    "Match Overridden":      "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400",
-    "Missing PO":            "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
-  };
-  return <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium ${cfg[status] ?? "bg-muted text-muted-foreground"}`}>{status}</span>;
-}
-
-function CodingStatusBadge({ status }: { status: CodingStatus }) {
-  const cfg: Record<CodingStatus, string> = {
-    "Coded":                  "bg-emerald-100 text-emerald-700",
-    "Inherited from PO":      "bg-blue-100 text-blue-700",
-    "Rule Coded":             "bg-purple-100 text-purple-700",
-    "Manually Coded":         "bg-slate-100 text-slate-600",
-    "Split (2)":              "bg-violet-100 text-violet-700",
-    "Split (3)":              "bg-violet-100 text-violet-700",
-    "Missing Coding":         "bg-red-100 text-red-700",
-    "ERP Validation Pending": "bg-amber-100 text-amber-700",
-  };
-  return (
-    <span className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium ${cfg[status] ?? "bg-muted text-muted-foreground"}`}>
-      {(status === "Split (2)" || status === "Split (3)") && <GitBranch className="h-2.5 w-2.5" />}
-      {status}
-    </span>
-  );
-}
-
-/** Maps all internal approval states to the three user-facing values */
 function simpleApprovalLabel(status: ApprovalStatus): "Approved" | "Pending" | "Rejected" {
   if (status === "Approved") return "Approved";
   if (status === "Rejected") return "Rejected";
   return "Pending";
 }
 
-function SimpleApprovalBadge({ status }: { status: ApprovalStatus }) {
-  const label = simpleApprovalLabel(status);
-  const cfg = {
-    Approved: { cls: "bg-emerald-100 text-emerald-700", icon: <CheckCircle2 className="h-2.5 w-2.5" /> },
-    Pending:  { cls: "bg-amber-100 text-amber-700",    icon: <Clock className="h-2.5 w-2.5" /> },
-    Rejected: { cls: "bg-red-100 text-red-700",        icon: <XCircle className="h-2.5 w-2.5" /> },
-  }[label];
+// Compact inline status chip — icon + label, very subtle background
+function StatusChip({
+  icon, label, color,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  color: "green" | "amber" | "red" | "blue" | "violet" | "neutral";
+}) {
+  const cls: Record<string, string> = {
+    green:   "bg-emerald-50 text-emerald-700 border-emerald-100",
+    amber:   "bg-amber-50 text-amber-700 border-amber-100",
+    red:     "bg-red-50 text-red-700 border-red-100",
+    blue:    "bg-blue-50 text-blue-700 border-blue-100",
+    violet:  "bg-violet-50 text-violet-700 border-violet-100",
+    neutral: "bg-slate-50 text-slate-600 border-slate-100",
+  };
   return (
-    <span className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium ${cfg.cls}`}>
-      {cfg.icon}{label}
+    <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-medium whitespace-nowrap ${cls[color]}`}>
+      {icon}{label}
     </span>
   );
 }
 
-function ApprovalBadge({ status }: { status: ApprovalStatus }) {
-  const label = simpleApprovalLabel(status);
-  const cfg = {
-    Approved: { cls: "bg-emerald-100 text-emerald-700", icon: <CheckCircle2 className="h-3 w-3" /> },
-    Pending:  { cls: "bg-amber-100 text-amber-700",    icon: <Clock className="h-3 w-3" /> },
-    Rejected: { cls: "bg-red-100 text-red-700",        icon: <XCircle className="h-3 w-3" /> },
-  }[label];
+function MatchStatusChip({ status }: { status: MatchStatus }) {
+  const cfg: Record<MatchStatus, { color: "green" | "amber" | "red" | "blue" | "violet" | "neutral" }> = {
+    "Exact Match":            { color: "green"   },
+    "Within Tolerance":       { color: "green"   },
+    "Partially Matched":      { color: "blue"    },
+    "Awaiting Service Entry": { color: "amber"   },
+    "Price Variance":         { color: "red"     },
+    "Quantity Variance":      { color: "red"     },
+    "Non-PO":                 { color: "neutral" },
+    "Manually Matched":       { color: "violet"  },
+    "Match Overridden":       { color: "amber"   },
+    "Missing PO":             { color: "red"     },
+  };
+  const isGood = status === "Exact Match" || status === "Within Tolerance" || status === "Manually Matched";
   return (
-    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium ${cfg.cls}`}>
-      {cfg.icon}{label}
-    </span>
+    <StatusChip
+      icon={isGood ? <CheckCircle2 className="h-2.5 w-2.5" /> : status === "Non-PO" ? null : <AlertTriangle className="h-2.5 w-2.5" />}
+      label={status}
+      color={cfg[status]?.color ?? "neutral"}
+    />
   );
 }
 
-function ValidationBadge({ status }: { status: CodingDistribution["validationStatus"] }) {
+function ApprovalChip({ status }: { status: ApprovalStatus }) {
+  const label = simpleApprovalLabel(status);
+  const map = {
+    Approved: { color: "green" as const,   icon: <CheckCircle2 className="h-2.5 w-2.5" /> },
+    Pending:  { color: "amber" as const,   icon: <Clock className="h-2.5 w-2.5" /> },
+    Rejected: { color: "red" as const,     icon: <XCircle className="h-2.5 w-2.5" /> },
+  };
+  return <StatusChip icon={map[label].icon} label={label} color={map[label].color} />;
+}
+
+function ValidationChip({ status }: { status: CodingDistribution["validationStatus"] }) {
   if (status === "Valid" || status === "Ready for Posting")
-    return <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded whitespace-nowrap"><CheckCircle2 className="h-3 w-3" />Valid</span>;
+    return <StatusChip icon={<CheckCircle2 className="h-2.5 w-2.5" />} label="Valid" color="green" />;
   if (status === "ERP Validation Pending")
-    return <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded whitespace-nowrap"><Clock className="h-3 w-3" />ERP Pending</span>;
-  return <span className="inline-flex items-center gap-1 text-xs font-medium text-red-700 bg-red-100 px-1.5 py-0.5 rounded whitespace-nowrap"><AlertCircle className="h-3 w-3" />Invalid</span>;
+    return <StatusChip icon={<Clock className="h-2.5 w-2.5" />} label="ERP Pending" color="amber" />;
+  return <StatusChip icon={<AlertCircle className="h-2.5 w-2.5" />} label="Invalid" color="red" />;
 }
 
 function CodingSourceTag({ source, ruleId }: { source: string; ruleId?: string }) {
-  const cls =
-    source === "Inherited from PO" ? "bg-blue-50 text-blue-700" :
-    source === "Business Rule"     ? "bg-purple-50 text-purple-700" :
-    source === "Manual"            ? "bg-slate-100 text-slate-600" :
-    "bg-muted text-muted-foreground";
+  const color: "blue" | "violet" | "neutral" =
+    source === "Inherited from PO" ? "blue" :
+    source === "Business Rule"     ? "violet" :
+    "neutral";
+  const icon =
+    source === "Business Rule"     ? <Zap className="h-2.5 w-2.5" /> :
+    source === "Inherited from PO" ? <Package className="h-2.5 w-2.5" /> :
+    source === "Manual"            ? <User className="h-2.5 w-2.5" /> : null;
   return (
-    <span className={`inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded font-medium whitespace-nowrap ${cls}`}>
-      {source === "Business Rule"    && <Zap className="h-2.5 w-2.5" />}
-      {source === "Inherited from PO"&& <Package className="h-2.5 w-2.5" />}
-      {source === "Manual"           && <User className="h-2.5 w-2.5" />}
-      {source}
-      {ruleId && <span className="font-mono opacity-70">{ruleId}</span>}
+    <span className={`inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded border font-medium whitespace-nowrap
+      ${color === "blue" ? "bg-blue-50 text-blue-700 border-blue-100" : color === "violet" ? "bg-violet-50 text-violet-700 border-violet-100" : "bg-slate-50 text-slate-600 border-slate-100"}`}>
+      {icon}{source}
+      {ruleId && <span className="font-mono opacity-60 ml-0.5">{ruleId}</span>}
     </span>
   );
 }
@@ -421,61 +435,75 @@ function WorkbenchHeader({
   const netTotal   = lines.reduce((s, l) => s + l.netAmount, 0);
   const codingTotal= Object.values(CODING_DATA).flat().reduce((s, c) => s + c.amount, 0);
   const diff       = netTotal - codingTotal;
-  const isReconciled = Math.abs(diff) < 0.01;
-  const isPostingReady = matched === lines.length && coded === lines.length && isReconciled;
+  const isReconciled    = Math.abs(diff) < 0.01;
+  const isPostingReady  = matched === lines.length && coded === lines.length && isReconciled;
 
   return (
-    <div className="border-b bg-muted/20 px-3 py-2 flex items-center justify-between gap-2 flex-wrap sticky top-0 z-10 flex-shrink-0">
-      {/* Summary pills */}
-      <div className="flex items-center gap-2.5 flex-wrap text-xs min-w-0">
-        <div className="flex items-center gap-1 text-muted-foreground">
-          <ScanLine className="h-3 w-3" />
-          <span>Lines: <strong className="text-foreground">{lines.length}</strong></span>
-        </div>
-        <div className="h-3 w-px bg-border" />
-        <div className="flex items-center gap-1 text-muted-foreground">
-          <CheckCircle2 className="h-3 w-3 text-emerald-600" />
-          <span>Matched: <strong className="text-foreground">{matched}/{lines.length}</strong></span>
-        </div>
-        <div className="flex items-center gap-1 text-muted-foreground">
-          <GitBranch className="h-3 w-3 text-violet-600" />
-          <span>Coded: <strong className="text-foreground">{coded}/{lines.length}</strong></span>
-        </div>
-        <div className="flex items-center gap-1 text-muted-foreground">
-          <Shield className="h-3 w-3 text-emerald-600" />
-          <span>Approved: <strong className="text-foreground">{approved}/{lines.length}</strong></span>
-        </div>
+    <div className="border-b bg-white px-4 py-2.5 flex items-center justify-between gap-3 flex-wrap sticky top-0 z-10 flex-shrink-0">
+      {/* Metrics — muted label + emphasized value */}
+      <div className="flex items-center gap-1 flex-wrap text-xs min-w-0">
+        {[
+          { label: "Lines",      value: String(lines.length),            color: "" },
+          { label: "Matched",    value: `${matched}/${lines.length}`,    color: matched === lines.length ? "text-[#16A34A]" : "" },
+          { label: "Coded",      value: `${coded}/${lines.length}`,      color: coded   === lines.length ? "text-[#16A34A]" : "" },
+          { label: "Approved",   value: `${approved}/${lines.length}`,   color: approved=== lines.length ? "text-[#16A34A]" : "" },
+        ].map(({ label, value, color }, i) => (
+          <span key={label} className="flex items-center gap-0.5">
+            {i > 0 && <span className="mx-2 h-3 w-px bg-border inline-block" />}
+            <span className="text-muted-foreground">{label}</span>
+            <strong className={`ml-1 tabular-nums ${color || "text-foreground"}`}>{value}</strong>
+          </span>
+        ))}
+
         {exceptions > 0 && (
-          <div className="flex items-center gap-1 text-red-600 font-medium">
-            <AlertTriangle className="h-3 w-3" />
-            <span>{exceptions} exception{exceptions !== 1 ? "s" : ""}</span>
-          </div>
+          <>
+            <span className="mx-2 h-3 w-px bg-border inline-block" />
+            <span className="flex items-center gap-1 text-[#DC2626] font-medium">
+              <AlertTriangle className="h-3 w-3" />{exceptions} exception{exceptions !== 1 ? "s" : ""}
+            </span>
+          </>
         )}
-        <div className="h-3 w-px bg-border" />
-        <div className={`flex items-center gap-1 font-medium text-xs ${isReconciled ? "text-emerald-700" : "text-red-600"}`}>
+
+        <span className="mx-2 h-3 w-px bg-border inline-block" />
+        <span className={`flex items-center gap-1 font-medium tabular-nums ${isReconciled ? "text-[#16A34A]" : "text-[#DC2626]"}`}>
           {isReconciled ? <CheckCircle2 className="h-3 w-3" /> : <AlertCircle className="h-3 w-3" />}
-          <span>Coding diff: <strong className="font-mono">{fmt(diff)}</strong></span>
-        </div>
-        <div className="h-3 w-px bg-border" />
-        <div className={`flex items-center gap-1 text-xs font-medium ${isPostingReady ? "text-emerald-700" : "text-muted-foreground"}`}>
-          <span>Posting: <strong>{isPostingReady ? "Ready" : "Not Ready"}</strong></span>
-        </div>
+          <span className="text-muted-foreground font-normal">Coding diff</span>
+          <strong className="font-mono">{fmt(diff)}</strong>
+        </span>
+
+        <span className="mx-2 h-3 w-px bg-border inline-block" />
+        <span className={`font-medium ${isPostingReady ? "text-[#16A34A]" : "text-muted-foreground"}`}>
+          <span className="font-normal">Posting </span>{isPostingReady ? "Ready" : "Not Ready"}
+        </span>
       </div>
 
-      {/* Actions */}
-      <div className="flex items-center gap-1 flex-shrink-0">
-        <Button variant="outline" size="sm" className="h-7 text-xs gap-1" onClick={onRunMatching} data-testid="wb-btn-run-matching">
+      {/* Action hierarchy */}
+      <div className="flex items-center gap-1.5 flex-shrink-0">
+        {/* Secondary actions */}
+        <Button variant="outline" size="sm" className="h-7 text-xs gap-1.5" onClick={onRunMatching} data-testid="wb-btn-run-matching">
           <Play className="h-3 w-3" />Run Matching
         </Button>
-        <Button variant="outline" size="sm" className="h-7 text-xs gap-1" data-testid="wb-btn-coding-rules">
+        <Button variant="outline" size="sm" className="h-7 text-xs gap-1.5" data-testid="wb-btn-coding-rules">
           <Zap className="h-3 w-3" />Apply Coding Rules
         </Button>
-        <Button variant="outline" size="sm" className="h-7 text-xs gap-1" data-testid="wb-btn-validate">
+        <Button variant="outline" size="sm" className="h-7 text-xs gap-1.5" data-testid="wb-btn-validate">
           <Check className="h-3 w-3" />Validate
         </Button>
-        <Button size="sm" className="h-7 text-xs gap-1" disabled={!hasUnsavedChanges} onClick={onSave} data-testid="wb-btn-save">
+
+        <span className="mx-0.5 h-4 w-px bg-border inline-block" />
+
+        {/* Primary */}
+        <Button
+          size="sm"
+          className="h-7 text-xs gap-1.5 bg-[#FA1468] hover:bg-[#E00B54] text-white"
+          disabled={!hasUnsavedChanges}
+          onClick={onSave}
+          data-testid="wb-btn-save"
+        >
           <Save className="h-3 w-3" />Save
         </Button>
+
+        {/* Tertiary */}
         <Button variant="ghost" size="sm" className="h-7 text-xs gap-1" disabled={!hasUnsavedChanges} onClick={onUndo}>
           <Undo2 className="h-3 w-3" />Undo
         </Button>
@@ -504,35 +532,82 @@ function WorkbenchHeader({
   );
 }
 
-// ─── Selected Line Context Header ─────────────────────────────────────────────
+// ─── Workflow Orientation Strip ───────────────────────────────────────────────
 
-function SelectedLineContextHeader({ line }: { line: WBInvoiceLine }) {
+function WorkflowOrientationStrip({ line }: { line: WBInvoiceLine | null }) {
+  const steps = [
+    { num: 1, label: "Invoice Line",       color: T.invoiceAccent, tint: T.invoiceTint, icon: <BookOpen className="h-3 w-3" /> },
+    { num: 2, label: "Verify PO Match",    color: T.matchAccent,   tint: T.matchTint,   icon: <Link2 className="h-3 w-3" /> },
+    { num: 3, label: "Confirm Coding",     color: T.codingAccent,  tint: T.codingTint,  icon: <Layers className="h-3 w-3" /> },
+  ];
+
+  // Inline outcome badges for selected line
+  const matchGood   = line && ["Exact Match","Within Tolerance","Manually Matched"].includes(line.matchStatus);
+  const codingGood  = line && line.codingStatus !== "Missing Coding";
+  const approvalLbl = line ? simpleApprovalLabel(line.approvalStatus) : null;
+
   return (
-    <div className="px-4 py-2 border-b bg-white dark:bg-gray-950 flex items-center gap-3 flex-shrink-0 flex-wrap">
-      <div className="flex items-baseline gap-2 min-w-0">
-        <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">Line {line.lineNumber}</span>
-        <span className="text-sm font-semibold truncate">{line.description}</span>
-        <span className="text-xs text-muted-foreground font-mono whitespace-nowrap hidden sm:inline">
-          {line.quantity} {line.uom} × {fmt(line.unitPrice)} · Net: <strong>{fmt(line.netAmount)}</strong>
-        </span>
-      </div>
-      <div className="flex items-center gap-1.5 flex-wrap ml-auto">
-        <MatchStatusBadge status={line.matchStatus} />
-        <CodingStatusBadge status={line.codingStatus} />
-        <SimpleApprovalBadge status={line.approvalStatus} />
-        {line.hasException ? (
-          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-red-100 text-red-700 whitespace-nowrap">
-            <AlertTriangle className="h-2.5 w-2.5" />{line.exceptionText ?? "Exception"}
+    <div className="border-b bg-white flex-shrink-0">
+      {/* Step indicators */}
+      <div className="px-4 flex items-center gap-0" style={{ height: 38 }}>
+        {steps.map((s, i) => (
+          <span key={s.num} className="flex items-center gap-0">
+            <span
+              className="flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium"
+              style={{ color: s.color, background: s.tint }}
+            >
+              <span
+                className="flex items-center justify-center w-4 h-4 rounded-full text-white text-[9px] font-bold flex-shrink-0"
+                style={{ background: s.color }}
+              >
+                {s.num}
+              </span>
+              {s.icon}
+              {s.label}
+            </span>
+            {i < steps.length - 1 && (
+              <ChevronRight className="h-3.5 w-3.5 text-muted-foreground mx-1 flex-shrink-0" />
+            )}
           </span>
-        ) : (
-          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-50 text-emerald-700 whitespace-nowrap">
-            <CheckCircle2 className="h-2.5 w-2.5" />No Exceptions
-          </span>
-        )}
-        {line.isManualOverride && (
-          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-orange-100 text-orange-700 whitespace-nowrap">
-            <Flag className="h-2.5 w-2.5" />Manual Override
-          </span>
+        ))}
+
+        {/* Selected line context + outcome badges */}
+        {line && (
+          <>
+            <span className="mx-4 h-4 w-px bg-border flex-shrink-0" />
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              <span className="text-xs text-muted-foreground whitespace-nowrap">
+                Line {line.lineNumber} ·
+              </span>
+              <span className="text-xs font-medium truncate">{line.description}</span>
+              <span className="text-xs text-muted-foreground font-mono whitespace-nowrap hidden lg:inline">
+                {line.quantity} {line.uom} × {fmt(line.unitPrice)} · Net {fmt(line.netAmount)}
+              </span>
+            </div>
+
+            {/* Outcome summary badges — shown once here, not repeated in panels */}
+            <div className="flex items-center gap-1.5 flex-shrink-0 ml-3">
+              {matchGood && (
+                <StatusChip icon={<CheckCircle2 className="h-2.5 w-2.5" />} label={line.matchStatus} color="green" />
+              )}
+              {codingGood && (
+                <StatusChip icon={<CheckCircle2 className="h-2.5 w-2.5" />} label="Coding Valid" color="green" />
+              )}
+              {approvalLbl && (
+                <StatusChip
+                  icon={approvalLbl === "Approved" ? <CheckCircle2 className="h-2.5 w-2.5" /> : <Clock className="h-2.5 w-2.5" />}
+                  label={approvalLbl}
+                  color={approvalLbl === "Approved" ? "green" : approvalLbl === "Rejected" ? "red" : "amber"}
+                />
+              )}
+              {!line.hasException && (
+                <StatusChip icon={<CheckCircle2 className="h-2.5 w-2.5" />} label="No Exceptions" color="green" />
+              )}
+              {line.hasException && (
+                <StatusChip icon={<AlertTriangle className="h-2.5 w-2.5" />} label={line.exceptionText ?? "Exception"} color="red" />
+              )}
+            </div>
+          </>
         )}
       </div>
     </div>
@@ -555,10 +630,19 @@ function InvoiceLineSelectorPanel({
   const sel = lines.find(l => l.id === selectedId);
 
   return (
-    <div className="flex flex-col h-full min-h-0 border-r">
-      {/* Panel header */}
-      <div className="px-3 py-2 border-b bg-muted/10 flex items-center justify-between flex-shrink-0">
-        <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Invoice Lines</span>
+    <div className="flex flex-col h-full min-h-0">
+      {/* Panel header — blue identity */}
+      <div
+        className="px-3 py-2 border-b flex items-center justify-between flex-shrink-0"
+        style={{ borderTop: `3px solid ${T.invoiceAccent}`, background: T.invoiceTint + "66" }}
+      >
+        <div className="flex items-center gap-2">
+          <BookOpen className="h-3.5 w-3.5 flex-shrink-0" style={{ color: T.invoiceAccent }} />
+          <span className="text-xs font-semibold text-foreground">Invoice Lines</span>
+          <span className="text-[10px] text-muted-foreground font-medium bg-white border px-1.5 py-0.5 rounded-full">
+            {lines.length}
+          </span>
+        </div>
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
@@ -566,7 +650,7 @@ function InvoiceLineSelectorPanel({
               size="sm" className="h-6 w-6 p-0"
               onClick={() => setShowExceptionsOnly(v => !v)}
             >
-              <AlertTriangle className="h-3 w-3 text-red-500" />
+              <AlertTriangle className="h-3 w-3 text-[#DC2626]" />
             </Button>
           </TooltipTrigger>
           <TooltipContent className="text-xs">Show exceptions only</TooltipContent>
@@ -574,7 +658,7 @@ function InvoiceLineSelectorPanel({
       </div>
 
       {/* Line list — scrollable */}
-      <div className="flex-1 overflow-y-auto thin-scrollbar min-h-0">
+      <div className="flex-1 overflow-y-auto thin-scrollbar min-h-0 bg-white">
         {visible.map(line => {
           const isSelected = line.id === selectedId;
           return (
@@ -582,29 +666,36 @@ function InvoiceLineSelectorPanel({
               key={line.id}
               onClick={() => onSelect(line.id)}
               data-testid={`wb-line-selector-${line.id}`}
-              className={`w-full text-left px-3 py-2.5 border-b transition-colors ${
+              className={`w-full text-left px-3 py-3 border-b transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FA1468] focus-visible:ring-inset ${
                 isSelected
-                  ? "bg-primary/8 border-l-2 border-l-primary"
-                  : "hover:bg-muted/40 border-l-2 border-l-transparent"
+                  ? "border-l-[3px] border-l-[#FA1468]"
+                  : "border-l-[3px] border-l-transparent hover:bg-[#F9FAFB]"
               }`}
+              style={isSelected ? { background: T.selectedSurface } : {}}
             >
               <div className="flex items-start gap-2">
-                <span className="font-mono text-xs text-muted-foreground w-6 flex-shrink-0 mt-0.5">{line.lineNumber}</span>
+                <span className="font-mono text-[10px] text-muted-foreground w-5 flex-shrink-0 mt-0.5 leading-tight">
+                  {line.lineNumber}
+                </span>
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-start justify-between gap-1">
-                    <p className="text-xs font-medium leading-tight truncate">{line.description}</p>
-                    <div className="flex items-center gap-1 flex-shrink-0">
-                      {line.hasException && <AlertTriangle className="h-3 w-3 text-red-500" />}
-                      {line.isManualOverride && <Flag className="h-3 w-3 text-orange-500" />}
+                  {/* Primary: description */}
+                  <div className="flex items-start justify-between gap-1 mb-0.5">
+                    <p className={`text-xs leading-snug truncate ${isSelected ? "font-semibold" : "font-medium"}`}>
+                      {line.description}
+                    </p>
+                    <div className="flex items-center gap-1 flex-shrink-0 ml-1">
+                      {line.hasException && <AlertTriangle className="h-3 w-3 text-[#DC2626]" />}
+                      {line.isManualOverride && <Flag className="h-3 w-3 text-[#D97706]" />}
                     </div>
                   </div>
-                  <p className="text-[10px] text-muted-foreground font-mono mt-0.5">
+                  {/* Secondary: amounts */}
+                  <p className="text-[10px] text-muted-foreground font-mono leading-tight">
                     {line.quantity} {line.uom} · {fmt(line.netAmount)}
                   </p>
-                  <div className="flex items-center gap-1 flex-wrap mt-1">
-                    <MatchStatusBadge status={line.matchStatus} />
-                    <CodingStatusBadge status={line.codingStatus} />
-                    <SimpleApprovalBadge status={line.approvalStatus} />
+                  {/* Status row — max 2 chips */}
+                  <div className="flex items-center gap-1 flex-wrap mt-1.5">
+                    <MatchStatusChip status={line.matchStatus} />
+                    <ApprovalChip status={line.approvalStatus} />
                   </div>
                 </div>
               </div>
@@ -613,42 +704,40 @@ function InvoiceLineSelectorPanel({
         })}
       </div>
 
-      {/* Collapsible source detail */}
+      {/* Collapsible source detail — light blue footer */}
       {sel && (
         <div className="border-t flex-shrink-0">
           <button
-            className="w-full px-3 py-2 flex items-center justify-between text-xs font-semibold text-muted-foreground hover:bg-muted/30 transition-colors"
+            className="w-full px-3 py-2 flex items-center justify-between text-xs font-medium transition-colors focus-visible:outline-none"
+            style={{ background: T.invoiceTint + "55", color: T.invoiceAccent }}
             onClick={() => setSourceDetailOpen(v => !v)}
           >
             <span>Source Detail — Line {sel.lineNumber}</span>
             <ChevronDown className={`h-3 w-3 transition-transform duration-150 ${sourceDetailOpen ? "rotate-180" : ""}`} />
           </button>
           {sourceDetailOpen && (
-            <div className="px-3 pb-3 max-h-[200px] overflow-y-auto thin-scrollbar bg-muted/5">
-              <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+            <div className="px-3 pb-3 max-h-[200px] overflow-y-auto thin-scrollbar" style={{ background: T.invoiceTint + "33" }}>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs pt-2">
                 {[
                   ["Type", sel.lineType],
                   ["Quantity", `${sel.quantity} ${sel.uom}`],
                   ["Unit Price", fmt(sel.unitPrice)],
-                  ["Net", fmt(sel.netAmount)],
-                  ["Tax", fmt(sel.taxAmount)],
-                  ["Gross", fmt(sel.grossAmount)],
+                  ["Net Amount", fmt(sel.netAmount)],
+                  ["Tax Amount", fmt(sel.taxAmount)],
+                  ["Gross Amount", fmt(sel.grossAmount)],
                   sel.materialNumber ? ["Material #", sel.materialNumber] : null,
                   sel.supplierPartNumber ? ["Supplier Part", sel.supplierPartNumber] : null,
-                  sel.poNumber ? ["PO Ref", `${sel.poNumber} / ${sel.poLineRef}`] : null,
+                  sel.poNumber ? ["PO Ref", `${sel.poNumber} / L${sel.poLineRef}`] : null,
                 ].filter((x): x is string[] => x !== null).map(([label, val]) => (
-                  <div key={label}>
-                    <span className="text-muted-foreground">{label}: </span>
-                    <span className="font-medium">{val}</span>
+                  <div key={label} className="space-y-0.5">
+                    <p className="text-[10px] text-muted-foreground">{label}</p>
+                    <p className="font-medium text-foreground">{val}</p>
                   </div>
                 ))}
               </div>
-              <div className="flex gap-2 mt-2">
-                <Button variant="ghost" size="sm" className="h-6 text-xs gap-1 px-1.5 text-primary">
+              <div className="flex gap-2 mt-3 pt-2 border-t border-border/50">
+                <Button variant="ghost" size="sm" className="h-6 text-xs gap-1 px-2" style={{ color: T.invoiceAccent }}>
                   <Eye className="h-3 w-3" />View Source Document
-                </Button>
-                <Button variant="ghost" size="sm" className="h-6 text-xs gap-1 px-1.5">
-                  <Layers className="h-3 w-3" />Open in Match &amp; Code
                 </Button>
               </div>
             </div>
@@ -661,20 +750,6 @@ function InvoiceLineSelectorPanel({
 
 // ─── Top-Right: PO Match ──────────────────────────────────────────────────────
 
-function ComparisonRow({ label, invoiceVal, poVal, result, highlight }: {
-  label: string; invoiceVal: string; poVal?: string; result?: string; highlight?: "success" | "warning" | "error";
-}) {
-  const resultCls = highlight === "success" ? "text-emerald-700 font-medium" : highlight === "error" ? "text-red-600 font-medium" : highlight === "warning" ? "text-amber-700 font-medium" : "text-muted-foreground";
-  return (
-    <div className="grid grid-cols-4 gap-2 py-2 border-b last:border-0 text-xs">
-      <span className="text-muted-foreground font-medium">{label}</span>
-      <span className="font-mono">{invoiceVal}</span>
-      {poVal !== undefined && <span className="font-mono text-muted-foreground">{poVal}</span>}
-      {result !== undefined && <span className={`font-mono ${resultCls}`}>{result}</span>}
-    </div>
-  );
-}
-
 function POMatchPanel({ selectedLine }: { selectedLine: WBInvoiceLine | null }) {
   const [subTab, setSubTab] = useState<"current" | "candidates" | "receipts" | "history">("current");
   const [lifecycleOpen, setLifecycleOpen] = useState(false);
@@ -682,9 +757,9 @@ function POMatchPanel({ selectedLine }: { selectedLine: WBInvoiceLine | null }) 
 
   if (!selectedLine) {
     return (
-      <div className="flex flex-col h-full items-center justify-center text-muted-foreground p-8 gap-2">
-        <Package className="h-8 w-8 opacity-30" />
-        <p className="text-sm">Select an invoice line to view PO match</p>
+      <div className="flex flex-col h-full items-center justify-center text-muted-foreground p-8 gap-3 bg-white">
+        <Package className="h-8 w-8 opacity-20" style={{ color: T.matchAccent }} />
+        <p className="text-sm text-muted-foreground">Select an invoice line to view PO match</p>
       </div>
     );
   }
@@ -698,50 +773,66 @@ function POMatchPanel({ selectedLine }: { selectedLine: WBInvoiceLine | null }) 
   const tabBtn = (id: typeof subTab, label: string, count?: number) => (
     <button
       onClick={() => setSubTab(id)}
-      className={`px-3 py-1.5 text-xs font-medium border-b-2 transition-colors whitespace-nowrap ${
-        subTab === id ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
+      className={`relative px-3 py-2 text-xs font-medium transition-colors whitespace-nowrap focus-visible:outline-none ${
+        subTab === id
+          ? "text-foreground after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px]"
+          : "text-muted-foreground hover:text-foreground"
       }`}
+      style={subTab === id ? { ["--tw-after-bg" as string]: T.matchAccent } : {}}
     >
-      {label}{count !== undefined && ` (${count})`}
+      <span style={subTab === id ? { color: T.matchAccent } : {}}>{label}</span>
+      {count !== undefined && (
+        <span className="ml-1 text-[10px] text-muted-foreground bg-muted px-1 rounded-full">{count}</span>
+      )}
+      {subTab === id && (
+        <span className="absolute bottom-0 left-0 right-0 h-[2px] rounded-full" style={{ background: T.matchAccent }} />
+      )}
     </button>
   );
 
   return (
-    <div className="flex flex-col h-full min-h-0">
-      {/* Panel header */}
-      <div className="px-3 py-2 border-b bg-muted/10 flex items-center justify-between flex-shrink-0">
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">PO Match</span>
-          {selectedLine.isManualOverride && (
-            <span className="text-[10px] bg-orange-100 text-orange-700 px-1.5 py-0.5 rounded font-medium flex items-center gap-1">
-              <Flag className="h-2.5 w-2.5" />Manual Override
+    <div className="flex flex-col h-full min-h-0 bg-white">
+      {/* Panel header — violet identity */}
+      <div
+        className="px-3 py-2 border-b flex items-center justify-between flex-shrink-0"
+        style={{ borderTop: `3px solid ${T.matchAccent}`, background: T.matchTint + "66" }}
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <Link2 className="h-3.5 w-3.5 flex-shrink-0" style={{ color: T.matchAccent }} />
+          <span className="text-xs font-semibold text-foreground">PO Match</span>
+          {selectedLine && (
+            <span className="text-xs text-muted-foreground truncate">
+              · Line {selectedLine.lineNumber} · {match?.matchModel ?? "—"}
             </span>
           )}
+          {selectedLine.isManualOverride && (
+            <StatusChip icon={<Flag className="h-2.5 w-2.5" />} label="Manual Override" color="amber" />
+          )}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 flex-shrink-0">
           <Button variant="outline" size="sm" className="h-6 text-xs gap-1">
             <ArrowUpDown className="h-3 w-3" />Replace Match
           </Button>
-          <Button variant="ghost" size="sm" className="h-6 text-xs gap-1">
+          <Button variant="ghost" size="sm" className="h-6 text-xs gap-1 text-muted-foreground">
             <FileText className="h-3 w-3" />View PO
           </Button>
         </div>
       </div>
 
-      {/* Sub-tabs */}
-      <div className="flex border-b px-1 flex-shrink-0 bg-white dark:bg-gray-950 overflow-x-auto thin-scrollbar">
+      {/* Sub-tabs — violet active underline */}
+      <div className="flex border-b px-1 flex-shrink-0 bg-white overflow-x-auto thin-scrollbar">
         {tabBtn("current", "Current Match")}
         {tabBtn("candidates", "PO Candidates", candidates.length)}
         {tabBtn("receipts", "Receipts / SE", receipts.length)}
         {tabBtn("history", "PO History", history.length)}
       </div>
 
-      <div className="flex-1 overflow-y-auto thin-scrollbar p-3">
+      <div className="flex-1 overflow-y-auto thin-scrollbar p-3.5">
         {/* ── Current Match ── */}
         {subTab === "current" && (
           isNonPO ? (
-            <div className="flex flex-col items-center justify-center py-8 gap-3 text-center">
-              <Package className="h-7 w-7 text-muted-foreground opacity-40" />
+            <div className="flex flex-col items-center justify-center py-10 gap-3 text-center">
+              <Package className="h-8 w-8 opacity-20" style={{ color: T.matchAccent }} />
               <div>
                 <p className="text-sm font-medium text-muted-foreground">No PO match for this line</p>
                 <p className="text-xs text-muted-foreground mt-1">This line is confirmed Non-PO</p>
@@ -753,143 +844,179 @@ function POMatchPanel({ selectedLine }: { selectedLine: WBInvoiceLine | null }) 
             </div>
           ) : match ? (
             <div className="space-y-3">
-              {/* Override banner — compact */}
+              {/* Override banner — compact amber strip, not full panel tint */}
               {match.isManualOverride && (
-                <div className="rounded border border-orange-200 bg-orange-50 dark:bg-orange-950/20 px-3 py-2 text-xs space-y-1">
-                  <div className="flex items-center gap-1.5 font-semibold text-orange-700">
-                    <Flag className="h-3 w-3" />Manual Match Override
+                <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-1.5 font-semibold text-amber-700">
+                      <Flag className="h-3 w-3" />Manual Match Override
+                    </div>
+                    <div className="flex gap-1">
+                      <Button variant="ghost" size="sm" className="h-5 text-[10px] px-1.5 text-amber-700">View History</Button>
+                      <Button variant="ghost" size="sm" className="h-5 text-[10px] px-1.5 text-amber-700">Revert</Button>
+                    </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 text-muted-foreground">
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 mt-1.5 text-muted-foreground">
                     <span>Previous: <span className="font-mono text-foreground">{match.previousMatch}</span></span>
                     <span>Current: <span className="font-mono text-foreground">{match.poNumber} / L{match.poLine}</span></span>
                     <span>Reason: <span className="text-foreground">{match.overrideReason}</span></span>
                     <span>By: David Chen · Jul 22, 2026</span>
                   </div>
-                  <div className="flex gap-1 mt-1">
-                    <Button variant="ghost" size="sm" className="h-5 text-[10px] px-1.5">View History</Button>
-                    <Button variant="ghost" size="sm" className="h-5 text-[10px] px-1.5">Revert</Button>
-                  </div>
                 </div>
               )}
 
-              {/* Match header */}
-              <div className="rounded border bg-muted/10 px-3 py-2">
-                <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-xs">
+              {/* Match reference card — white with soft violet left border */}
+              <div className="rounded-lg border bg-white p-3" style={{ borderLeft: `3px solid ${T.matchAccent}` }}>
+                <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs">
+                  {/* Match Reference group */}
+                  <div className="col-span-2 text-[10px] font-semibold text-muted-foreground uppercase tracking-wide pb-1 border-b mb-0.5">Match Reference</div>
                   {([
                     ["PO Number", match.poNumber],
-                    ["PO Line", String(match.poLine)],
+                    ["PO Line", `Line ${match.poLine}`],
                     ["Match Model", match.matchModel],
-                    ["PO Type", match.poType],
+                    ["Matched By", match.matchedBy],
+                  ] as string[][]).map(([label, val]) => (
+                    <div key={label}>
+                      <p className="text-[10px] text-muted-foreground mb-0.5">{label}</p>
+                      <p className="font-medium text-foreground">{val}</p>
+                    </div>
+                  ))}
+                  {/* Context group */}
+                  <div className="col-span-2 text-[10px] font-semibold text-muted-foreground uppercase tracking-wide pt-2 pb-1 border-b mt-1 mb-0.5">Context</div>
+                  {([
                     ["Supplier", match.supplier],
                     ["Currency", match.currency],
+                    ["PO Type", match.poType],
                     ["GR Required", match.grRequired ? "Yes" : "No"],
                     match.receiptRef ? ["Receipt Ref", match.receiptRef] : null,
-                    ["Matched By", match.matchedBy],
                   ] as (string[] | null)[]).filter((x): x is string[] => x !== null).map(([label, val]) => (
                     <div key={label}>
-                      <span className="text-muted-foreground">{label}: </span>
-                      <span className="font-medium">{val}</span>
+                      <p className="text-[10px] text-muted-foreground mb-0.5">{label}</p>
+                      <p className="font-medium text-foreground">{val}</p>
                     </div>
                   ))}
                 </div>
               </div>
 
-              {/* Comparison table */}
+              {/* Comparison table — clean, 5-column */}
               <div>
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5">Comparison</p>
-                <div className="rounded border overflow-hidden">
-                  <div className="grid grid-cols-4 gap-2 px-3 py-1.5 bg-muted/20 border-b text-[10px] text-muted-foreground font-medium uppercase tracking-wide">
-                    <span>Attribute</span><span>Invoice</span><span>PO / Receipt</span><span>Result</span>
-                  </div>
-                  <div className="px-3">
-                    <ComparisonRow
-                      label="Quantity"
-                      invoiceVal={`${match.currentInvoiceQty} ${selectedLine.uom}`}
-                      poVal={`${match.openQtyBefore} open`}
-                      result={match.varianceAmount === 0 ? "✓ Pass" : `Δ ${match.openQtyBefore - match.currentInvoiceQty}`}
-                      highlight={match.varianceAmount === 0 ? "success" : "error"}
-                    />
-                    <ComparisonRow
-                      label="Unit Price"
-                      invoiceVal={fmt(match.invoiceUnitPrice)}
-                      poVal={fmt(match.poUnitPrice)}
-                      result={match.varianceAmount === 0 ? "✓ Exact" : `Δ ${fmt(match.varianceAmount)} (${match.variancePct.toFixed(1)}%)`}
-                      highlight={match.varianceAmount === 0 ? "success" : match.variancePct <= match.tolerancePct ? "warning" : "error"}
-                    />
-                    <ComparisonRow
-                      label="Net Amount"
-                      invoiceVal={fmt(match.currentInvoiceAmount)}
-                      poVal={`${fmt(match.openAmountBefore)} open`}
-                      result={`${fmt(match.projOpenAmountAfter)} remains`}
-                      highlight="success"
-                    />
-                  </div>
+                <p className="text-[11px] font-semibold text-muted-foreground mb-1.5">Comparison</p>
+                <div className="rounded-lg border overflow-hidden bg-white">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b" style={{ background: T.matchTint + "66" }}>
+                        {["Attribute","Invoice","PO / Receipt","Variance","Result"].map(h => (
+                          <th key={h} className="text-left px-3 py-1.5 text-[10px] font-semibold text-muted-foreground whitespace-nowrap">{h}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {[
+                        {
+                          attr: "Quantity",
+                          inv: `${match.currentInvoiceQty} ${selectedLine.uom}`,
+                          po: `${match.openQtyBefore} ${selectedLine.uom} open`,
+                          variance: match.varianceAmount === 0 ? "—" : `${match.openQtyBefore - match.currentInvoiceQty}`,
+                          result: match.varianceAmount === 0 ? "Pass" : "Fail",
+                          highlight: match.varianceAmount === 0 ? "success" : "error",
+                        },
+                        {
+                          attr: "Unit Price",
+                          inv: fmt(match.invoiceUnitPrice),
+                          po: fmt(match.poUnitPrice),
+                          variance: match.varianceAmount === 0 ? "—" : `${fmt(match.varianceAmount)} (${match.variancePct.toFixed(1)}%)`,
+                          result: match.varianceAmount === 0 ? "Pass" : match.variancePct <= match.tolerancePct ? "Tolerance" : "Fail",
+                          highlight: match.varianceAmount === 0 ? "success" : match.variancePct <= match.tolerancePct ? "warning" : "error",
+                        },
+                        {
+                          attr: "Net Amount",
+                          inv: fmt(match.currentInvoiceAmount),
+                          po: `${fmt(match.openAmountBefore)} open`,
+                          variance: "—",
+                          result: `${fmt(match.projOpenAmountAfter)} remains`,
+                          highlight: "success",
+                        },
+                      ].map(row => (
+                        <tr key={row.attr} className="border-b last:border-0 hover:bg-slate-50/50">
+                          <td className="px-3 py-2 font-medium text-foreground">{row.attr}</td>
+                          <td className="px-3 py-2 font-mono">{row.inv}</td>
+                          <td className="px-3 py-2 font-mono text-muted-foreground">{row.po}</td>
+                          <td className="px-3 py-2 font-mono text-muted-foreground">{row.variance}</td>
+                          <td className={`px-3 py-2 font-medium ${
+                            row.highlight === "success" ? "text-[#16A34A]" :
+                            row.highlight === "warning" ? "text-[#D97706]" :
+                            row.highlight === "error"   ? "text-[#DC2626]" :
+                            "text-muted-foreground"
+                          }`}>{row.result}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               </div>
 
-              {/* PO Quantity Lifecycle — collapsible */}
-              <div className="rounded border overflow-hidden">
-                <button
-                  className="w-full px-3 py-2 flex items-center justify-between text-xs font-semibold text-muted-foreground hover:bg-muted/20 transition-colors"
-                  onClick={() => setLifecycleOpen(v => !v)}
-                >
-                  <span className="uppercase tracking-wide">PO Quantity Lifecycle</span>
-                  <ChevronDown className={`h-3 w-3 transition-transform ${lifecycleOpen ? "rotate-180" : ""}`} />
-                </button>
-                {lifecycleOpen && (
-                  <div className="border-t">
-                    {[
-                      { label: "Ordered Qty", val: `${match.orderedQty} ${selectedLine.uom}` },
-                      { label: "Received Qty", val: `${match.receivedQty} ${selectedLine.uom}` },
-                      { label: "Previously Invoiced", val: `${match.prevInvoicedQty} ${selectedLine.uom}` },
-                      { label: "Current Invoice", val: `${match.currentInvoiceQty} ${selectedLine.uom}` },
-                      { label: "Open Before", val: `${match.openQtyBefore} ${selectedLine.uom}` },
-                      { label: "Projected Open After", val: `${match.projOpenQtyAfter} ${selectedLine.uom}` },
-                    ].map(({ label, val }) => (
-                      <div key={label} className="flex justify-between items-center px-3 py-1.5 border-b last:border-0 text-xs">
-                        <span className="text-muted-foreground">{label}</span>
-                        <span className="font-mono font-medium">{val}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* PO Amount Lifecycle — collapsible */}
-              <div className="rounded border overflow-hidden">
-                <button
-                  className="w-full px-3 py-2 flex items-center justify-between text-xs font-semibold text-muted-foreground hover:bg-muted/20 transition-colors"
-                  onClick={() => setAmountLifecycleOpen(v => !v)}
-                >
-                  <span className="uppercase tracking-wide">PO Amount Lifecycle</span>
-                  <ChevronDown className={`h-3 w-3 transition-transform ${amountLifecycleOpen ? "rotate-180" : ""}`} />
-                </button>
-                {amountLifecycleOpen && (
-                  <div className="border-t">
-                    {[
-                      { label: "PO Line Value", val: fmt(match.orderedQty * match.poUnitPrice) },
-                      { label: "Previously Invoiced", val: fmt(match.prevInvoicedAmount) },
-                      { label: "Current Invoice", val: fmt(match.currentInvoiceAmount) },
-                      { label: "Open Before", val: fmt(match.openAmountBefore) },
-                      { label: "Projected Open After", val: fmt(match.projOpenAmountAfter) },
-                    ].map(({ label, val }) => (
-                      <div key={label} className="flex justify-between items-center px-3 py-1.5 border-b last:border-0 text-xs">
-                        <span className="text-muted-foreground">{label}</span>
-                        <span className="font-mono font-medium">{val}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+              {/* PO Quantity Lifecycle — clean accordion */}
+              {[
+                {
+                  id: "qty", open: lifecycleOpen, setOpen: setLifecycleOpen,
+                  title: "PO Quantity Lifecycle",
+                  summary: `Open before: ${match.openQtyBefore} ${selectedLine.uom} · Projected after: ${match.projOpenQtyAfter} ${selectedLine.uom}`,
+                  rows: [
+                    { label: "Ordered Qty",          val: `${match.orderedQty} ${selectedLine.uom}` },
+                    { label: "Received Qty",          val: `${match.receivedQty} ${selectedLine.uom}` },
+                    { label: "Previously Invoiced",   val: `${match.prevInvoicedQty} ${selectedLine.uom}` },
+                    { label: "Current Invoice",       val: `${match.currentInvoiceQty} ${selectedLine.uom}` },
+                    { label: "Open Before",           val: `${match.openQtyBefore} ${selectedLine.uom}` },
+                    { label: "Projected Open After",  val: `${match.projOpenQtyAfter} ${selectedLine.uom}` },
+                  ],
+                },
+                {
+                  id: "amt", open: amountLifecycleOpen, setOpen: setAmountLifecycleOpen,
+                  title: "PO Amount Lifecycle",
+                  summary: `Open before: ${fmt(match.openAmountBefore)} · Projected after: ${fmt(match.projOpenAmountAfter)}`,
+                  rows: [
+                    { label: "PO Line Value",         val: fmt(match.orderedQty * match.poUnitPrice) },
+                    { label: "Previously Invoiced",   val: fmt(match.prevInvoicedAmount) },
+                    { label: "Current Invoice",       val: fmt(match.currentInvoiceAmount) },
+                    { label: "Open Before",           val: fmt(match.openAmountBefore) },
+                    { label: "Projected Open After",  val: fmt(match.projOpenAmountAfter) },
+                  ],
+                },
+              ].map(section => (
+                <div key={section.id} className="rounded-lg border overflow-hidden bg-white">
+                  <button
+                    className="w-full px-3 py-2 flex items-center justify-between text-xs transition-colors hover:bg-slate-50 focus-visible:outline-none"
+                    onClick={() => section.setOpen((v: boolean) => !v)}
+                  >
+                    <span className="font-medium text-foreground">{section.title}</span>
+                    <div className="flex items-center gap-2">
+                      {!section.open && (
+                        <span className="text-[10px] text-muted-foreground hidden sm:inline">{section.summary}</span>
+                      )}
+                      <ChevronDown className={`h-3.5 w-3.5 text-muted-foreground transition-transform ${section.open ? "rotate-180" : ""}`} />
+                    </div>
+                  </button>
+                  {section.open && (
+                    <div className="border-t">
+                      {section.rows.map(({ label, val }) => (
+                        <div key={label} className="flex justify-between items-center px-3 py-1.5 border-b last:border-0 text-xs hover:bg-slate-50/50">
+                          <span className="text-muted-foreground">{label}</span>
+                          <span className="font-mono font-medium">{val}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
 
               {/* Match result + actions */}
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between pt-1">
                 <div className="flex items-center gap-2 text-xs">
-                  <span className="text-muted-foreground font-medium">Match Result:</span>
-                  <MatchStatusBadge status={selectedLine.matchStatus} />
+                  <span className="text-muted-foreground">Match result:</span>
+                  <MatchStatusChip status={selectedLine.matchStatus} />
                 </div>
                 <div className="flex gap-1">
-                  <Button variant="ghost" size="sm" className="h-7 text-xs gap-1">
+                  <Button variant="ghost" size="sm" className="h-7 text-xs gap-1 text-destructive hover:text-destructive">
                     <X className="h-3 w-3" />Unmatch
                   </Button>
                   <Button variant="ghost" size="sm" className="h-7 text-xs gap-1">
@@ -899,29 +1026,29 @@ function POMatchPanel({ selectedLine }: { selectedLine: WBInvoiceLine | null }) 
               </div>
             </div>
           ) : (
-            <div className="text-xs text-muted-foreground py-4 text-center">No match data available</div>
+            <div className="text-xs text-muted-foreground py-8 text-center">No match data available</div>
           )
         )}
 
         {/* ── PO Candidates ── */}
         {subTab === "candidates" && (
           isNonPO ? (
-            <div className="text-xs text-muted-foreground py-4 text-center">No PO candidates — line is Non-PO</div>
+            <div className="text-xs text-muted-foreground py-8 text-center">No PO candidates — line is Non-PO</div>
           ) : candidates.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-8 gap-2 text-center">
-              <Search className="h-7 w-7 text-muted-foreground opacity-30" />
+            <div className="flex flex-col items-center justify-center py-10 gap-2 text-center">
+              <Search className="h-7 w-7 opacity-20" style={{ color: T.matchAccent }} />
               <p className="text-sm text-muted-foreground">No PO candidates found</p>
             </div>
           ) : (
             <div className="space-y-2">
               {candidates.map(c => (
-                <div key={c.id} className={`rounded border p-3 text-xs space-y-2 ${c.candidateStatus === "Best Match" ? "border-emerald-200 bg-emerald-50/50 dark:border-emerald-800 dark:bg-emerald-950/20" : ""}`}>
+                <div key={c.id} className={`rounded-lg border p-3 text-xs space-y-2 bg-white ${c.candidateStatus === "Best Match" ? "border-emerald-200" : ""}`}>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <span className="font-mono font-semibold">{c.poNumber}</span>
                       <span className="text-muted-foreground">/ Line {c.poLine}</span>
                       {c.candidateStatus === "Best Match" && (
-                        <span className="bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded font-medium text-[10px]">Best Match</span>
+                        <StatusChip icon={<CheckCircle2 className="h-2.5 w-2.5" />} label="Best Match" color="green" />
                       )}
                     </div>
                     <span className="font-mono font-semibold">{fmt(c.openAmount)}</span>
@@ -932,9 +1059,9 @@ function POMatchPanel({ selectedLine }: { selectedLine: WBInvoiceLine | null }) 
                     <span className="text-muted-foreground">Unit Price: <span className="font-mono text-foreground font-medium">{fmt(c.unitPrice)}</span></span>
                     <span className="text-muted-foreground col-span-2">Matched by: <span className="text-foreground">{c.matchedBy}</span></span>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex gap-2 pt-1">
                     {c.candidateStatus !== "Best Match" && (
-                      <Button size="sm" className="h-6 text-xs gap-1"><Check className="h-3 w-3" />Match</Button>
+                      <Button size="sm" className="h-6 text-xs gap-1 bg-[#FA1468] hover:bg-[#E00B54] text-white"><Check className="h-3 w-3" />Match</Button>
                     )}
                     <Button variant="outline" size="sm" className="h-6 text-xs gap-1"><ArrowUpDown className="h-3 w-3" />Replace</Button>
                     <Button variant="ghost" size="sm" className="h-6 text-xs gap-1"><GitBranch className="h-3 w-3" />Add Split</Button>
@@ -949,8 +1076,8 @@ function POMatchPanel({ selectedLine }: { selectedLine: WBInvoiceLine | null }) 
         {/* ── Receipts / SE ── */}
         {subTab === "receipts" && (
           receipts.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-8 gap-2 text-center">
-              <Receipt className="h-7 w-7 text-muted-foreground opacity-30" />
+            <div className="flex flex-col items-center justify-center py-10 gap-2 text-center">
+              <Receipt className="h-7 w-7 opacity-20" style={{ color: T.matchAccent }} />
               <p className="text-sm text-muted-foreground">
                 {selectedLine.matchStatus === "Awaiting Service Entry"
                   ? "No service entries found — required for 3-way match"
@@ -963,24 +1090,35 @@ function POMatchPanel({ selectedLine }: { selectedLine: WBInvoiceLine | null }) 
           ) : (
             <div className="space-y-2">
               {receipts.map(r => (
-                <div key={r.id} className={`rounded border p-3 text-xs space-y-2 ${r.status === "Consumed" ? "opacity-60" : ""}`}>
+                <div key={r.id} className={`rounded-lg border p-3 text-xs space-y-2 bg-white ${r.status === "Consumed" ? "opacity-60" : ""}`}>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${r.type === "GR" ? "bg-blue-100 text-blue-700" : "bg-purple-100 text-purple-700"}`}>{r.type}</span>
+                      <StatusChip icon={null} label={r.type} color={r.type === "GR" ? "blue" : "violet"} />
                       <span className="font-mono font-semibold">{r.docNumber}</span>
                     </div>
-                    <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${r.status === "Open" ? "bg-amber-100 text-amber-700" : r.status === "Consumed" ? "bg-muted text-muted-foreground" : "bg-blue-100 text-blue-700"}`}>{r.status}</span>
+                    <StatusChip
+                      icon={null}
+                      label={r.status}
+                      color={r.status === "Open" ? "amber" : r.status === "Consumed" ? "neutral" : "blue"}
+                    />
                   </div>
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-0.5">
-                    <span className="text-muted-foreground">Date: <span className="text-foreground">{r.receiptDate}</span></span>
-                    <span className="text-muted-foreground">PO Line: <span className="text-foreground">{r.poLine}</span></span>
-                    <span className="text-muted-foreground">Total: <span className="font-mono text-foreground">{r.qty} {r.uom}</span></span>
-                    <span className="text-muted-foreground">Available: <span className="font-mono text-foreground font-medium">{r.availableQty} {r.uom}</span></span>
-                    {r.deliveryNote && <span className="text-muted-foreground">DN: <span className="text-foreground">{r.deliveryNote}</span></span>}
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-1">
+                    {[
+                      ["Date", r.receiptDate],
+                      ["PO Line", String(r.poLine)],
+                      ["Total", `${r.qty} ${r.uom}`],
+                      ["Available", `${r.availableQty} ${r.uom}`],
+                      ...(r.deliveryNote ? [["Delivery Note", r.deliveryNote]] : []),
+                    ].map(([label, val]) => (
+                      <div key={label}>
+                        <p className="text-[10px] text-muted-foreground">{label}</p>
+                        <p className="font-medium">{val}</p>
+                      </div>
+                    ))}
                   </div>
                   {r.status !== "Consumed" && (
-                    <div className="flex gap-2">
-                      <Button size="sm" className="h-6 text-xs gap-1"><Check className="h-3 w-3" />Select</Button>
+                    <div className="flex gap-2 pt-1">
+                      <Button size="sm" className="h-6 text-xs gap-1 bg-[#FA1468] hover:bg-[#E00B54] text-white"><Check className="h-3 w-3" />Select</Button>
                       <Button variant="ghost" size="sm" className="h-6 text-xs">Replace</Button>
                     </div>
                   )}
@@ -993,14 +1131,14 @@ function POMatchPanel({ selectedLine }: { selectedLine: WBInvoiceLine | null }) 
         {/* ── PO History ── */}
         {subTab === "history" && (
           history.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-8 gap-2 text-muted-foreground text-center">
-              <History className="h-7 w-7 opacity-30" />
+            <div className="flex flex-col items-center justify-center py-10 gap-2 text-muted-foreground text-center">
+              <History className="h-7 w-7 opacity-20" />
               <p className="text-sm">No PO history</p>
             </div>
           ) : (
             <Table>
               <TableHeader>
-                <TableRow className="bg-muted/20">
+                <TableRow style={{ background: T.matchTint + "66" }}>
                   <TableHead className="text-xs">Type</TableHead>
                   <TableHead className="text-xs">Document</TableHead>
                   <TableHead className="text-xs">Date</TableHead>
@@ -1011,16 +1149,20 @@ function POMatchPanel({ selectedLine }: { selectedLine: WBInvoiceLine | null }) 
               </TableHeader>
               <TableBody>
                 {history.map(h => (
-                  <TableRow key={h.id} className="text-xs">
+                  <TableRow key={h.id} className="text-xs hover:bg-slate-50/50">
                     <TableCell className="py-1.5">
-                      <span className="bg-muted text-muted-foreground px-1.5 py-0.5 rounded text-xs">{h.docType}</span>
+                      <StatusChip icon={null} label={h.docType} color="neutral" />
                     </TableCell>
                     <TableCell className="py-1.5 font-mono">{h.docNumber}</TableCell>
                     <TableCell className="py-1.5 text-muted-foreground">{h.date}</TableCell>
                     <TableCell className="py-1.5 text-right font-mono">{h.qty}</TableCell>
                     <TableCell className="py-1.5 text-right font-mono font-medium">{fmt(h.amount)}</TableCell>
                     <TableCell className="py-1.5">
-                      <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${h.status === "Posted" || h.status === "Paid" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>{h.status}</span>
+                      <StatusChip
+                        icon={h.status === "Posted" || h.status === "Paid" ? <CheckCircle2 className="h-2.5 w-2.5" /> : <Clock className="h-2.5 w-2.5" />}
+                        label={h.status}
+                        color={h.status === "Posted" || h.status === "Paid" ? "green" : "amber"}
+                      />
                     </TableCell>
                   </TableRow>
                 ))}
@@ -1040,8 +1182,8 @@ function CodingAllocationPanel({ selectedLine }: { selectedLine: WBInvoiceLine |
 
   if (!selectedLine) {
     return (
-      <div className="flex flex-col h-full items-center justify-center text-muted-foreground p-8 gap-2">
-        <Layers className="h-8 w-8 opacity-30" />
+      <div className="flex flex-col h-full items-center justify-center text-muted-foreground p-8 gap-3 bg-white">
+        <Layers className="h-8 w-8 opacity-20" style={{ color: T.codingAccent }} />
         <p className="text-sm">Select an invoice line to view coding</p>
       </div>
     );
@@ -1054,38 +1196,27 @@ function CodingAllocationPanel({ selectedLine }: { selectedLine: WBInvoiceLine |
   const isReconciled  = Math.abs(diff) < 0.01 && Math.abs(allocTotal - 100) < 0.01;
 
   return (
-    <div className="flex flex-col h-full min-h-0">
-      {/* Panel header — context + reconciliation + actions */}
-      <div className="px-4 py-2 border-b bg-muted/10 flex items-center flex-wrap gap-x-4 gap-y-1.5 flex-shrink-0">
-        <div className="flex items-center gap-1.5 min-w-0">
-          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide whitespace-nowrap">Coding &amp; Allocation</span>
+    <div className="flex flex-col h-full min-h-0 bg-white">
+      {/* Panel header — green identity */}
+      <div
+        className="px-4 py-2 border-b flex items-center justify-between flex-wrap gap-x-3 gap-y-1.5 flex-shrink-0"
+        style={{ borderTop: `3px solid ${T.codingAccent}`, background: T.codingTint + "66" }}
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <Layers className="h-3.5 w-3.5 flex-shrink-0" style={{ color: T.codingAccent }} />
+          <span className="text-xs font-semibold text-foreground">Coding &amp; Allocation</span>
           <span className="text-xs text-muted-foreground truncate hidden md:block">
-            — Line {selectedLine.lineNumber}: {selectedLine.description}
+            · Line {selectedLine.lineNumber}: {selectedLine.description}
           </span>
         </div>
-
-        {/* Reconciliation summary — inline */}
-        <div className="flex items-center gap-3 text-xs flex-wrap">
-          <span className="text-muted-foreground">Source: <strong className="font-mono text-foreground">{fmt(selectedLine.netAmount)}</strong></span>
-          <span className="text-muted-foreground">Coded: <strong className="font-mono text-foreground">{fmt(codingTotal)}</strong></span>
-          <span className={`font-medium ${Math.abs(diff) < 0.01 ? "text-emerald-700" : "text-red-600"}`}>
-            Diff: <strong className="font-mono">{fmt(diff)}</strong>
-          </span>
-          <span className={`font-medium ${Math.abs(allocTotal - 100) < 0.01 ? "text-emerald-700" : "text-red-600"}`}>
-            Alloc: <strong>{allocTotal.toFixed(0)}%</strong>
-          </span>
-          {isReconciled && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 flex-shrink-0" />}
-        </div>
-
-        {/* Actions */}
-        <div className="flex items-center gap-1 ml-auto flex-shrink-0">
-          <Button variant="ghost" size="sm" className="h-7 text-xs gap-1"><Plus className="h-3 w-3" />Add</Button>
-          <Button variant="ghost" size="sm" className="h-7 text-xs gap-1"><GitBranch className="h-3 w-3" />Split</Button>
+        <div className="flex items-center gap-1.5 ml-auto flex-shrink-0">
+          <Button variant="outline" size="sm" className="h-7 text-xs gap-1"><Plus className="h-3 w-3" />Add</Button>
+          <Button variant="outline" size="sm" className="h-7 text-xs gap-1"><GitBranch className="h-3 w-3" />Split</Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="sm" className="h-7 w-7 p-0"><MoreHorizontal className="h-3.5 w-3.5" /></Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="text-xs">
+            <DropdownMenuContent align="end">
               <DropdownMenuItem className="text-xs">Inherit from PO</DropdownMenuItem>
               <DropdownMenuItem className="text-xs">Apply Coding Rule</DropdownMenuItem>
               <DropdownMenuItem className="text-xs">Copy from Another Line</DropdownMenuItem>
@@ -1097,52 +1228,79 @@ function CodingAllocationPanel({ selectedLine }: { selectedLine: WBInvoiceLine |
         </div>
       </div>
 
-      {/* Full-width coding table with horizontal scroll */}
+      {/* Reconciliation summary band — 5 compact metric blocks */}
+      <div className="flex items-center gap-0 border-b flex-shrink-0" style={{ background: T.codingTint + "44" }}>
+        {[
+          { label: "Source Amount",  value: fmt(selectedLine.netAmount), semantic: false },
+          { label: "Coding Total",   value: fmt(codingTotal),            semantic: false },
+          { label: "Difference",     value: fmt(diff),                   semantic: true, ok: isReconciled },
+          { label: "Allocation",     value: `${allocTotal.toFixed(0)}%`, semantic: true, ok: Math.abs(allocTotal - 100) < 0.01 },
+          { label: "Status",         value: isReconciled ? "Reconciled" : "Out of Balance", semantic: true, ok: isReconciled },
+        ].map((m, i) => (
+          <div key={m.label} className={`flex-1 px-3 py-2 text-xs ${i > 0 ? "border-l" : ""}`} style={{ borderColor: "#E5E7EB" }}>
+            <p className="text-[10px] text-muted-foreground mb-0.5">{m.label}</p>
+            <p className={`font-semibold font-mono tabular-nums ${
+              m.semantic
+                ? m.ok ? "text-[#16A34A]" : "text-[#DC2626]"
+                : "text-foreground"
+            }`}>
+              {m.value}
+            </p>
+          </div>
+        ))}
+      </div>
+
+      {/* Full-width coding table */}
       <div className="flex-1 overflow-auto thin-scrollbar min-h-0">
         {distributions.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full gap-3 text-center p-8">
-            <Layers className="h-8 w-8 text-muted-foreground opacity-30" />
+            <Layers className="h-8 w-8 opacity-20" style={{ color: T.codingAccent }} />
             <p className="text-sm text-muted-foreground">No coding distributions</p>
             <Button variant="outline" size="sm" className="h-7 text-xs">Add Coding Line</Button>
           </div>
         ) : (
           <Table>
-            <TableHeader className="sticky top-0 z-10 bg-background">
-              <TableRow className="bg-muted/20 border-b">
-                <TableHead className="text-xs w-14 sticky left-0 bg-muted/20">#</TableHead>
-                <TableHead className="text-xs w-14 text-right">Alloc %</TableHead>
-                <TableHead className="text-xs w-28 text-right sticky left-14 bg-muted/20">Amount</TableHead>
-                <TableHead className="text-xs min-w-[200px]">GL Account</TableHead>
-                <TableHead className="text-xs min-w-[160px]">Cost Center</TableHead>
-                <TableHead className="text-xs min-w-[120px]">Profit Center</TableHead>
-                <TableHead className="text-xs min-w-[130px]">Project / WBS</TableHead>
-                <TableHead className="text-xs min-w-[90px]">Tax Code</TableHead>
-                <TableHead className="text-xs min-w-[150px]">Source</TableHead>
-                <TableHead className="text-xs min-w-[120px]">Validation</TableHead>
-                <TableHead className="text-xs w-16 text-right">Actions</TableHead>
+            <TableHeader className="sticky top-0 z-10">
+              <TableRow style={{ background: T.codingTint + "66" }} className="border-b">
+                <TableHead className="text-xs w-12 font-semibold">#</TableHead>
+                <TableHead className="text-xs w-16 text-right font-semibold">Alloc %</TableHead>
+                <TableHead className="text-xs w-28 text-right font-semibold">Amount</TableHead>
+                <TableHead className="text-xs min-w-[180px] font-semibold">GL Account</TableHead>
+                <TableHead className="text-xs min-w-[150px] font-semibold">Cost Center</TableHead>
+                <TableHead className="text-xs min-w-[120px] font-semibold">Profit Center</TableHead>
+                <TableHead className="text-xs min-w-[120px] font-semibold">Project / WBS</TableHead>
+                <TableHead className="text-xs min-w-[80px] font-semibold">Tax Code</TableHead>
+                <TableHead className="text-xs min-w-[140px] font-semibold">Source</TableHead>
+                <TableHead className="text-xs min-w-[110px] font-semibold">Validation</TableHead>
+                <TableHead className="text-xs w-16 text-right font-semibold">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {distributions.map(d => (
-                <>
-                  <TableRow key={d.id} className={`text-xs ${expandedRowId === d.id ? "bg-primary/5" : "hover:bg-muted/20"} transition-colors`}>
-                    <TableCell className="py-2 sticky left-0 bg-background font-mono font-semibold text-muted-foreground">
+                <React.Fragment key={d.id}>
+                  <TableRow
+                    className={`text-xs transition-colors ${expandedRowId === d.id ? "bg-[#F0FDF4]/60" : "hover:bg-slate-50/60"}`}
+                  >
+                    <TableCell className="py-2.5 font-mono font-semibold text-muted-foreground text-xs">
                       {d.lineRef}
                     </TableCell>
-                    <TableCell className="py-2 text-right font-mono">
+                    <TableCell className="py-2.5 text-right font-mono tabular-nums">
                       {d.allocationPct}%
                     </TableCell>
-                    <TableCell className="py-2 sticky left-14 bg-background text-right font-mono font-semibold">
+                    <TableCell className="py-2.5 text-right font-mono font-semibold tabular-nums">
                       {fmt(d.amount)}
                     </TableCell>
-                    <TableCell className="py-2 font-mono text-xs">{d.glAccount}</TableCell>
-                    <TableCell className="py-2 text-xs">{d.costCenter}</TableCell>
-                    <TableCell className="py-2 text-xs">{d.profitCenter || "—"}</TableCell>
-                    <TableCell className="py-2 text-xs">{d.projectCode || "—"}</TableCell>
-                    <TableCell className="py-2 font-mono text-xs">{d.taxCode}</TableCell>
-                    <TableCell className="py-2"><CodingSourceTag source={d.codingSource} ruleId={d.ruleId} /></TableCell>
-                    <TableCell className="py-2"><ValidationBadge status={d.validationStatus} /></TableCell>
-                    <TableCell className="py-2">
+                    <TableCell className="py-2.5">
+                      <p className="font-mono font-medium">{d.glAccount.split(" — ")[0]}</p>
+                      <p className="text-[10px] text-muted-foreground mt-0.5">{d.glAccount.split(" — ")[1]}</p>
+                    </TableCell>
+                    <TableCell className="py-2.5 text-xs">{d.costCenter}</TableCell>
+                    <TableCell className="py-2.5 text-xs">{d.profitCenter || <span className="text-muted-foreground">—</span>}</TableCell>
+                    <TableCell className="py-2.5 text-xs">{d.projectCode || <span className="text-muted-foreground">—</span>}</TableCell>
+                    <TableCell className="py-2.5 font-mono text-xs">{d.taxCode}</TableCell>
+                    <TableCell className="py-2.5"><CodingSourceTag source={d.codingSource} ruleId={d.ruleId} /></TableCell>
+                    <TableCell className="py-2.5"><ValidationChip status={d.validationStatus} /></TableCell>
+                    <TableCell className="py-2.5">
                       <div className="flex items-center justify-end gap-0.5">
                         <Button
                           variant="ghost" size="icon" className="h-6 w-6"
@@ -1159,73 +1317,76 @@ function CodingAllocationPanel({ selectedLine }: { selectedLine: WBInvoiceLine |
 
                   {/* Expanded row detail */}
                   {expandedRowId === d.id && (
-                    <TableRow key={`${d.id}-detail`} className="bg-muted/10 hover:bg-muted/10">
+                    <TableRow key={`${d.id}-detail`} className="hover:bg-[#F0FDF4]/40" style={{ background: T.codingTint + "22" }}>
                       <TableCell colSpan={11} className="py-3 px-4">
                         <div className="flex flex-wrap gap-6">
-                          {/* Source provenance */}
-                          <div className="space-y-1 text-xs min-w-[200px]">
-                            <p className="font-semibold text-muted-foreground uppercase tracking-wide text-[10px]">Source &amp; Provenance</p>
-                            <div className="space-y-0.5">
-                              <div><span className="text-muted-foreground">Coding source: </span><CodingSourceTag source={d.codingSource} ruleId={d.ruleId} /></div>
+                          <div className="space-y-2 text-xs min-w-[200px]">
+                            <p className="font-semibold text-[10px] text-muted-foreground uppercase tracking-wide">Source &amp; Provenance</p>
+                            <div className="space-y-1.5">
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-muted-foreground">Source:</span>
+                                <CodingSourceTag source={d.codingSource} ruleId={d.ruleId} />
+                              </div>
                               {d.ruleId && <div><span className="text-muted-foreground">Rule: </span><span className="font-mono">{d.ruleId} — IT Equipment Coding v3</span></div>}
-                              {d.lastModifiedBy && <div><span className="text-muted-foreground">Last modified by: </span><span className="font-medium">{d.lastModifiedBy}</span></div>}
+                              {d.lastModifiedBy && <div><span className="text-muted-foreground">Modified by: </span><span className="font-medium">{d.lastModifiedBy}</span></div>}
                               {d.lastModifiedDate && <div><span className="text-muted-foreground">Date: </span><span>{d.lastModifiedDate}</span></div>}
                             </div>
                           </div>
-                          {/* All dimensions */}
-                          <div className="space-y-1 text-xs min-w-[200px]">
-                            <p className="font-semibold text-muted-foreground uppercase tracking-wide text-[10px]">Accounting Dimensions</p>
-                            <div className="grid grid-cols-2 gap-x-6 gap-y-0.5">
-                              <div><span className="text-muted-foreground">GL: </span><span className="font-mono">{d.glAccount}</span></div>
-                              <div><span className="text-muted-foreground">Cost Center: </span><span>{d.costCenter}</span></div>
-                              <div><span className="text-muted-foreground">Profit Center: </span><span>{d.profitCenter || "—"}</span></div>
-                              <div><span className="text-muted-foreground">Project: </span><span>{d.projectCode || "—"}</span></div>
-                              <div><span className="text-muted-foreground">WBS: </span><span>{d.wbsElement || "—"}</span></div>
-                              <div><span className="text-muted-foreground">Internal Order: </span><span>{d.internalOrder || "—"}</span></div>
-                              <div><span className="text-muted-foreground">Tax Code: </span><span className="font-mono">{d.taxCode}</span></div>
-                              <div><span className="text-muted-foreground">Entity: </span><span>{d.entityCode || "—"}</span></div>
+                          <div className="space-y-2 text-xs min-w-[220px]">
+                            <p className="font-semibold text-[10px] text-muted-foreground uppercase tracking-wide">Accounting Dimensions</p>
+                            <div className="grid grid-cols-2 gap-x-6 gap-y-1.5">
+                              {[
+                                ["GL Account", d.glAccount],
+                                ["Cost Center", d.costCenter],
+                                ["Profit Center", d.profitCenter || "—"],
+                                ["Project", d.projectCode || "—"],
+                                ["WBS Element", d.wbsElement || "—"],
+                                ["Internal Order", d.internalOrder || "—"],
+                                ["Tax Code", d.taxCode],
+                                ["Entity", d.entityCode || "—"],
+                              ].map(([label, val]) => (
+                                <div key={label}>
+                                  <p className="text-[10px] text-muted-foreground">{label}</p>
+                                  <p className="font-medium font-mono">{val}</p>
+                                </div>
+                              ))}
                             </div>
                           </div>
-                          {/* Actions */}
-                          <div className="flex flex-col gap-1 text-xs">
-                            <p className="font-semibold text-muted-foreground uppercase tracking-wide text-[10px]">Actions</p>
+                          <div className="flex flex-col gap-1.5 text-xs">
+                            <p className="font-semibold text-[10px] text-muted-foreground uppercase tracking-wide">Actions</p>
                             <Button variant="outline" size="sm" className="h-6 text-xs">Override Coding</Button>
                             {d.codingSource === "Business Rule" && (
-                              <Button variant="ghost" size="sm" className="h-6 text-xs gap-1">
-                                <Flag className="h-3 w-3" />Override Rule
-                              </Button>
+                              <Button variant="ghost" size="sm" className="h-6 text-xs gap-1"><Flag className="h-3 w-3" />Override Rule</Button>
                             )}
-                            <Button variant="ghost" size="sm" className="h-6 text-xs gap-1">
-                              <Copy className="h-3 w-3" />Copy Coding
-                            </Button>
+                            <Button variant="ghost" size="sm" className="h-6 text-xs gap-1"><Copy className="h-3 w-3" />Copy Coding</Button>
                           </div>
                         </div>
                       </TableCell>
                     </TableRow>
                   )}
-                </>
+                </React.Fragment>
               ))}
             </TableBody>
           </Table>
         )}
       </div>
 
-      {/* Approval impact footer — compact, only when relevant */}
+      {/* Approval impact footer — compact, white */}
       {(selectedLine.approvalStatus === "Pending Approval" || selectedLine.approvalStatus === "Approved") && (
-        <div className="border-t px-4 py-2 flex items-center gap-3 text-xs flex-shrink-0 bg-muted/5 flex-wrap">
+        <div className="border-t px-4 py-2 flex items-center gap-3 text-xs flex-shrink-0 bg-white flex-wrap">
           <Shield className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
-          <span className="font-medium text-muted-foreground">Line Approval:</span>
-          <ApprovalBadge status={selectedLine.approvalStatus} />
+          <span className="text-muted-foreground font-medium">Line Approval</span>
+          <ApprovalChip status={selectedLine.approvalStatus} />
           {selectedLine.approver && (
-            <span className="text-muted-foreground">Approver: <span className="text-foreground font-medium">{selectedLine.approver}</span></span>
-          )}
-          {selectedLine.approvalStep && (
-            <span className="text-muted-foreground">Step: <span className="text-foreground">{selectedLine.approvalStep}</span></span>
+            <span className="text-muted-foreground">
+              {selectedLine.approver}
+              {selectedLine.approvalStep && <span className="ml-1">· {selectedLine.approvalStep}</span>}
+            </span>
           )}
           {selectedLine.approvalStatus === "Pending Approval" && (
-            <span className="flex items-center gap-1 text-amber-700 ml-auto">
+            <span className="flex items-center gap-1 text-[#D97706] ml-auto">
               <AlertTriangle className="h-3 w-3 flex-shrink-0" />
-              Changing Cost Center, Project, or allocation may restart approval
+              Changing Cost Center, Project or allocation may restart this line's approval.
             </span>
           )}
         </div>
@@ -1254,32 +1415,29 @@ export default function MatchAndCodeWorkbench({ focusLineId }: MatchAndCodeWorkb
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [runMatchingDialog, setRunMatchingDialog] = useState(false);
 
-  // Persisted panel sizes
-  const [topRowSize, setTopRowSize]   = useState(() => readLocalSize("wb-top-row-pct", 48));
+  const [topRowSize, setTopRowSize]       = useState(() => readLocalSize("wb-top-row-pct", 48));
   const [leftPanelSize, setLeftPanelSize] = useState(() => readLocalSize("wb-left-pct", 34));
 
   const handleVerticalLayout = useCallback((sizes: number[]) => {
-    if (sizes[0] !== undefined) {
-      setTopRowSize(sizes[0]);
-      writeLocalSize("wb-top-row-pct", sizes[0]);
-    }
+    if (sizes[0] !== undefined) { setTopRowSize(sizes[0]); writeLocalSize("wb-top-row-pct", sizes[0]); }
   }, []);
 
   const handleHorizontalLayout = useCallback((sizes: number[]) => {
-    if (sizes[0] !== undefined) {
-      setLeftPanelSize(sizes[0]);
-      writeLocalSize("wb-left-pct", sizes[0]);
-    }
+    if (sizes[0] !== undefined) { setLeftPanelSize(sizes[0]); writeLocalSize("wb-left-pct", sizes[0]); }
   }, []);
 
   const selectedLine = WB_INVOICE_LINES.find(l => l.id === selectedLineId) ?? null;
 
   return (
     <div
-      className={`flex flex-col bg-background ${isFocusMode ? "fixed inset-0 z-50" : ""}`}
-      style={{ height: isFocusMode ? "100vh" : "calc(100vh - 220px)", minHeight: "580px" }}
+      className={`flex flex-col ${isFocusMode ? "fixed inset-0 z-50" : ""}`}
+      style={{
+        background: T.canvas,
+        height: isFocusMode ? "100vh" : "calc(100vh - 220px)",
+        minHeight: "580px",
+      }}
     >
-      {/* Sticky summary bar */}
+      {/* ① Sticky summary bar */}
       <WorkbenchHeader
         lines={WB_INVOICE_LINES}
         isFocusMode={isFocusMode}
@@ -1290,58 +1448,75 @@ export default function MatchAndCodeWorkbench({ focusLineId }: MatchAndCodeWorkb
         onRunMatching={() => setRunMatchingDialog(true)}
       />
 
-      {/* Selected line context strip */}
-      {selectedLine && <SelectedLineContextHeader line={selectedLine} />}
+      {/* ② Workflow orientation strip + selected line context */}
+      <WorkflowOrientationStrip line={selectedLine} />
 
-      {/* ── Two-row workbench ── */}
+      {/* ③ Two-row resizable workbench — panels on canvas background */}
       <ResizablePanelGroup
         direction="vertical"
         className="flex-1 min-h-0"
+        style={{ padding: "12px 12px 0" }}
         onLayout={handleVerticalLayout}
       >
-        {/* TOP ROW: Invoice Lines (left) + PO Match (right) */}
+        {/* TOP ROW */}
         <ResizablePanel defaultSize={topRowSize} minSize={30}>
           <ResizablePanelGroup
             direction="horizontal"
             className="h-full"
+            style={{ gap: 12 }}
             onLayout={handleHorizontalLayout}
           >
-            {/* Invoice Lines selector */}
+            {/* Invoice Lines — blue panel */}
             <ResizablePanel defaultSize={leftPanelSize} minSize={22} maxSize={50}>
-              <InvoiceLineSelectorPanel
-                lines={WB_INVOICE_LINES}
-                selectedId={selectedLineId}
-                onSelect={setSelectedLineId}
-              />
+              <div
+                className="h-full overflow-hidden rounded-xl"
+                style={{ border: `1px solid ${T.panelBorder}`, boxShadow: T.panelShadow }}
+              >
+                <InvoiceLineSelectorPanel
+                  lines={WB_INVOICE_LINES}
+                  selectedId={selectedLineId}
+                  onSelect={(id) => { setSelectedLineId(id); setHasUnsavedChanges(true); }}
+                />
+              </div>
             </ResizablePanel>
 
-            <ResizableHandle withHandle />
+            <ResizableHandle withHandle className="bg-transparent w-3" />
 
-            {/* PO Match */}
+            {/* PO Match — violet panel */}
             <ResizablePanel defaultSize={100 - leftPanelSize} minSize={40}>
-              <POMatchPanel selectedLine={selectedLine} />
+              <div
+                className="h-full overflow-hidden rounded-xl"
+                style={{ border: `1px solid ${T.panelBorder}`, boxShadow: T.panelShadow }}
+              >
+                <POMatchPanel selectedLine={selectedLine} />
+              </div>
             </ResizablePanel>
           </ResizablePanelGroup>
         </ResizablePanel>
 
-        <ResizableHandle withHandle />
+        <ResizableHandle withHandle className="bg-transparent h-3" />
 
-        {/* BOTTOM ROW: Coding & Allocation — full width */}
+        {/* BOTTOM ROW — Coding & Allocation — green panel */}
         <ResizablePanel defaultSize={100 - topRowSize} minSize={22}>
-          <CodingAllocationPanel
-            selectedLine={selectedLine}
-          />
+          <div
+            className="h-full overflow-hidden rounded-xl"
+            style={{ border: `1px solid ${T.panelBorder}`, boxShadow: T.panelShadow }}
+          >
+            <CodingAllocationPanel selectedLine={selectedLine} />
+          </div>
         </ResizablePanel>
       </ResizablePanelGroup>
 
-      {/* Footer reconciliation bar */}
-      <div className="border-t bg-muted/20 px-4 py-1.5 flex items-center justify-between text-xs flex-shrink-0">
+      {/* ④ Footer reconciliation bar */}
+      <div className="bg-white border-t px-4 py-1.5 flex items-center justify-between text-xs flex-shrink-0 mt-3">
         <div className="flex items-center gap-4 text-muted-foreground">
-          <span>Invoice Net: <strong className="text-foreground font-mono">{fmt(WB_INVOICE_LINES.reduce((s, l) => s + l.netAmount, 0))}</strong></span>
-          <span>Coding Total: <strong className="text-foreground font-mono">{fmt(Object.values(CODING_DATA).flat().reduce((s, c) => s + c.amount, 0))}</strong></span>
-          <span>Difference: <strong className="text-emerald-700 font-mono">{fmt(0)}</strong></span>
+          <span>Invoice Net: <strong className="text-foreground font-mono tabular-nums">{fmt(WB_INVOICE_LINES.reduce((s, l) => s + l.netAmount, 0))}</strong></span>
+          <span className="h-3 w-px bg-border" />
+          <span>Coding Total: <strong className="text-foreground font-mono tabular-nums">{fmt(Object.values(CODING_DATA).flat().reduce((s, c) => s + c.amount, 0))}</strong></span>
+          <span className="h-3 w-px bg-border" />
+          <span>Difference: <strong className="font-mono tabular-nums" style={{ color: T.green }}>{fmt(0)}</strong></span>
         </div>
-        <div className="flex items-center gap-1.5 text-emerald-700 font-medium">
+        <div className="flex items-center gap-1.5 font-medium" style={{ color: T.green }}>
           <CheckCircle2 className="h-3.5 w-3.5" />Reconciled
         </div>
       </div>
@@ -1349,7 +1524,7 @@ export default function MatchAndCodeWorkbench({ focusLineId }: MatchAndCodeWorkb
       {/* Run Matching confirmation dialog */}
       {runMatchingDialog && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40" onClick={() => setRunMatchingDialog(false)}>
-          <div className="bg-background border rounded-lg shadow-xl p-5 max-w-md w-full mx-4" onClick={e => e.stopPropagation()}>
+          <div className="bg-white border rounded-xl shadow-xl p-5 max-w-md w-full mx-4" onClick={e => e.stopPropagation()}>
             <div className="flex items-start gap-3 mb-4">
               <AlertTriangle className="h-5 w-5 text-amber-500 flex-shrink-0 mt-0.5" />
               <div>
@@ -1359,7 +1534,9 @@ export default function MatchAndCodeWorkbench({ focusLineId }: MatchAndCodeWorkb
             </div>
             <div className="flex justify-end gap-2">
               <Button variant="outline" size="sm" onClick={() => setRunMatchingDialog(false)}>Cancel</Button>
-              <Button size="sm" onClick={() => { setRunMatchingDialog(false); setHasUnsavedChanges(true); }}>Run Matching</Button>
+              <Button size="sm" className="bg-[#FA1468] hover:bg-[#E00B54] text-white" onClick={() => { setRunMatchingDialog(false); setHasUnsavedChanges(true); }}>
+                Run Matching
+              </Button>
             </div>
           </div>
         </div>

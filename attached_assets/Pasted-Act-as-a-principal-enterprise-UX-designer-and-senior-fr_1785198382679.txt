@@ -1,0 +1,951 @@
+Act as a principal enterprise UX designer and senior frontend engineer specializing in Accounts Payable automation, ERP matching workbenches, financial accounting, and high-density B2B SaaS applications.
+
+Visually redesign the existing Alevate AP v2.0 Invoice Detail → Line Items → Match & Code workbench shown in the attached screenshots.
+
+The current functionality and two-row layout are correct:
+
+TOP ROW:
+- Invoice Lines
+- PO Match
+
+BOTTOM ROW:
+- Coding & Allocation
+
+Do not materially change the existing business functionality, information architecture, data, matching logic, coding logic, approval behavior, service interfaces, or panel synchronization.
+
+The primary objective is to modernize the visual design and make the three work areas immediately understandable at first glance.
+
+The current experience has too much grey-on-grey styling, weak pane separation, limited hierarchy, repeated badges, and insufficient distinction between source data, matching data, and coding data.
+
+The redesign must remain a professional enterprise AP application. Do not make it look like a consumer application, marketing dashboard, or colorful toy.
+
+==================================================
+1. DESIGN OUTCOME
+==================================================
+
+At first glance, the user should understand this workflow:
+
+1. Select the supplier invoice line.
+2. Verify or correct its PO/receipt match.
+3. Review or update its coding and allocation.
+4. Validate reconciliation and approval impact.
+
+Use restrained visual differentiation:
+
+- Invoice Lines = source-document context
+- PO Match = procurement and matching context
+- Coding & Allocation = accounting and posting context
+
+Each panel must feel distinct while remaining part of one connected workbench.
+
+Do not use three large saturated background colors.
+
+Use:
+- White primary surfaces
+- Very light tinted panel headers
+- A thin colored accent edge
+- Clear icons
+- Strong selected states
+- Consistent spacing
+- Limited semantic status colors
+
+==================================================
+2. USE THE EXISTING ALEVATE AP COLOR PALETTE
+==================================================
+
+Use the existing prototype palette rather than introducing unrelated colors.
+
+Brand and primary actions:
+- Primary: #FA1468
+- Primary Alt: #E31B54
+- Primary Action: #FF0D5E
+- Primary Action Hover: #E00B54
+
+Neutral:
+- Secondary Surface: #EEF0F2
+- Primary Text: #22252A
+- White: #FFFFFF
+
+Supporting accents:
+- Light Blue Accent: #EBF4FF
+- Blue: #1F84FF
+- Violet: #8B5CF6
+- Pink Accent: #EC4899
+
+Use existing application success, warning, and error design tokens for semantic statuses.
+
+Recommended panel identity:
+
+Invoice Lines:
+- Accent: #1F84FF
+- Header surface: a very light blue derived from #EBF4FF
+- Selected source line may still use the Alevate magenta selection accent
+
+PO Match:
+- Accent: #8B5CF6
+- Header surface: very light violet, approximately 4–6% tint
+- Matching information remains primarily neutral inside the panel
+
+Coding & Allocation:
+- Accent: existing success green
+- Header surface: very light green, approximately 4–6% tint
+- Green must indicate valid/reconciled states, not decorate every cell
+
+Magenta:
+- Reserve for the active tab, current focus, primary action, and selected workflow object
+- Do not use magenta as the background for entire panels
+
+==================================================
+3. PAGE AND WORKBENCH SURFACES
+==================================================
+
+Replace the current flat grey workbench appearance with a layered surface model.
+
+Page canvas:
+- Use a very light neutral background
+- Do not use medium-grey backgrounds behind every section
+
+Workbench:
+- Place the Match & Code experience on a clean neutral canvas
+- Use 12–16px spacing between major panes
+- Do not make the panes look like one continuous spreadsheet
+
+Each major pane should use:
+- White background
+- 1px neutral border
+- 10–12px border radius
+- Very subtle elevation:
+  0 1px 2px rgba(20, 30, 50, 0.06)
+- Overflow contained inside the panel
+- A clearly defined panel header
+
+Avoid:
+- Heavy shadows
+- Double borders
+- Borders around every small text value
+- Grey card inside grey card inside grey card
+- Full-width colored backgrounds
+- Decorative gradients
+
+==================================================
+4. ADD A COMPACT WORKFLOW ORIENTATION STRIP
+==================================================
+
+Directly below the Match & Code summary/action bar, add a compact orientation strip showing the three work areas:
+
+1. Invoice Line
+2. PO Match
+3. Coding & Allocation
+
+This is not a wizard and must not prevent users from moving between sections.
+
+It should simply explain the information flow.
+
+Example:
+
+[1 Invoice Line]  →  [2 Verify PO Match]  →  [3 Confirm Coding]
+
+Use:
+- Blue icon/accent for Invoice Line
+- Violet icon/accent for PO Match
+- Green icon/accent for Coding & Allocation
+
+Keep the strip approximately 36–40px high.
+
+The selected line context may appear immediately below or within this strip:
+
+Line 10 · Industrial equipment – batch A
+5 EA × $3,500.00 · Net $17,500.00
+
+Show only essential summary badges:
+
+- Exact Match
+- Coding Valid
+- Approved
+- No Exceptions
+
+Do not repeat these badges again in every panel header.
+
+==================================================
+5. STICKY SUMMARY AND ACTION BAR
+==================================================
+
+Retain the existing summary information:
+
+- Lines
+- Matched
+- Coded
+- Approved
+- Exceptions
+- Coding Difference
+- Posting Readiness
+
+Improve its presentation:
+
+- Use a white background
+- Use a subtle bottom border
+- Group processing metrics on the left
+- Group actions on the right
+- Reduce visual noise between values
+- Use muted labels and emphasized values
+- Use icons consistently
+
+Example:
+
+Lines 4
+Matched 1/4
+Coded 4/4
+Approved 1/4
+Exceptions 2
+Coding Difference $0.00
+Posting Not Ready
+
+Do not display every value as a bright badge.
+
+Use color only for the outcome:
+
+- Reconciled = green
+- Exception count = red
+- Pending / Not Ready = amber or neutral
+- Informational values = neutral text
+
+Action hierarchy:
+
+Primary:
+- Save
+
+Secondary:
+- Run Matching
+- Apply Coding Rules
+- Validate
+
+Tertiary:
+- Undo
+- Focus Mode
+- More Actions
+
+Save remains the only solid magenta action.
+
+==================================================
+6. TOP-LEFT PANEL — INVOICE LINES
+==================================================
+
+Create a distinct Invoice Lines panel.
+
+Panel header:
+- White or very light blue surface
+- Blue 3px top accent or left accent
+- Source-document icon
+- Title: Invoice Lines
+- Compact count
+- Optional filter/search actions
+
+Example header:
+
+[document icon] Invoice Lines
+4 source lines
+
+Do not show a red warning icon in the panel title unless there is a panel-level blocking problem.
+
+--------------------------------------------------
+6.1 INVOICE LINE ROW DESIGN
+--------------------------------------------------
+
+Replace the flat grey list appearance with clearer rows.
+
+Default row:
+- White background
+- 12–16px internal padding
+- Subtle bottom divider
+- Description as primary text
+- Quantity, UOM and net amount as secondary metadata
+- Maximum of two status chips per line by default
+
+Selected row:
+- Very light magenta background, such as #FFF5F8
+- 3px magenta left border using #FA1468
+- Stronger text weight
+- Visible keyboard focus ring
+- Do not use a grey selected state
+
+Hover:
+- Very light neutral or blue-tinted hover
+- Do not use a heavy grey fill
+
+Exception row:
+- Do not color the entire row red
+- Use a small red exception icon
+- Use a faint red tint only when the exception is blocking
+- Keep text readable
+
+Line content hierarchy:
+
+Primary:
+Industrial equipment – batch A
+
+Secondary:
+5 EA · $17,500.00
+
+Status row:
+Exact Match · Split (2) · Approved
+
+Use fewer pills:
+
+- Exact Match may use a compact green label
+- Split (2) may use violet
+- Approval uses Approved/Pending/Rejected
+- Exception indicator should be an icon with count
+
+Avoid showing four or five pills on every row.
+
+--------------------------------------------------
+6.2 SOURCE DETAIL
+--------------------------------------------------
+
+Keep Source Detail collapsible.
+
+When collapsed:
+- Use a compact footer row within the Invoice Lines panel
+- Show “Source Details — Line 10”
+- Include chevron
+- Use a very light blue surface
+
+When expanded:
+- Use a two-column description layout
+- Avoid grey input-style boxes for read-only values
+- Use label/value pairs
+- Provide View on Source Document as a blue text action
+- Maintain the Invoice Lines blue identity
+
+==================================================
+7. TOP-RIGHT PANEL — PO MATCH
+==================================================
+
+Create a clearly distinct PO Match panel.
+
+Panel header:
+- Very light violet surface
+- Violet accent line using #8B5CF6
+- Matching/link icon
+- Title: PO Match
+- Selected line reference
+- Right-aligned actions:
+  - Replace Match
+  - View PO
+
+Example:
+
+[link icon] PO Match
+Line 10 · 3-Way Match
+
+--------------------------------------------------
+7.1 INTERNAL PO MATCH TABS
+--------------------------------------------------
+
+Retain:
+
+- Current Match
+- PO Candidates
+- Receipts / Service Entries
+- PO History
+
+Improve the tab styling:
+
+- Use a clean underline or segmented navigation
+- Active tab uses violet text and underline
+- Do not use grey-filled tabs for every state
+- Show counts as small neutral counters
+- Increase spacing between tab labels
+
+--------------------------------------------------
+7.2 CURRENT MATCH SUMMARY
+--------------------------------------------------
+
+The current match card should not appear as a large grey rectangle.
+
+Use:
+- White surface
+- Soft violet border or left accent
+- 8px radius
+- Two-column key/value layout
+- Clear grouping
+
+Group information:
+
+Match Reference:
+- PO Number
+- PO Line
+- Match Model
+- Matched By
+
+Context:
+- Supplier
+- Currency
+- PO Type
+- GR/SES Required
+- Receipt Reference
+
+Use muted labels and strong values.
+
+If a manual override exists:
+- Show a compact amber banner
+- Do not tint the entire PO Match panel amber
+- Keep banner height limited
+- Include View History action
+
+--------------------------------------------------
+7.3 COMPARISON TABLE
+--------------------------------------------------
+
+Modernize the comparison section.
+
+Columns:
+
+- Attribute
+- Invoice
+- PO / Receipt
+- Variance
+- Result
+
+Use:
+- White background
+- Subtle row separators
+- Slightly tinted table header
+- Right-aligned numeric values
+- Monospaced or tabular numerals for amounts
+- Result icon and text
+
+Do not use green text for entire amounts.
+
+Example:
+
+Quantity
+Invoice: 5 EA
+PO/Receipt: 5 EA
+Variance: 0
+Result: Pass
+
+Only the result cell uses the semantic success color.
+
+For a variance:
+- Use amber when within tolerance
+- Use red when blocking
+- Show both amount and percentage where applicable
+
+--------------------------------------------------
+7.4 PROGRESSIVE DISCLOSURE
+--------------------------------------------------
+
+Keep these sections collapsed by default unless they contain an exception:
+
+- PO Quantity Lifecycle
+- PO Amount Lifecycle
+- Tolerances Applied
+- Match Explanation
+
+Use clean accordions with:
+- White surface
+- Neutral border
+- Clear chevron
+- Summary value on the right
+
+Example:
+
+PO Quantity Lifecycle
+Open before: 8 EA · Projected after: 3 EA
+
+This prevents the PO Match panel from looking like one long grey report.
+
+==================================================
+8. BOTTOM PANEL — CODING & ALLOCATION
+==================================================
+
+Make Coding & Allocation visually distinct and easier to scan.
+
+Panel header:
+- Very light green surface
+- Green 3px top or left accent
+- Accounting/distribution icon
+- Title: Coding & Allocation
+- Selected line context
+
+Example:
+
+[accounting icon] Coding & Allocation
+Line 10 · Industrial equipment – batch A
+
+Right-aligned actions:
+- Add
+- Split
+- Apply Coding Rule
+- More
+
+--------------------------------------------------
+8.1 RECONCILIATION SUMMARY
+--------------------------------------------------
+
+Do not show the reconciliation summary as plain text embedded in the title.
+
+Create a compact summary band below the header:
+
+Source Amount     $17,500.00
+Coding Total      $17,500.00
+Difference        $0.00
+Allocation        100%
+Status            Reconciled
+
+Use five compact metric blocks or an inline structured row.
+
+Styling:
+- White or very light green surface
+- No heavy card borders
+- Difference and status may use semantic green
+- Other values remain neutral
+- Use tabular numerals
+
+When out of balance:
+- Difference and status use red
+- Do not turn the full panel red
+
+==================================================
+8.2 CODING GRID
+==================================================
+
+Retain a full-width table.
+
+Improve visual separation and density:
+
+Table header:
+- Light neutral or faint green tint
+- Sticky
+- Stronger column labels
+- 40–44px height
+
+Rows:
+- White background
+- Alternating row background only if extremely subtle
+- 48–56px standard height
+- Clear hover state
+- Selected/editing row uses light green or magenta focus treatment
+
+Columns:
+- Allocation %
+- Amount
+- GL Account
+- Cost Center
+- Profit Center
+- Project / WBS
+- Tax Code
+- Source
+- Validation
+- Actions
+
+Do not wrap short codes unnecessarily.
+
+Use:
+- Tabular numbers
+- Strong amount alignment
+- Code on first line
+- Description in muted text below where required
+
+Example:
+
+5200
+Plant & Equipment
+
+Instead of:
+
+5200 — Plant & Equipment in one cramped line
+
+--------------------------------------------------
+8.3 CODING SOURCE AND VALIDATION
+--------------------------------------------------
+
+Reduce decorative pill usage.
+
+Coding Source:
+- Use a small icon and subtle label
+- Inherited from PO = blue
+- Business Rule = violet
+- Manual = neutral
+- Imported = neutral
+
+Validation:
+- Valid = compact green icon + text
+- Pending = amber
+- Invalid = red
+
+Do not use full bright background badges for both source and validation in every row.
+
+==================================================
+8.4 APPROVAL IMPACT FOOTER
+==================================================
+
+Retain line-level approval information in a compact footer.
+
+Example:
+
+Line Approval
+Approved · James Wilson · Completed
+
+or:
+
+Line Approval
+Pending · David Chen · Step 1 of 2
+
+Use:
+- White background
+- Thin top border
+- Small approval icon
+- Status color only on the status
+
+If a coding change may restart approval, show a compact amber inline warning:
+
+“Changing Cost Center, Project or allocation may restart this line’s approval.”
+
+Do not use a large yellow card.
+
+==================================================
+9. VISUAL CONNECTION BETWEEN PANELS
+==================================================
+
+The panels should be visually separate but operationally connected.
+
+Use:
+
+- Consistent selected line number across headers
+- Matching icons and line references
+- The workflow orientation strip
+- Coordinated panel header heights
+- Consistent card radii and spacing
+
+Do not use:
+- Curved connector lines
+- Large arrows between panes
+- Decorative illustrations
+- Repeated background colors across full panels
+
+When the selected line changes:
+- Briefly highlight the updated PO Match header
+- Briefly highlight the updated Coding header
+- Use a subtle 150–250ms transition
+- Do not animate the entire panel
+
+==================================================
+10. STATUS COLOR DISCIPLINE
+==================================================
+
+Apply colors semantically and consistently.
+
+Green:
+- Exact Match
+- Valid
+- Reconciled
+- Approved
+- Pass
+
+Amber:
+- Pending
+- Awaiting Receipt
+- Awaiting Service Entry
+- Within Tolerance
+- Approval may restart
+
+Red:
+- Blocking variance
+- Rejected
+- Missing required data
+- Out of balance
+- Active exception
+
+Blue:
+- Source invoice information
+- Imported data
+- Inherited data
+- Links and navigation
+
+Violet:
+- Matching workflow identity
+- Split allocations
+- Business Rule provenance
+
+Magenta:
+- Active navigation
+- Selected line accent
+- Primary Save action
+- Current focus
+
+Neutral:
+- Informational metadata
+- Manual source
+- Secondary values
+- Inactive controls
+
+Do not use green for ordinary financial values simply because the value is correct.
+
+==================================================
+11. TYPOGRAPHY AND SPACING
+==================================================
+
+Use a clear type hierarchy.
+
+Panel title:
+- 13–14px
+- Semibold
+- Uppercase only if consistent with the current application
+
+Primary line description:
+- 13–14px
+- Medium or semibold
+
+Labels:
+- 11–12px
+- Muted neutral
+
+Values:
+- 12–13px
+- Dark foreground
+
+Financial values:
+- Tabular numerals
+- Right aligned in tables
+
+Spacing:
+- 16px between major panes
+- 12–16px panel padding
+- 8px between related elements
+- 4px between label and value
+
+Avoid extremely wide letter spacing and excessive uppercase text.
+
+==================================================
+12. BUTTON DESIGN
+==================================================
+
+Standardize button hierarchy.
+
+Primary:
+- Solid magenta
+- Save
+- Confirm Match, when used in a dialog
+
+Secondary:
+- White surface
+- Neutral border
+- Dark text
+- Run Matching
+- Apply Coding Rules
+- Validate
+- Replace Match
+
+Tertiary:
+- Icon/text
+- No persistent border unless hovered
+- Undo
+- Focus Mode
+- View PO
+- View History
+
+Danger:
+- Red text or outlined red
+- Delete coding line
+- Unmatch
+- Reject
+
+Do not display all toolbar actions with equal prominence.
+
+==================================================
+13. FOCUS MODE
+==================================================
+
+Apply the same updated visual design in Focus Mode.
+
+Focus Mode should:
+
+- Use a very light neutral page canvas
+- Retain pane cards
+- Retain blue, violet and green panel identities
+- Hide application chrome
+- Expand the workspace
+- Keep summary and actions sticky
+- Preserve panel spacing
+- Keep Exit Focus visible
+
+Do not remove panel borders and return to a grey spreadsheet appearance in Focus Mode.
+
+==================================================
+14. EMPTY, LOADING AND EXCEPTION STATES
+==================================================
+
+Create panel-specific states.
+
+Invoice Lines empty:
+- Light blue illustration/icon
+- “No invoice lines were captured”
+- View Source Document
+- Import Lines
+
+PO Match empty:
+- Light violet icon
+- “No PO match has been established”
+- Search PO
+- Confirm as Non-PO
+- Run Matching
+
+Coding empty:
+- Light green accounting icon
+- “No coding distributions have been created”
+- Inherit from PO
+- Apply Coding Rule
+- Add Coding Line
+
+Loading:
+- Use clean skeleton rows
+- Preserve panel layout
+
+Error:
+- Use a small inline error message
+- Do not turn the full pane red
+
+==================================================
+15. ACCESSIBILITY
+==================================================
+
+Ensure:
+
+- WCAG-compliant contrast
+- Color is never the only status indicator
+- Every status includes text or an icon
+- Keyboard focus is clearly visible
+- Splitter controls are keyboard accessible
+- Panel headers are announced as regions
+- Tabs use correct ARIA patterns
+- Tooltips are available on focus, not only hover
+- Selected line is programmatically indicated
+
+==================================================
+16. DO NOT CHANGE
+==================================================
+
+Do not change:
+
+- Match & Code functionality
+- Two-row panel layout
+- Panel resizing
+- Selected-line synchronization
+- Business Rule execution
+- Match replacement
+- Manual override logic
+- Coding splits
+- Coding validation
+- Approval restart logic
+- Existing services or API models
+- Right-side Active Exceptions behavior
+- Approvals, Comments, Attachments or Audit Trail
+- Invoice Lines tab business columns
+- Focus Mode functionality
+
+This request is primarily a visual, hierarchy and usability redesign.
+
+==================================================
+17. ACCEPTANCE CRITERIA
+==================================================
+
+1. The Match & Code background is no longer predominantly grey.
+2. Invoice Lines, PO Match, and Coding & Allocation are visually distinct.
+3. Invoice Lines uses a restrained blue identity.
+4. PO Match uses a restrained violet identity.
+5. Coding & Allocation uses a restrained green identity.
+6. Magenta remains reserved for the active item and primary actions.
+7. Each pane has a clear header, border, radius and subtle elevation.
+8. Top panes have visible spacing rather than appearing as one divided grid.
+9. Coding & Allocation is visually separated from the top row.
+10. The selected invoice line is immediately obvious.
+11. Source Detail no longer looks like a permanent empty grey panel.
+12. PO comparison is readable without excessive grey containers.
+13. PO lifecycle sections use progressive disclosure.
+14. Coding distributions use a modern full-width grid.
+15. Reconciliation is visible without dominating the screen.
+16. Approval information is compact and secondary to coding.
+17. Duplicate status badges are reduced.
+18. Colors are used semantically and consistently.
+19. Exact-match financial values remain neutral; only the result is green.
+20. Manual override is visible but does not dominate the PO Match pane.
+21. Normal and Focus Mode use the same visual system.
+22. Current functionality remains unchanged.
+23. The design remains usable at 1440px and 1920px.
+24. Keyboard and accessibility behavior remain functional.
+25. The final screen feels like a modern enterprise AP workbench.
+
+==================================================
+18. IMPLEMENTATION GUIDANCE
+==================================================
+
+Inspect the current components before modifying them.
+
+Likely components to update:
+
+- MatchAndCodeWorkbench
+- MatchAndCodeSummaryBar
+- WorkflowOrientationStrip
+- SelectedLineContextHeader
+- InvoiceLineSelectionPanel
+- InvoiceLineRow
+- CollapsibleSourceDetail
+- POMatchWorkspace
+- POMatchHeader
+- CurrentMatchSummary
+- MatchComparisonTable
+- CollapsiblePOLifecycle
+- CodingAllocationWorkspace
+- CodingReconciliationSummary
+- CodingDistributionGrid
+- CodingApprovalFooter
+- FocusModeLayout
+
+Create or centralize design tokens:
+
+- workbenchCanvas
+- panelSurface
+- panelBorder
+- panelShadow
+- invoicePanelAccent
+- invoicePanelTint
+- matchPanelAccent
+- matchPanelTint
+- codingPanelAccent
+- codingPanelTint
+- selectedLineSurface
+- selectedLineBorder
+- neutralHoverSurface
+- semanticSuccessSurface
+- semanticWarningSurface
+- semanticErrorSurface
+
+Do not scatter hardcoded color values throughout individual components.
+
+Use CSS variables or the existing theme/token framework.
+
+Preserve the existing state logic and service calls. Refactor only presentation where possible.
+
+Add visual regression coverage for:
+
+- Default workbench
+- Selected invoice line
+- Exact match
+- Blocking variance
+- Manual match override
+- Split coding
+- Out-of-balance coding
+- Pending line approval
+- Rejected line approval
+- Focus Mode
+- Empty states
+
+The finished result should clearly communicate:
+
+Blue: what the supplier invoiced
+Violet: what the invoice matched against
+Green: how it will be accounted for
+
+without making the screen excessively colorful or visually noisy.
