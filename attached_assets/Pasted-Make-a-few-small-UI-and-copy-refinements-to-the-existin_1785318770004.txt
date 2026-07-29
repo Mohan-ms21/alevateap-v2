@@ -1,0 +1,396 @@
+Make a few small UI and copy refinements to the existing Approvals page.
+
+This is a prototype-only visual update.
+
+Do not redesign the page, change the main layout, add backend workflow logic, or modify existing approval decision behavior.
+
+Keep the current three-column Approvals workspace as the approved baseline:
+
+1. Approval task list on the left
+2. Full document/PDF view in the center
+3. Approval scope and decision panel on the right
+
+Reuse the existing components, mock data, styling, and local prototype interactions.
+
+--------------------------------------------------
+1. Simplify the approval task filters
+--------------------------------------------------
+
+Update the scope filters above the approval task list.
+
+Keep only:
+
+- All
+- Full document
+- Allocation split
+
+Remove:
+
+- Line-level
+- Line scope
+- Allocations, if it currently exists as a separate label
+
+Use the exact labels:
+
+All
+
+Full document
+
+Allocation split
+
+Filter meaning:
+
+All
+
+Show all approval tasks available in the current prototype inbox.
+
+Full document
+
+Show tasks where the approver is responsible for approving the complete document.
+
+Allocation split
+
+Show tasks where the approver is responsible for one or more coding allocations representing part of one or more document lines.
+
+Do not add a separate Line-level filter.
+
+For the prototype, all partial document approval scopes should be represented under Allocation split.
+
+Update the task badges to use the same terminology where applicable:
+
+- Full document
+- Allocation split
+
+Do not use:
+
+- Full doc
+- Line scope
+- Line-level
+- Allocations as a standalone task type label
+
+--------------------------------------------------
+2. Make the group task assignment UI more compact
+--------------------------------------------------
+
+The current full-width yellow assignment banner takes too much vertical space in the right-side approval panel.
+
+Replace it with a compact single-row assignment control.
+
+Recommended design:
+
+- Place it directly below the approval progress/header area.
+- Use a compact bordered row or status strip.
+- Keep the height similar to a standard input or compact action row.
+- Avoid a large warning card.
+- Use a neutral or light warning background rather than a visually heavy panel.
+- Keep the message and action button on the same row.
+
+Suggested content:
+
+Left side:
+
+“Group task · Unassigned”
+
+Optional secondary text:
+
+“Assign before submitting”
+
+Right side button:
+
+“Assign to me”
+
+The complete row should read naturally without taking more than one compact line where screen width permits.
+
+Example:
+
+Group task · Unassigned                         Assign to me
+
+A small group icon may remain.
+
+Do not use the current long message:
+
+“Group — assign before submitting.”
+
+Do not replace it with another large sentence banner.
+
+Use a tooltip or small helper text only if additional explanation is needed:
+
+“Assignment is required before submitting a decision.”
+
+Opening the task must not assign it automatically.
+
+Keep Approve and Reject disabled until the group task has been assigned to the current user.
+
+After assignment, replace the unassigned control with a compact success state:
+
+“Assigned to me”
+
+Use a small green status chip or compact inline status row.
+
+Do not keep a large banner after assignment.
+
+Do not add Return to group in this update.
+
+--------------------------------------------------
+3. Clarify the approval routing basis
+--------------------------------------------------
+
+Replace copy such as:
+
+“Assigned as Cost Center Owner · CC-1000”
+
+With:
+
+“Approval basis: Cost Center owner · CC-1000”
+
+The purpose is to explain why the approval was routed to the user without confusing routing eligibility with individual task ownership.
+
+Use equivalent wording for other mock scenarios:
+
+- Approval basis: Project owner · WBS-2026-001
+- Approval basis: GL Account approval group · GL 6200
+- Approval basis: Specific User Group · Procurement Leads
+- Approval basis: Specific user
+
+Keep the existing rule name below the routing basis.
+
+Example:
+
+Approval basis: Cost Center owner · CC-1000
+
+Rule: Facilities high-value priority
+
+Keep this routing-basis section compact.
+
+It should not become another large card if a smaller information row fits the current design.
+
+--------------------------------------------------
+4. Approval Chain slide-in is read-only
+--------------------------------------------------
+
+Keep the existing Approval Chain slide-in available from the workflow icon.
+
+The Approval Chain slide-in must be read-only for every user in V1, including:
+
+- Approver
+- AP Specialist
+- AP Manager
+- Admin
+
+Do not add any workflow modification action inside the slide-in.
+
+Do not allow users to:
+
+- Add an approver
+- Skip an approver
+- Bypass approvals
+- Restart the chain
+- Delegate an approver
+- Reassign an approver
+- Change Level sequence
+- Edit minimum approval requirements
+- Change Required status
+- Open editable approver menus
+
+Remove or hide the three-dot action menu currently shown on an approver assignment inside the Approval Chain slide-in.
+
+The slide-in is only for viewing and understanding the workflow.
+
+AP Managers will manage approval workflow changes through:
+
+Document Detail
+→ Approvals tab
+→ Approval Chain
+→ Actions
+
+Do not move those AP Manager actions into the main Approvals workspace.
+
+--------------------------------------------------
+5. Add statuses to Approval Chain assignments
+--------------------------------------------------
+
+Every approver assignment shown in the read-only Approval Chain slide-in should display its current status.
+
+Use the existing mock status data.
+
+Examples:
+
+Michael Chen
+
+Pending
+
+Jennifer Martinez
+
+Required
+
+Waiting for Level 1
+
+Olivia Grant
+
+Approved
+
+Finance Controllers
+
+Skipped
+
+Do not leave a future approver with only a Required badge and no workflow state.
+
+Supported displayed states may include:
+
+- Waiting
+- Pending
+- Approved
+- Rejected
+- Skipped
+- Invalidated
+- Superseded
+
+Do not use Cancelled.
+
+Keep the assignment cards visually compact.
+
+--------------------------------------------------
+6. Reinforce assigned amount in the approval panel
+--------------------------------------------------
+
+For Allocation split tasks, clearly compare the current user’s assigned amount with the complete document amount.
+
+Use:
+
+“Assigned allocation amount: USD 98,700 of USD 133,050”
+
+For Full document tasks, use:
+
+“Approval scope: Full document · USD 133,050”
+
+Use the existing mock task values.
+
+Do not add new calculations or workflow logic.
+
+The selected task card may continue to show:
+
+- Document total
+- Assigned scope amount
+
+Keep this information near the approval basis or scope information so the right panel remains easy to scan.
+
+--------------------------------------------------
+7. Keep the approver task three-dot menu unchanged
+--------------------------------------------------
+
+Do not change the three-dot menu in the main approval decision panel.
+
+It must continue to contain only:
+
+- Delegate
+- Request information
+
+Do not add:
+
+- Skip selected approval
+- Add approver
+- Bypass remaining approvals
+- Restart Approval Chain
+- Return to group
+- Any AP Manager workflow action
+
+Do not remove or rename Delegate or Request information.
+
+--------------------------------------------------
+8. Keep prototype-only viewing controls unchanged
+--------------------------------------------------
+
+Do not change either prototype-only viewing control:
+
+- Global “Viewing as” role selector
+- Approval inbox user selector
+
+These controls exist only to review different roles and mock approval inboxes.
+
+They are not part of the intended production product.
+
+Do not rename, remove, merge, or redesign them.
+
+--------------------------------------------------
+9. Keep everything else unchanged
+--------------------------------------------------
+
+Do not change:
+
+- Three-column Approvals page layout
+- PDF viewer
+- Task list dimensions
+- Summary cards
+- Show Summary and Hide Summary behavior
+- My Queue, Delegated Out, Approved, and Rejected tabs
+- Search behavior
+- Approve and Reject behavior
+- Rejection reason field
+- Allocation selection
+- Mixed decision behavior
+- Existing task assignment interaction
+- Delegate action
+- Request information action
+- Document Detail AP Manager actions
+- Approval Routing configuration
+- Mock workflow logic
+- Existing role behavior
+- Existing test data
+- Existing local prototype interactions
+
+Do not implement:
+
+- Backend workflow logic
+- New approval status calculations
+- New permission services
+- New audit persistence
+- Production assignment logic
+- New AP Manager actions
+
+--------------------------------------------------
+10. Acceptance checks
+--------------------------------------------------
+
+1. The task filters show only:
+   - All
+   - Full document
+   - Allocation split
+
+2. Line-level, Line scope, and separate Allocations filters are removed.
+
+3. Task type badges use:
+   - Full document
+   - Allocation split
+
+4. The large group-assignment banner is replaced by a compact single-row control.
+
+5. The compact unassigned state shows:
+   - Group task · Unassigned
+   - Assign to me
+
+6. Approve and Reject remain disabled until the task is assigned.
+
+7. After assignment, a compact Assigned to me state is shown.
+
+8. “Assigned as Cost Center Owner” is replaced with:
+   “Approval basis: Cost Center owner”
+
+9. The Approval Chain slide-in is read-only for every role.
+
+10. Approver assignment three-dot menus are removed from the Approval Chain slide-in.
+
+11. AP Manager workflow changes remain available only through the Document Detail Approvals tab.
+
+12. Future approvers show Waiting or Waiting for the preceding Level.
+
+13. The right approval panel shows the assigned allocation amount compared with the full document amount.
+
+14. The main approval task three-dot menu still contains only:
+    - Delegate
+    - Request information
+
+15. Prototype Viewing as controls remain unchanged.
+
+16. No functional approval engine or backend workflow changes are implemented.
+
+After the update, provide a short summary of the filter, compact assignment-control, copy, and read-only Approval Chain changes.
