@@ -4480,106 +4480,107 @@ function InvoiceContent({
     setReplyText('');
   };
 
-  // Recursive renderer for threaded replies at any depth
-  const renderReplies = (replies: Comment[], isInternal: boolean): React.ReactNode => (
-    <div className="mt-2 space-y-2 pl-4 border-l-2 border-muted">
-      {replies.map(reply => (
-        <div key={reply.id} className="group/reply flex gap-2" data-testid={`reply-${reply.id}`}>
-          <Avatar className="h-6 w-6 flex-shrink-0 mt-0.5">
-            <AvatarFallback className="text-[10px] bg-muted">{reply.userInitials}</AvatarFallback>
-          </Avatar>
-          <div className="flex-1 min-w-0 bg-muted/40 rounded-md px-3 py-2">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs font-semibold">{reply.user}</span>
-              <span className="text-[10px] text-muted-foreground">{reply.timestamp}</span>
-            </div>
-            <p className="text-sm mt-0.5 leading-relaxed">{renderCommentContent(reply.content)}</p>
-            <div className="mt-1 invisible group-hover/reply:visible">
-              <Button variant="ghost" size="sm" className="text-xs text-muted-foreground h-6 px-1.5"
-                onClick={() => handleReply(reply)} data-testid={`button-reply-reply-${reply.id}`}>
-                <Reply className="h-3 w-3 mr-1" />Reply
-              </Button>
-            </div>
-            {/* Sub-replies toggle */}
-            {(reply.replies ?? []).length > 0 && (
-              <div className="mt-1.5">
-                <button
-                  className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
-                  onClick={() => toggleReplies(reply.id)}
-                  data-testid={`button-toggle-replies-${reply.id}`}
-                >
-                  {expandedReplies.has(reply.id) ? (
-                    <><ChevronUp className="h-3.5 w-3.5" />Hide replies</>
-                  ) : (
-                    <><ChevronDown className="h-3.5 w-3.5" />Show {(reply.replies ?? []).length} {(reply.replies ?? []).length === 1 ? 'reply' : 'replies'}</>
-                  )}
-                </button>
-                {expandedReplies.has(reply.id) && renderReplies(reply.replies ?? [], reply.isInternal)}
+  // Flatten a nested reply tree into a single ordered array for display.
+  const flattenReplies = (replies: Comment[]): Comment[] => {
+    const result: Comment[] = [];
+    const walk = (items: Comment[]) => {
+      for (const r of items) {
+        result.push(r);
+        if ((r.replies ?? []).length > 0) walk(r.replies!);
+      }
+    };
+    walk(replies);
+    return result;
+  };
+
+  // Flat renderer — all replies (including replies-to-replies) appear at a single
+  // indentation level under the root comment. rootCommentId is the top-level comment's
+  // id; new replies from inside this list are always appended there.
+  const renderReplies = (replies: Comment[], isInternal: boolean, rootCommentId: string): React.ReactNode => {
+    const flat = flattenReplies(replies);
+    return (
+      <div className="mt-2 space-y-2 pl-4 border-l-2 border-muted">
+        {flat.map(reply => (
+          <div key={reply.id} className="group/reply flex gap-2" data-testid={`reply-${reply.id}`}>
+            <Avatar className="h-6 w-6 flex-shrink-0 mt-0.5">
+              <AvatarFallback className="text-[10px] bg-muted">{reply.userInitials}</AvatarFallback>
+            </Avatar>
+            <div className="flex-1 min-w-0 bg-muted/40 rounded-md px-3 py-2">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-xs font-semibold">{reply.user}</span>
+                <span className="text-[10px] text-muted-foreground">{reply.timestamp}</span>
               </div>
-            )}
-            {/* Inline compose for this reply */}
-            {replyingToId === reply.id && (
-              <div className="mt-2 border-t pt-2" data-testid={`reply-compose-${reply.id}`}>
-                <div className="flex gap-2">
-                  <Avatar className="h-6 w-6 flex-shrink-0 mt-1">
-                    <AvatarFallback className="text-[10px] bg-muted">MS</AvatarFallback>
-                  </Avatar>
-                  <div className="flex-1 space-y-2">
-                    <div className="relative">
-                      <Textarea
-                        ref={el => { replyRefs.current[reply.id] = el; }}
-                        value={replyText}
-                        onChange={e => {
-                          const val = e.target.value;
-                          setReplyText(val);
-                          const cursor = e.target.selectionStart ?? val.length;
-                          const before = val.slice(0, cursor);
-                          const match = before.match(/@(\w*)$/);
-                          if (match) { setReplyMentionQuery(match[1]); setReplyMentionDropdownOpen(true); }
-                          else { setReplyMentionDropdownOpen(false); setReplyMentionQuery(''); }
-                        }}
-                        onKeyDown={e => {
-                          if (e.key === 'Escape') { setReplyMentionDropdownOpen(false); handleCancelReply(); }
-                          if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) handlePostReply(reply.id, reply.isInternal);
-                        }}
-                        placeholder={`Reply to ${reply.user.split(' ')[0]}...`}
-                        className="resize-none text-sm min-h-[60px]"
-                        data-testid={`input-reply-${reply.id}`}
-                      />
-                      {replyMentionDropdownOpen && replyingToId === reply.id && (() => {
-                        const filtered = TEAM_MEMBERS.filter(m => m.name.toLowerCase().includes(replyMentionQuery.toLowerCase()));
-                        if (filtered.length === 0) return null;
-                        return (
-                          <div className="absolute z-50 bottom-full mb-1 left-0 w-56 rounded-md border bg-popover shadow-md overflow-hidden">
-                            {filtered.map(member => (
-                              <button key={member.name} className="flex items-center gap-2 w-full px-3 py-2 text-sm hover-elevate text-left"
-                                onMouseDown={e => { e.preventDefault(); handleSelectReplyMention(member.name, reply.id); }}>
-                                <Avatar className="h-6 w-6 flex-shrink-0">
-                                  <AvatarFallback className="text-[10px] bg-muted">{member.initials}</AvatarFallback>
-                                </Avatar>
-                                <span>{member.name}</span>
-                              </button>
-                            ))}
-                          </div>
-                        );
-                      })()}
-                    </div>
-                    <div className="flex items-center justify-end gap-2">
-                      <Button variant="ghost" size="sm" className="text-xs" onClick={handleCancelReply}>Cancel</Button>
-                      <Button size="sm" className="bg-[#FA1468] text-white text-xs" disabled={!replyText.trim()}
-                        onClick={() => handlePostReply(reply.id, reply.isInternal)}>
-                        <Send className="h-3 w-3 mr-1" />Reply
-                      </Button>
+              <p className="text-sm mt-0.5 leading-relaxed">{renderCommentContent(reply.content)}</p>
+              <div className="mt-1 invisible group-hover/reply:visible">
+                <Button variant="ghost" size="sm" className="text-xs text-muted-foreground h-6 px-1.5"
+                  onClick={() => handleReply(reply)} data-testid={`button-reply-reply-${reply.id}`}>
+                  <Reply className="h-3 w-3 mr-1" />Reply
+                </Button>
+              </div>
+              {/* Inline compose — always posts to the root comment, not nested further */}
+              {replyingToId === reply.id && (
+                <div className="mt-2 border-t pt-2" data-testid={`reply-compose-${reply.id}`}>
+                  <div className="flex gap-2">
+                    <Avatar className="h-6 w-6 flex-shrink-0 mt-1">
+                      <AvatarFallback className="text-[10px] bg-muted">MS</AvatarFallback>
+                    </Avatar>
+                    <div className="flex-1 space-y-2">
+                      <div className="relative">
+                        <Textarea
+                          ref={el => { replyRefs.current[reply.id] = el; }}
+                          value={replyText}
+                          onChange={e => {
+                            const val = e.target.value;
+                            setReplyText(val);
+                            const cursor = e.target.selectionStart ?? val.length;
+                            const before = val.slice(0, cursor);
+                            const match = before.match(/@(\w*)$/);
+                            if (match) { setReplyMentionQuery(match[1]); setReplyMentionDropdownOpen(true); }
+                            else { setReplyMentionDropdownOpen(false); setReplyMentionQuery(''); }
+                          }}
+                          onKeyDown={e => {
+                            if (e.key === 'Escape') { setReplyMentionDropdownOpen(false); handleCancelReply(); }
+                            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) handlePostReply(rootCommentId, isInternal);
+                          }}
+                          placeholder={`Reply to ${reply.user.split(' ')[0]}...`}
+                          className="resize-none text-sm min-h-[60px]"
+                          data-testid={`input-reply-${reply.id}`}
+                        />
+                        {replyMentionDropdownOpen && replyingToId === reply.id && (() => {
+                          const filtered = TEAM_MEMBERS.filter(m => m.name.toLowerCase().includes(replyMentionQuery.toLowerCase()));
+                          if (filtered.length === 0) return null;
+                          return (
+                            <div className="absolute z-50 bottom-full mb-1 left-0 w-56 rounded-md border bg-popover shadow-md overflow-hidden">
+                              {filtered.map(member => (
+                                <button key={member.name} className="flex items-center gap-2 w-full px-3 py-2 text-sm hover-elevate text-left"
+                                  onMouseDown={e => { e.preventDefault(); handleSelectReplyMention(member.name, reply.id); }}>
+                                  <Avatar className="h-6 w-6 flex-shrink-0">
+                                    <AvatarFallback className="text-[10px] bg-muted">{member.initials}</AvatarFallback>
+                                  </Avatar>
+                                  <span>{member.name}</span>
+                                </button>
+                              ))}
+                            </div>
+                          );
+                        })()}
+                      </div>
+                      <div className="flex items-center justify-end gap-2">
+                        <Button variant="ghost" size="sm" className="text-xs" onClick={handleCancelReply}>Cancel</Button>
+                        <Button size="sm" className="bg-[#FA1468] text-white text-xs" disabled={!replyText.trim()}
+                          onClick={() => handlePostReply(rootCommentId, isInternal)}>
+                          <Send className="h-3 w-3 mr-1" />Reply
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
-        </div>
-      ))}
-    </div>
-  );
+        ))}
+      </div>
+    );
+  };
 
   const handleReact = (commentId: string) => {
     setMyReactions(prev => {
@@ -6351,7 +6352,7 @@ function InvoiceContent({
                           </Button>
                         </div>
 
-                        {/* Threaded replies — collapsed by default, recursive */}
+                        {/* Replies — all appear flat at one indentation level */}
                         {(comment.replies ?? []).length > 0 && (
                           <div className="mt-2">
                             <button
@@ -6362,10 +6363,10 @@ function InvoiceContent({
                               {expandedReplies.has(comment.id) ? (
                                 <><ChevronUp className="h-3.5 w-3.5" />Hide replies</>
                               ) : (
-                                <><ChevronDown className="h-3.5 w-3.5" />Show {(comment.replies ?? []).length} {(comment.replies ?? []).length === 1 ? 'reply' : 'replies'}</>
+                                <><ChevronDown className="h-3.5 w-3.5" />Show {flattenReplies(comment.replies ?? []).length} {flattenReplies(comment.replies ?? []).length === 1 ? 'reply' : 'replies'}</>
                               )}
                             </button>
-                            {expandedReplies.has(comment.id) && renderReplies(comment.replies ?? [], comment.isInternal)}
+                            {expandedReplies.has(comment.id) && renderReplies(comment.replies ?? [], comment.isInternal, comment.id)}
                           </div>
                         )}
 
