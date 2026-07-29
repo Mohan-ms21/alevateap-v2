@@ -174,13 +174,11 @@ export function tasksForUser(
 export function scopeLabel(task: ApprovalTask): string {
   switch (task.scope) {
     case "full_document":
-      return "Full doc";
+      return "Full document";
     case "cost_center":
-      return "Cost Center";
     case "gl_account":
-      return "GL Account";
     case "project_code":
-      return "Project Code";
+      return "Allocation split";
   }
 }
 

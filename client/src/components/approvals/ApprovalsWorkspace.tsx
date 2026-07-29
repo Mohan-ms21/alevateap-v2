@@ -10,7 +10,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -53,11 +52,9 @@ import {
   ChevronRight,
   ChevronDown,
   Search,
-  Hand,
   Info,
   CheckSquare,
   Square,
-  AlertCircle,
   FastForward,
   UserPlus,
   SkipForward,
@@ -129,13 +126,8 @@ function scopeBadge(task: ApprovalTask) {
   const bg =
     task.scope === "full_document"
       ? "bg-blue-50 dark:bg-blue-950/20 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800"
-      : task.scope === "cost_center"
-        ? "bg-violet-50 dark:bg-violet-950/20 text-violet-700 dark:text-violet-400 border border-violet-200 dark:border-violet-800"
-        : task.scope === "gl_account"
-          ? "bg-teal-50 dark:bg-teal-950/20 text-teal-700 dark:text-teal-400 border border-teal-200 dark:border-teal-800"
-          : "bg-amber-50 dark:bg-amber-950/20 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800";
-  const Icon =
-    task.scope === "full_document" ? FileText : GitFork;
+      : "bg-orange-50 dark:bg-orange-950/20 text-orange-700 dark:text-orange-400 border border-orange-200 dark:border-orange-800";
+  const Icon = task.scope === "full_document" ? FileText : GitFork;
   return (
     <span
       className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full ${bg}`}
@@ -328,7 +320,7 @@ function TaskCard({
         {hasAllocations && (
           <span className="text-xs text-orange-700 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800 rounded-full px-2 py-0.5 inline-flex items-center gap-1">
             <Layers className="h-3 w-3" />
-            {pendingAllocCount > 0 ? `${pendingAllocCount} pending alloc` : "Allocations"}
+            {pendingAllocCount > 0 ? `${pendingAllocCount} allocation split` : "Allocation split"}
           </span>
         )}
       </div>
@@ -368,28 +360,14 @@ type AllocDecision = "approve" | "reject" | null;
 
 function ProtoChainPanel({
   levels,
-  taskId,
 }: {
   levels: ProtoApprovalLevel[];
   taskId: string;
 }) {
-  const { skipProtoAssignment } = useApprovalStore();
-  const { toast } = useToast();
-  const [skipTarget, setSkipTarget] = useState<ProtoAssignment | null>(null);
-  const [skipReason, setSkipReason] = useState("");
-
-  const handleSkipConfirm = () => {
-    if (!skipTarget) return;
-    skipProtoAssignment(taskId, skipTarget.id);
-    toast({ title: "Approval skipped", description: `${skipTarget.assigneeName}'s approval has been skipped.` });
-    setSkipTarget(null);
-    setSkipReason("");
-  };
-
   return (
     <>
       <div className="space-y-1.5">
-        {levels.map((lvl) => {
+        {levels.map((lvl, lvlIndex) => {
           const levelStatusCls =
             lvl.status === "approved"
               ? "border-green-200 dark:border-green-800 bg-green-50/50 dark:bg-green-950/10"
@@ -459,7 +437,17 @@ function ProtoChainPanel({
                           )}
                         </div>
                         <div className="flex items-center gap-2">
-                          {assignmentStatusBadge(asgn.status)}
+                          {asgn.status === "waiting"
+                            ? (() => {
+                                const prevLevel = lvlIndex > 0 ? levels[lvlIndex - 1].level : null;
+                                return (
+                                  <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                                    <Clock className="h-3 w-3" />
+                                    {prevLevel !== null ? `Waiting for Level ${prevLevel}` : "Waiting"}
+                                  </span>
+                                );
+                              })()
+                            : assignmentStatusBadge(asgn.status)}
                           {(asgn.allocCount !== undefined) && (
                             <span className="text-xs text-muted-foreground">
                               {asgn.allocCount} alloc{asgn.allocCount !== 1 ? "s" : ""} · {fmtNum(asgn.allocAmount ?? 0)}
@@ -476,36 +464,6 @@ function ProtoChainPanel({
                         )}
                       </div>
                     </div>
-
-                    {/* Skip contextual menu — only for pending assignments */}
-                    {asgn.status === "pending" && (
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-7 w-7 flex-shrink-0" data-testid={`btn-asgn-menu-${asgn.id}`}>
-                            <MoreHorizontal className="h-3.5 w-3.5" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-44">
-                          <DropdownMenuItem className="text-sm gap-2">
-                            <MessageSquare className="h-4 w-4 text-muted-foreground" />
-                            Send Reminder
-                          </DropdownMenuItem>
-                          <DropdownMenuItem className="text-sm gap-2">
-                            <Users2 className="h-4 w-4 text-muted-foreground" />
-                            Reassign
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            className="text-sm gap-2"
-                            onSelect={() => setSkipTarget(asgn)}
-                            data-testid={`menu-skip-${asgn.id}`}
-                          >
-                            <SkipForward className="h-4 w-4 text-muted-foreground" />
-                            Skip selected approval
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    )}
                   </div>
                 ))}
               </div>
@@ -513,50 +471,6 @@ function ProtoChainPanel({
           );
         })}
       </div>
-
-      {/* Skip dialog */}
-      <Dialog
-        open={skipTarget !== null}
-        onOpenChange={(o) => { if (!o) { setSkipTarget(null); setSkipReason(""); } }}
-      >
-        <DialogContent className="sm:max-w-md" onCloseAutoFocus={(e) => e.preventDefault()}>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <SkipForward className="h-5 w-5" />
-              Skip Selected Approval
-            </DialogTitle>
-            <DialogDescription>
-              Skip {skipTarget?.assigneeName}'s pending approval. This action will be recorded in the audit trail.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-3 py-2">
-            <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/30 px-3 py-2 text-sm text-amber-800 dark:text-amber-300">
-              <AlertCircle className="h-4 w-4 mt-0.5 flex-shrink-0" />
-              Skipping a <strong className="mx-0.5">Required</strong> approval will generate an exception in the audit log.
-            </div>
-            <div className="space-y-1.5">
-              <Label>Reason (required)</Label>
-              <Textarea
-                placeholder="Explain why this approval is being skipped..."
-                className="min-h-[80px] resize-none text-sm"
-                value={skipReason}
-                onChange={(e) => setSkipReason(e.target.value)}
-                data-testid="textarea-skip-reason"
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => { setSkipTarget(null); setSkipReason(""); }}>Cancel</Button>
-            <Button
-              onClick={handleSkipConfirm}
-              disabled={!skipReason.trim()}
-              data-testid="button-confirm-skip"
-            >
-              Skip Approval
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </>
   );
 }
@@ -879,47 +793,37 @@ function CombinedPanel({
         {/* ── Decision section ── */}
         <div className="px-4 py-3 space-y-3">
 
-          {/* Group task banner */}
+          {/* Group task strip */}
           {isGroupUnclaimed && (
             <div
-              className="flex items-center justify-between gap-2 rounded-md border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/20 px-3 py-2.5"
+              className="flex items-center justify-between gap-2 rounded-md border border-amber-200 dark:border-amber-800 bg-amber-50/60 dark:bg-amber-950/20 px-3 py-1.5"
               data-testid="banner-assign"
             >
-              <div className="flex items-center gap-2 text-sm text-amber-700 dark:text-amber-400">
-                <Users className="h-4 w-4 flex-shrink-0" />
-                <span>
-                  <span className="font-medium">{task.groupName ?? "Group"}</span> — assign before submitting.
-                </span>
+              <div className="flex items-center gap-2 min-w-0">
+                <Users className="h-3.5 w-3.5 flex-shrink-0 text-amber-600 dark:text-amber-400" />
+                <div className="min-w-0">
+                  <span className="text-xs font-semibold text-amber-700 dark:text-amber-400">Group task · Unassigned</span>
+                  <span className="text-xs text-muted-foreground ml-1.5">Assign before submitting</span>
+                </div>
               </div>
               <Button
                 size="sm"
-                className="flex-shrink-0 h-8 text-sm gap-1.5"
+                variant="outline"
+                className="flex-shrink-0 h-6 text-xs px-2 border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-950/40"
                 onClick={handleAssignToMe}
                 data-testid="button-assign-to-me"
               >
-                <Hand className="h-3.5 w-3.5" />
                 Assign to me
               </Button>
             </div>
           )}
           {claimedByMe && (
             <div
-              className="flex items-center justify-between gap-2 rounded-md border border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-950/20 px-3 py-2.5"
+              className="inline-flex items-center gap-1.5 rounded-full border border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-950/20 px-2.5 py-1"
               data-testid="banner-assigned"
             >
-              <div className="flex items-center gap-2 text-sm text-green-700 dark:text-green-400">
-                <Lock className="h-4 w-4 flex-shrink-0" />
-                Assigned to me — you may submit your decision.
-              </div>
-              <Button
-                size="sm"
-                variant="ghost"
-                className="h-8 text-sm text-muted-foreground"
-                onClick={handleReturnToGroup}
-                data-testid="button-return-to-group"
-              >
-                Return to group
-              </Button>
+              <CheckCircle2 className="h-3.5 w-3.5 text-green-600 dark:text-green-400 flex-shrink-0" />
+              <span className="text-xs font-medium text-green-700 dark:text-green-400">Assigned to me</span>
             </div>
           )}
 
@@ -927,11 +831,16 @@ function CombinedPanel({
           <div className="flex items-start gap-2 text-xs text-muted-foreground rounded-md border border-border/60 bg-muted/20 px-3 py-2">
             <Info className="h-3.5 w-3.5 flex-shrink-0 mt-0.5" />
             <span>
-              {task.scope === "full_document" && "Assigned as document-level approver"}
-              {task.scope === "cost_center" && <>Assigned as <span className="font-medium text-foreground">Cost Center Owner</span> · {task.scopeCode}</>}
-              {task.scope === "gl_account" && <>Assigned as <span className="font-medium text-foreground">GL Account Owner</span> · {task.scopeCode}</>}
-              {task.scope === "project_code" && <>Assigned as <span className="font-medium text-foreground">Project Code (WBS) Owner</span> · {task.scopeCode}</>}
+              {task.scope === "full_document" && <>Approval basis: <span className="font-medium text-foreground">Specific user</span></>}
+              {task.scope === "cost_center" && <>Approval basis: <span className="font-medium text-foreground">Cost Center owner</span> · {task.scopeCode}</>}
+              {task.scope === "gl_account" && <>Approval basis: <span className="font-medium text-foreground">GL Account approval group</span> · {task.scopeCode}</>}
+              {task.scope === "project_code" && <>Approval basis: <span className="font-medium text-foreground">Project owner</span> · {task.scopeCode}</>}
               <span className="block text-muted-foreground/60 mt-0.5">Rule: {task.ruleName}</span>
+              <span className="block text-muted-foreground/80 mt-0.5">
+                {task.scope === "full_document"
+                  ? <>Approval scope: Full document · {fmtAmt(doc.totalAmount, doc.currency)}</>
+                  : <>Assigned allocation amount: {fmtAmt(task.scopeAmount ?? 0, doc.currency)} of {fmtAmt(doc.totalAmount, doc.currency)}</>}
+              </span>
             </span>
           </div>
 
@@ -1251,7 +1160,7 @@ interface ApprovalsWorkspaceProps {
 export default function ApprovalsWorkspace({ actingUserId }: ApprovalsWorkspaceProps) {
   const { state, decideTask } = useApprovalStore();
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<"all" | "full_document" | "line_scope" | "allocations">("all");
+  const [filter, setFilter] = useState<"all" | "full_document" | "allocation_split">("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const views = buildTaskViews(state, actingUserId);
@@ -1266,9 +1175,7 @@ export default function ApprovalsWorkspace({ actingUserId }: ApprovalsWorkspaceP
           ? true
           : filter === "full_document"
             ? task.scope === "full_document"
-            : filter === "line_scope"
-              ? task.scope !== "full_document"
-              : (task.protoAllocations?.length ?? 0) > 0;
+            : task.scope !== "full_document";
 
       const q = search.toLowerCase();
       const matchesSearch =
@@ -1327,7 +1234,7 @@ export default function ApprovalsWorkspace({ actingUserId }: ApprovalsWorkspaceP
             />
           </div>
           <div className="flex items-center gap-1 flex-wrap">
-            {(["all", "full_document", "line_scope", "allocations"] as const).map((f) => (
+            {(["all", "full_document", "allocation_split"] as const).map((f) => (
               <button
                 key={f}
                 onClick={() => setFilter(f)}
@@ -1338,7 +1245,7 @@ export default function ApprovalsWorkspace({ actingUserId }: ApprovalsWorkspaceP
                 }`}
                 data-testid={`filter-${f}`}
               >
-                {f === "all" ? "All" : f === "full_document" ? "Full doc" : f === "line_scope" ? "Line scope" : "Allocations"}
+                {f === "all" ? "All" : f === "full_document" ? "Full document" : "Allocation split"}
               </button>
             ))}
           </div>
