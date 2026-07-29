@@ -8,7 +8,7 @@
 |-----------|-------|
 | Version | 1.3 |
 | Last Updated | July 27, 2026 |
-| Status | Draft |
+| Status | Final |
 | Owner | AP Automation Product Team |
 
 ---
