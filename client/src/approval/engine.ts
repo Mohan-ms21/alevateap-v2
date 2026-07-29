@@ -4,7 +4,7 @@ export type ApprovalScope =
   | "full_document"
   | "cost_center"
   | "gl_account"
-  | "profit_center";
+  | "project_code";
 
 export type ChainEntryStatus = "approved" | "current" | "pending_group" | "future";
 
@@ -32,10 +32,12 @@ export interface ApprovalLine {
   id: string;
   lineNumber: number;
   description: string;
+  qty?: number;
+  unitPrice?: number;
   amount: number;
   costCenter?: string;
   glAccount?: string;
-  profitCenter?: string;
+  projectCode?: string;
 }
 
 export interface ApprovalDocument {
@@ -177,8 +179,8 @@ export function scopeLabel(task: ApprovalTask): string {
       return "Cost Center";
     case "gl_account":
       return "GL Account";
-    case "profit_center":
-      return "Profit Center";
+    case "project_code":
+      return "Project Code";
   }
 }
 
@@ -190,7 +192,7 @@ export function assignmentPillLabel(task: ApprovalTask): string {
       return `Cost Center Owner · ${task.scopeCode}`;
     case "gl_account":
       return `GL Account Owner · ${task.scopeCode}`;
-    case "profit_center":
-      return `Profit Center Owner · ${task.scopeCode}`;
+    case "project_code":
+      return `Project Code (WBS) · ${task.scopeCode}`;
   }
 }

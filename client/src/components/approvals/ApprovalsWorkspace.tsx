@@ -21,6 +21,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -45,6 +51,7 @@ import {
   MessageSquare,
   Users2,
   ChevronRight,
+  ChevronDown,
   Search,
   Hand,
   Info,
@@ -71,6 +78,7 @@ import type {
   ApprovalState,
   ApprovalTask,
   ApprovalDocument,
+  ApprovalLine,
   ChainEntry,
   ProtoAllocation,
   ProtoApprovalLevel,
@@ -325,8 +333,10 @@ function TaskCard({
         )}
       </div>
 
-      {/* Row 3: Due date */}
-      <p className="text-xs text-muted-foreground">Due {doc.dueDate}</p>
+      {/* Row 3: Dates */}
+      <p className="text-xs text-muted-foreground">
+        Inv {doc.docDate} · Due {doc.dueDate}
+      </p>
 
       {/* Row 4: Group task status badges */}
       {task.isGroupTask && (
@@ -424,9 +434,12 @@ function ProtoChainPanel({
                 )}
               </div>
 
-              {/* Assignments */}
+              {/* Assignments — for approved levels, only show who actually approved */}
               <div className="px-3 py-2.5 space-y-2">
-                {lvl.assignments.map((asgn) => (
+                {(lvl.status === "approved"
+                  ? lvl.assignments.filter((a) => a.status === "approved")
+                  : lvl.assignments
+                ).map((asgn) => (
                   <div key={asgn.id} className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <div
@@ -610,7 +623,8 @@ function MockPdfViewer({ doc }: { doc: ApprovalDocument }) {
               <tr className="border-b border-border/60">
                 <th className="text-left pb-2 font-medium text-xs uppercase tracking-wide text-muted-foreground/70 w-8">#</th>
                 <th className="text-left pb-2 font-medium text-xs uppercase tracking-wide text-muted-foreground/70">Description</th>
-                <th className="text-left pb-2 font-medium text-xs uppercase tracking-wide text-muted-foreground/70 w-24">GL / CC</th>
+                <th className="text-right pb-2 font-medium text-xs uppercase tracking-wide text-muted-foreground/70 w-10">Qty</th>
+                <th className="text-right pb-2 font-medium text-xs uppercase tracking-wide text-muted-foreground/70 w-24">Unit Price</th>
                 <th className="text-right pb-2 font-medium text-xs uppercase tracking-wide text-muted-foreground/70 w-24">Amount</th>
               </tr>
             </thead>
@@ -619,8 +633,11 @@ function MockPdfViewer({ doc }: { doc: ApprovalDocument }) {
                 <tr key={line.id} className="border-b border-border/30 last:border-0">
                   <td className="py-2.5 text-muted-foreground">{line.lineNumber}</td>
                   <td className="py-2.5 text-foreground">{line.description}</td>
-                  <td className="py-2.5 text-muted-foreground font-mono text-xs">
-                    {line.costCenter ?? line.glAccount ?? line.profitCenter ?? "—"}
+                  <td className="py-2.5 text-right text-muted-foreground tabular-nums">
+                    {line.qty ?? "—"}
+                  </td>
+                  <td className="py-2.5 text-right font-mono text-muted-foreground tabular-nums">
+                    {line.unitPrice != null ? fmtNum(line.unitPrice) : "—"}
                   </td>
                   <td className="py-2.5 text-right font-mono font-medium tabular-nums">
                     {fmtNum(line.amount)}
@@ -659,7 +676,7 @@ function CombinedPanel({
   doc: ApprovalDocument;
   onDecide: (decision: "approved" | "rejected") => void;
 }) {
-  const { claimTask, returnTaskToGroup, bypassRemaining, addProtoApprover } = useApprovalStore();
+  const { claimTask, returnTaskToGroup, addProtoApprover } = useApprovalStore();
   const { toast } = useToast();
 
   const [reason, setReason] = useState("");
@@ -674,12 +691,12 @@ function CombinedPanel({
   const [delegateTo, setDelegateTo] = useState("");
   const [delegateReason, setDelegateReason] = useState("");
 
-  const [bypassOpen, setBypassOpen] = useState(false);
-  const [bypassReason, setBypassReason] = useState("");
-
   const [addApproverOpen, setAddApproverOpen] = useState(false);
   const [newApproverName, setNewApproverName] = useState("");
   const [insertAfterLevel, setInsertAfterLevel] = useState("1");
+
+  const [chainOpen, setChainOpen] = useState(false);
+  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
 
   const claimedByMe = task.claimedByUserId != null;
   const isGroupUnclaimed = task.isGroupTask && !task.claimedByUserId;
@@ -692,41 +709,45 @@ function CombinedPanel({
   const scopeTotal = assignedLines.reduce((s, l) => s + l.amount, 0);
 
   // Build grouped accounting view — one row per CC / GL / PC, or a single row for full-doc
-  type AccountingGroup = { key: string; label: string; amount: number; lineCount: number };
+  type AccountingGroup = { key: string; label: string; amount: number; lineCount: number; lines: ApprovalLine[] };
   const accountingGroups = useMemo<AccountingGroup[]>(() => {
     const allocs = task.protoAllocations;
+    const lineKey = (line: ApprovalLine) =>
+      task.scope === "gl_account"
+        ? (line.glAccount ?? "—")
+        : task.scope === "project_code"
+          ? (line.projectCode ?? "—")
+          : (line.costCenter ?? line.glAccount ?? task.scopeCode ?? "—");
+
     if (allocs && allocs.length > 0) {
       const getKey = (a: ProtoAllocation) =>
         task.scope === "gl_account" ? (a.glAccount ?? "—") : (a.costCenter ?? a.glAccount ?? task.scopeCode ?? "—");
-      const map = new Map<string, { amount: number; count: number }>();
+      const map = new Map<string, { amount: number; count: number; lines: ApprovalLine[] }>();
       for (const a of allocs) {
         const k = getKey(a);
         const cur = map.get(k);
         if (cur) { cur.amount += a.amount; cur.count += 1; }
-        else map.set(k, { amount: a.amount, count: 1 });
+        else map.set(k, { amount: a.amount, count: 1, lines: [] });
       }
-      return Array.from(map.entries()).map(([key, v]) => ({ key, label: key, amount: v.amount, lineCount: v.count }));
+      for (const line of assignedLines) {
+        const k = lineKey(line);
+        const entry = map.get(k);
+        if (entry) entry.lines.push(line);
+      }
+      return Array.from(map.entries()).map(([key, v]) => ({ key, label: key, amount: v.amount, lineCount: v.lines.length || v.count, lines: v.lines }));
     }
     if (task.scope === "full_document") {
-      return [{ key: "full", label: "Full Invoice", amount: doc.totalAmount, lineCount: doc.lines.length }];
+      return [{ key: "full", label: "Full Invoice", amount: doc.totalAmount, lineCount: assignedLines.length, lines: assignedLines }];
     }
     return [{
       key: task.scopeCode ?? task.scope,
       label: task.scopeCode ?? task.scope,
       amount: task.scopeAmount ?? scopeTotal,
       lineCount: assignedLines.length,
+      lines: assignedLines,
     }];
-  }, [task.protoAllocations, task.scope, task.scopeCode, task.scopeAmount, doc.totalAmount, doc.lines.length, assignedLines, scopeTotal]);
+  }, [task.protoAllocations, task.scope, task.scopeCode, task.scopeAmount, doc.totalAmount, assignedLines, scopeTotal]);
 
-  const pillLabel = assignmentPillLabel(task);
-  const pillCls =
-    task.scope === "full_document"
-      ? "bg-blue-50 dark:bg-blue-950/20 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800"
-      : task.scope === "cost_center"
-        ? "bg-violet-50 dark:bg-violet-950/20 text-violet-700 dark:text-violet-400 border border-violet-200 dark:border-violet-800"
-        : task.scope === "gl_account"
-          ? "bg-teal-50 dark:bg-teal-950/20 text-teal-700 dark:text-teal-400 border border-teal-200 dark:border-teal-800"
-          : "bg-amber-50 dark:bg-amber-950/20 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800";
 
   const handleAssignToMe = () => {
     claimTask(task.id);
@@ -776,15 +797,6 @@ function CombinedPanel({
     setDelegateReason("");
   };
 
-  const handleBypassConfirm = () => {
-    if (!bypassReason.trim()) return;
-    bypassRemaining(task.id, bypassReason);
-    toast({ title: "Remaining approvals bypassed", description: "All pending and waiting approvals have been bypassed." });
-    setBypassOpen(false);
-    setBypassReason("");
-    onDecide("approved");
-  };
-
   const handleAddApproverConfirm = () => {
     if (!newApproverName.trim()) return;
     const after = parseInt(insertAfterLevel, 10);
@@ -795,59 +807,28 @@ function CombinedPanel({
     setInsertAfterLevel("1");
   };
 
-  const pendingBypassLevels = task.protoLevels?.filter(
-    (l) => l.status === "waiting" || (l.status === "active" && l.assignments.some((a) => a.status === "pending"))
-  ) ?? [];
-
   return (
     <div className="flex flex-col h-full overflow-hidden border-l flex-shrink-0" style={{ width: "28%" }}>
       {/* ── Sticky header ── */}
-      <div className="flex-shrink-0 border-b bg-background px-5 pt-4 pb-3 space-y-3">
-        {/* Row 1: Invoice + vendor + assignment pill + actions */}
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-mono text-base font-bold text-foreground">{doc.invoiceNumber}</span>
-              <span className="text-base text-muted-foreground font-medium">{doc.vendor}</span>
-            </div>
-            <div className="flex items-center gap-2 mt-0.5">
-              <span className="text-sm font-semibold tabular-nums">
-                {fmtAmt(task.scopeAmount !== undefined && task.scopeAmount !== doc.totalAmount ? task.scopeAmount : doc.totalAmount, doc.currency)}
-              </span>
-              {task.scopeAmount !== undefined && task.scopeAmount !== doc.totalAmount && (
-                <span className="text-xs text-muted-foreground tabular-nums">of {fmtAmt(doc.totalAmount, doc.currency)} total</span>
-              )}
-            </div>
-            <div className="flex items-center gap-2 mt-1 flex-wrap">
-              <div
-                className={`inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full ${pillCls}`}
-                data-testid="badge-assignment-pill"
-              >
-                {task.scope === "full_document" ? (
-                  <FileText className="h-3.5 w-3.5 flex-shrink-0" />
-                ) : (
-                  <Building2 className="h-3.5 w-3.5 flex-shrink-0" />
-                )}
-                <span className="truncate max-w-[180px]">{pillLabel}</span>
-              </div>
-              {slaBadge(task)}
-            </div>
-          </div>
+      <div className="flex-shrink-0 border-b bg-background px-4 pt-3 pb-2 space-y-2">
+        {/* Row 1: Invoice number + actions */}
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-mono text-sm font-bold text-foreground truncate">{doc.invoiceNumber}</span>
           <div className="flex items-center gap-1.5 flex-shrink-0">
             <Button
               size="sm"
               variant="outline"
-              className="h-8 text-sm gap-1.5"
+              className="h-7 text-xs gap-1"
               onClick={() => window.open(`/invoices/${doc.id}`, "_blank", "noopener,noreferrer")}
               data-testid="button-open-invoice"
             >
-              <ExternalLink className="h-3.5 w-3.5" />
+              <ExternalLink className="h-3 w-3" />
               Open
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon" className="h-8 w-8" data-testid="button-doc-actions">
-                  <MoreHorizontal className="h-4 w-4" />
+                <Button variant="outline" size="icon" className="h-7 w-7" data-testid="button-doc-actions">
+                  <MoreHorizontal className="h-3.5 w-3.5" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-48">
@@ -859,30 +840,13 @@ function CombinedPanel({
                   <Users2 className="h-4 w-4 text-muted-foreground" />
                   Delegate
                 </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setTimeout(() => setAddApproverOpen(true), 100)} className="gap-2 text-sm" data-testid="menu-add-approver">
-                  <UserPlus className="h-4 w-4 text-muted-foreground" />
-                  Add Approver
-                </DropdownMenuItem>
-                {pendingBypassLevels.length > 0 && (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      onSelect={() => setTimeout(() => setBypassOpen(true), 100)}
-                      className="gap-2 text-sm"
-                      data-testid="menu-bypass-remaining"
-                    >
-                      <FastForward className="h-4 w-4 text-muted-foreground" />
-                      Bypass Remaining Approvals
-                    </DropdownMenuItem>
-                  </>
-                )}
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
         </div>
 
-        {/* Row 2: Level progress */}
-        <div className="flex items-center gap-3">
+        {/* Row 2: Progress bar + level label + chain button */}
+        <div className="flex items-center gap-2">
           <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden">
             <div
               className="h-full bg-primary rounded-full transition-all"
@@ -890,8 +854,22 @@ function CombinedPanel({
             />
           </div>
           <span className="text-xs text-muted-foreground flex-shrink-0 tabular-nums">
-            Level {task.currentLevel} of {task.totalLevels}
+            Level {task.currentLevel}/{task.totalLevels}
           </span>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-6 w-6 flex-shrink-0 text-muted-foreground hover:text-foreground"
+                onClick={() => setChainOpen(true)}
+                data-testid="button-view-chain"
+              >
+                <GitFork className="h-3.5 w-3.5" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="left" className="text-xs">View approval chain</TooltipContent>
+          </Tooltip>
         </div>
       </div>
 
@@ -945,35 +923,85 @@ function CombinedPanel({
             </div>
           )}
 
-          {/* Accounting scope — grouped by CC / GL / PC or full-invoice */}
+          {/* Assignment reason */}
+          <div className="flex items-start gap-2 text-xs text-muted-foreground rounded-md border border-border/60 bg-muted/20 px-3 py-2">
+            <Info className="h-3.5 w-3.5 flex-shrink-0 mt-0.5" />
+            <span>
+              {task.scope === "full_document" && "Assigned as document-level approver"}
+              {task.scope === "cost_center" && <>Assigned as <span className="font-medium text-foreground">Cost Center Owner</span> · {task.scopeCode}</>}
+              {task.scope === "gl_account" && <>Assigned as <span className="font-medium text-foreground">GL Account Owner</span> · {task.scopeCode}</>}
+              {task.scope === "project_code" && <>Assigned as <span className="font-medium text-foreground">Project Code (WBS) Owner</span> · {task.scopeCode}</>}
+              <span className="block text-muted-foreground/60 mt-0.5">Rule: {task.ruleName}</span>
+            </span>
+          </div>
+
+          {/* Accounting scope — grouped by CC / GL / PC or full-invoice, expandable */}
           <div className="space-y-1.5">
             <p className="text-xs uppercase tracking-wide text-muted-foreground font-medium">
               {task.scope === "gl_account"
                 ? "GL Accounts"
-                : task.scope === "profit_center"
-                  ? "Profit Centers"
+                : task.scope === "project_code"
+                  ? "Project Codes (WBS)"
                   : task.scope === "cost_center"
                     ? "Cost Centers"
                     : "Invoice Scope"}
               {accountingGroups.length > 1 && <span className="ml-1">· {accountingGroups.length}</span>}
             </p>
-            {accountingGroups.map((group) => (
-              <div
-                key={group.key}
-                className="rounded-md border border-border bg-muted/30 px-3 py-2.5 flex items-center justify-between gap-3"
-                data-testid={`row-acct-group-${group.key}`}
-              >
-                <div className="min-w-0">
-                  <p className="text-sm font-mono font-semibold leading-tight">{group.label}</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    {group.lineCount} {group.lineCount === 1 ? "line" : "lines"}
-                  </p>
+            {accountingGroups.map((group) => {
+              const isExpanded = expandedGroups.has(group.key);
+              const toggleExpand = () =>
+                setExpandedGroups((prev) => {
+                  const next = new Set(prev);
+                  if (next.has(group.key)) next.delete(group.key); else next.add(group.key);
+                  return next;
+                });
+              return (
+                <div
+                  key={group.key}
+                  className="rounded-md border border-border bg-muted/30 overflow-hidden"
+                  data-testid={`row-acct-group-${group.key}`}
+                >
+                  {/* Group header row — clickable to expand */}
+                  <button
+                    className="w-full flex items-center justify-between gap-3 px-3 py-2.5 text-left hover:bg-muted/50 transition-colors"
+                    onClick={toggleExpand}
+                    aria-expanded={isExpanded}
+                  >
+                    <div className="min-w-0 flex items-center gap-2">
+                      {isExpanded
+                        ? <ChevronDown className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
+                        : <ChevronRight className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />}
+                      <div className="min-w-0">
+                        <p className="text-sm font-mono font-semibold leading-tight">{group.label}</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          {group.lineCount} {group.lineCount === 1 ? "line" : "lines"}
+                        </p>
+                      </div>
+                    </div>
+                    <p className="text-sm font-bold tabular-nums flex-shrink-0">
+                      {fmtAmt(group.amount, doc.currency)}
+                    </p>
+                  </button>
+
+                  {/* Expanded line items */}
+                  {isExpanded && group.lines.length > 0 && (
+                    <div className="border-t border-border/60 divide-y divide-border/40">
+                      {group.lines.map((line) => (
+                        <div key={line.id} className="flex items-start gap-2 px-3 py-2 bg-background/60">
+                          <span className="text-xs text-muted-foreground/60 tabular-nums w-4 flex-shrink-0 mt-0.5">{line.lineNumber}</span>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs text-foreground leading-snug">{line.description}</p>
+                            {doc.poRef && (
+                              <p className="text-xs text-muted-foreground/60 mt-0.5 font-mono">PO {doc.poRef}</p>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
-                <p className="text-sm font-bold tabular-nums flex-shrink-0">
-                  {fmtAmt(group.amount, doc.currency)}
-                </p>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           {/* Rejection / comment reason */}
@@ -997,24 +1025,39 @@ function CombinedPanel({
             )}
           </div>
 
-          {/* Approval chain */}
-          {task.protoLevels && task.protoLevels.length > 0 && (
-            <div className="space-y-2">
-              <p className="text-xs uppercase tracking-wide text-muted-foreground font-medium">
-                Approval Chain
-              </p>
-              <ProtoChainPanel levels={task.protoLevels} taskId={task.id} />
-            </div>
-          )}
         </div>
       </div>
 
+      {/* ── Approval chain slide-in ── */}
+      <Sheet open={chainOpen} onOpenChange={setChainOpen}>
+        <SheetContent side="right" className="w-[380px] sm:max-w-[380px] flex flex-col p-0">
+          <SheetHeader className="px-5 pt-5 pb-3 border-b flex-shrink-0">
+            <SheetTitle className="flex items-center gap-2 text-base">
+              <GitFork className="h-4 w-4 text-muted-foreground" />
+              Approval Chain
+            </SheetTitle>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              {doc.invoiceNumber} · Level {task.currentLevel} of {task.totalLevels}
+            </p>
+          </SheetHeader>
+          <div className="flex-1 overflow-y-auto px-5 py-4">
+            {task.protoLevels && task.protoLevels.length > 0 ? (
+              <ProtoChainPanel levels={task.protoLevels} taskId={task.id} />
+            ) : (
+              <div className="text-sm text-muted-foreground text-center py-8">
+                No chain detail available for this task.
+              </div>
+            )}
+          </div>
+        </SheetContent>
+      </Sheet>
+
       {/* ── Sticky footer ── */}
-      <div className="flex-shrink-0 border-t px-5 py-3">
+      <div className="flex-shrink-0 border-t px-3 py-2">
         <div className="flex items-center gap-2">
           <Button
             variant="outline"
-            className="flex-1 border-destructive/40 text-destructive text-sm h-10"
+            className="flex-1 border-destructive/40 text-destructive text-sm h-8"
             onClick={handleReject}
             disabled={!canAct}
             data-testid="button-reject"
@@ -1023,7 +1066,7 @@ function CombinedPanel({
             Reject
           </Button>
           <Button
-            className="flex-1 bg-green-600 hover:bg-green-700 text-white text-sm h-10"
+            className="flex-1 bg-green-600 hover:bg-green-700 text-white text-sm h-8"
             onClick={handleApprove}
             disabled={!canAct}
             data-testid="button-approve"
@@ -1103,64 +1146,6 @@ function CombinedPanel({
           <DialogFooter>
             <Button variant="outline" onClick={() => setDelegateOpen(false)}>Cancel</Button>
             <Button onClick={handleDelegate} disabled={!delegateTo} data-testid="button-confirm-delegate">Delegate</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* ── Bypass Remaining Approvals dialog ── */}
-      <Dialog open={bypassOpen} onOpenChange={(o) => { setBypassOpen(o); if (!o) setBypassReason(""); }}>
-        <DialogContent className="sm:max-w-md" onCloseAutoFocus={(e) => e.preventDefault()}>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <FastForward className="h-5 w-5" />
-              Bypass Remaining Approvals
-            </DialogTitle>
-            <DialogDescription>
-              {pendingBypassLevels.length > 0
-                ? `This will bypass ${pendingBypassLevels.length} level${pendingBypassLevels.length !== 1 ? "s" : ""} with pending or waiting approvals.`
-                : "Bypass all remaining pending and waiting approvals."}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 py-2">
-            <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/30 px-3 py-2 text-sm text-amber-800 dark:text-amber-300">
-              <AlertTriangle className="h-4 w-4 mt-0.5 flex-shrink-0" />
-              Bypassing required approvals will generate an exception and require a business justification.
-            </div>
-            {pendingBypassLevels.length > 0 && (
-              <div className="space-y-1">
-                <Label className="text-sm text-muted-foreground">Levels to be bypassed</Label>
-                <div className="rounded-md border divide-y">
-                  {pendingBypassLevels.map((lvl) => (
-                    <div key={lvl.level} className="px-3 py-2 flex items-center justify-between">
-                      <span className="text-sm font-medium">Level {lvl.level}</span>
-                      <span className="text-sm text-muted-foreground">
-                        {lvl.assignments.map((a) => a.assigneeName).join(", ")}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-            <div className="space-y-1.5">
-              <Label>Business Justification <span className="text-destructive">*</span></Label>
-              <Textarea
-                placeholder="Explain why remaining approvals are being bypassed..."
-                className="min-h-[80px] resize-none text-sm"
-                value={bypassReason}
-                onChange={(e) => setBypassReason(e.target.value)}
-                data-testid="textarea-bypass-reason"
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => { setBypassOpen(false); setBypassReason(""); }}>Cancel</Button>
-            <Button
-              onClick={handleBypassConfirm}
-              disabled={!bypassReason.trim()}
-              data-testid="button-confirm-bypass"
-            >
-              Bypass Remaining Approvals
-            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

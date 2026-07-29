@@ -30,10 +30,10 @@ const EXISTING_DOCS: ApprovalState["documents"] = [
     dueDate: "2026-07-31",
     poRef: "PO-1002",
     lines: [
-      { id: "l1", lineNumber: 1, description: "HVAC service",       amount: 12000, costCenter: "CC-1000" },
-      { id: "l2", lineNumber: 2, description: "Cleaning contract",  amount:  8500, costCenter: "CC-2000" },
-      { id: "l3", lineNumber: 3, description: "Signage",            amount: 14500, costCenter: "CC-3000" },
-      { id: "l4", lineNumber: 4, description: "Cabling",            amount:  7000, costCenter: "CC-1000" },
+      { id: "l1", lineNumber: 1, description: "HVAC preventive maintenance – Q3 service visit",  qty: 1,  unitPrice: 12000, amount: 12000, costCenter: "CC-1000" },
+      { id: "l2", lineNumber: 2, description: "Commercial cleaning contract – 4 weeks",          qty: 4,  unitPrice:  2125, amount:  8500, costCenter: "CC-2000" },
+      { id: "l3", lineNumber: 3, description: "Exterior signage fabrication & installation",     qty: 1,  unitPrice: 14500, amount: 14500, costCenter: "CC-3000" },
+      { id: "l4", lineNumber: 4, description: "Structured cabling – Cat6A, 48-port patch panel", qty: 1,  unitPrice:  7000, amount:  7000, costCenter: "CC-1000" },
     ],
   },
   {
@@ -48,11 +48,11 @@ const EXISTING_DOCS: ApprovalState["documents"] = [
     dueDate: "2026-07-31",
     poRef: "PO-1003",
     lines: [
-      { id: "l10", lineNumber: 1, description: "Facilities management – CC-1000", amount: 42100, costCenter: "CC-1000" },
-      { id: "l11", lineNumber: 2, description: "Facilities management – CC-2000", amount: 31400, costCenter: "CC-2000" },
-      { id: "l12", lineNumber: 3, description: "Maintenance reserve",             amount: 25200, costCenter: "CC-1000" },
-      { id: "l13", lineNumber: 4, description: "Site operations – CC-3000",       amount: 19800, costCenter: "CC-3000" },
-      { id: "l14", lineNumber: 5, description: "Admin overhead",                  amount: 14550, costCenter: "CC-4000" },
+      { id: "l10", lineNumber: 1, description: "Integrated facilities management – North Campus",   qty: 1, unitPrice: 42100, amount: 42100, costCenter: "CC-1000" },
+      { id: "l11", lineNumber: 2, description: "Integrated facilities management – South Campus",   qty: 1, unitPrice: 31400, amount: 31400, costCenter: "CC-2000" },
+      { id: "l12", lineNumber: 3, description: "Planned maintenance reserve – Q3/Q4",               qty: 1, unitPrice: 25200, amount: 25200, costCenter: "CC-1000" },
+      { id: "l13", lineNumber: 4, description: "Site operations & security staffing",               qty: 3, unitPrice:  6600, amount: 19800, costCenter: "CC-3000" },
+      { id: "l14", lineNumber: 5, description: "Contract administration & reporting fee",           qty: 1, unitPrice: 14550, amount: 14550, costCenter: "CC-4000" },
     ],
   },
   {
@@ -67,11 +67,11 @@ const EXISTING_DOCS: ApprovalState["documents"] = [
     dueDate: "2026-07-31",
     poRef: "PO-1004",
     lines: [
-      { id: "l20", lineNumber: 1, description: "Repair A", amount: 5000, costCenter: "CC-1000" },
-      { id: "l21", lineNumber: 2, description: "Repair B", amount: 5000, costCenter: "CC-1000" },
-      { id: "l22", lineNumber: 3, description: "Repair C", amount: 5000, costCenter: "CC-1000" },
-      { id: "l23", lineNumber: 4, description: "Repair D", amount: 5000, costCenter: "CC-1000" },
-      { id: "l24", lineNumber: 5, description: "Repair E", amount: 5000, costCenter: "CC-1000" },
+      { id: "l20", lineNumber: 1, description: "Emergency roof repair – Building A",           qty: 1, unitPrice: 5000, amount: 5000, costCenter: "CC-1000" },
+      { id: "l21", lineNumber: 2, description: "Plumbing repair & pipe replacement",           qty: 1, unitPrice: 5000, amount: 5000, costCenter: "CC-1000" },
+      { id: "l22", lineNumber: 3, description: "Electrical fault rectification – 3rd floor",  qty: 1, unitPrice: 5000, amount: 5000, costCenter: "CC-1000" },
+      { id: "l23", lineNumber: 4, description: "HVAC compressor unit replacement",             qty: 1, unitPrice: 5000, amount: 5000, costCenter: "CC-1000" },
+      { id: "l24", lineNumber: 5, description: "Fire suppression system inspection & repair",  qty: 1, unitPrice: 5000, amount: 5000, costCenter: "CC-1000" },
     ],
   },
   {
@@ -86,10 +86,10 @@ const EXISTING_DOCS: ApprovalState["documents"] = [
     dueDate: "2026-07-31",
     poRef: "PO-1011",
     lines: [
-      { id: "l30", lineNumber: 1, description: "Engineering design – PC-100",  amount: 34000, profitCenter: "PC-100" },
-      { id: "l31", lineNumber: 2, description: "Project management – PC-200",  amount: 28000, profitCenter: "PC-200" },
-      { id: "l32", lineNumber: 3, description: "Quality assurance – PC-200",   amount: 14500, profitCenter: "PC-200" },
-      { id: "l33", lineNumber: 4, description: "Documentation – PC-100",       amount: 12000, profitCenter: "PC-100" },
+      { id: "l30", lineNumber: 1, description: "Structural engineering design & drawings",    qty: 1,   unitPrice: 34000, amount: 34000, projectCode: "WBS-100" },
+      { id: "l31", lineNumber: 2, description: "Project management – 14 weeks",               qty: 14,  unitPrice:  2000, amount: 28000, projectCode: "WBS-200" },
+      { id: "l32", lineNumber: 3, description: "Quality assurance & testing services",        qty: 1,   unitPrice: 14500, amount: 14500, projectCode: "WBS-200" },
+      { id: "l33", lineNumber: 4, description: "Technical documentation & handover pack",     qty: 1,   unitPrice: 12000, amount: 12000, projectCode: "WBS-100" },
     ],
   },
   {
@@ -104,9 +104,9 @@ const EXISTING_DOCS: ApprovalState["documents"] = [
     dueDate: "2026-07-31",
     poRef: "PO-1012",
     lines: [
-      { id: "l40", lineNumber: 1, description: "Software licences",    amount: 15000, glAccount: "GL-6100" },
-      { id: "l41", lineNumber: 2, description: "Cloud hosting",         amount:  8000, glAccount: "GL-6200" },
-      { id: "l42", lineNumber: 3, description: "Support & maintenance", amount: 12000, glAccount: "GL-6100" },
+      { id: "l40", lineNumber: 1, description: "Enterprise software licence – 12 months",     qty: 1,  unitPrice: 15000, amount: 15000, glAccount: "GL-6100" },
+      { id: "l41", lineNumber: 2, description: "Cloud infrastructure hosting – annual plan",  qty: 12, unitPrice:   667, amount:  8000, glAccount: "GL-6200" },
+      { id: "l42", lineNumber: 3, description: "Technical support & maintenance contract",    qty: 1,  unitPrice: 12000, amount: 12000, glAccount: "GL-6100" },
     ],
   },
   {
@@ -121,8 +121,8 @@ const EXISTING_DOCS: ApprovalState["documents"] = [
     dueDate: "2026-07-31",
     poRef: "PO-1029",
     lines: [
-      { id: "l50", lineNumber: 1, description: "Site preparation", amount: 28000, costCenter: "CC-1000" },
-      { id: "l51", lineNumber: 2, description: "Structural work",  amount: 39500, costCenter: "CC-2000" },
+      { id: "l50", lineNumber: 1, description: "Site preparation & earthworks",         qty: 1, unitPrice: 28000, amount: 28000, costCenter: "CC-1000" },
+      { id: "l51", lineNumber: 2, description: "Structural steelwork & concrete works", qty: 1, unitPrice: 39500, amount: 39500, costCenter: "CC-2000" },
     ],
   },
   {
@@ -137,8 +137,8 @@ const EXISTING_DOCS: ApprovalState["documents"] = [
     dueDate: "2026-07-31",
     poRef: "PO-1030",
     lines: [
-      { id: "l60", lineNumber: 1, description: "Factory expansion",       amount: 67000, costCenter: "CC-1000" },
-      { id: "l61", lineNumber: 2, description: "Equipment installation",  amount: 28000, costCenter: "CC-4000" },
+      { id: "l60", lineNumber: 1, description: "Factory hall extension – phase 2 construction",  qty: 1, unitPrice: 67000, amount: 67000, costCenter: "CC-1000" },
+      { id: "l61", lineNumber: 2, description: "Production line equipment installation",         qty: 1, unitPrice: 28000, amount: 28000, costCenter: "CC-4000" },
     ],
   },
 ];
@@ -158,9 +158,9 @@ const PROTO_DOCS: ApprovalState["documents"] = [
     dueDate: "2026-08-09",
     poRef: "PO-APP-001",
     lines: [
-      { id: "a001-l1", lineNumber: 1, description: "Enterprise licence (annual)",   amount: 15000, glAccount: "GL-6100" },
-      { id: "a001-l2", lineNumber: 2, description: "Professional services",         amount:  8500, glAccount: "GL-6200" },
-      { id: "a001-l3", lineNumber: 3, description: "Training & onboarding package", amount:  5000, glAccount: "GL-6300" },
+      { id: "a001-l1", lineNumber: 1, description: "Enterprise platform licence – 12 months",      qty: 1, unitPrice: 15000, amount: 15000, glAccount: "GL-6100" },
+      { id: "a001-l2", lineNumber: 2, description: "Professional services – implementation, 5 days", qty: 5, unitPrice:  1700, amount:  8500, glAccount: "GL-6200" },
+      { id: "a001-l3", lineNumber: 3, description: "User training & onboarding workshop",           qty: 2, unitPrice:  2500, amount:  5000, glAccount: "GL-6300" },
     ],
   },
 
@@ -177,8 +177,8 @@ const PROTO_DOCS: ApprovalState["documents"] = [
     dueDate: "2026-08-10",
     poRef: "PO-APP-002",
     lines: [
-      { id: "a002-l1", lineNumber: 1, description: "Office equipment batch",  amount: 10000, costCenter: "CC-1000" },
-      { id: "a002-l2", lineNumber: 2, description: "IT peripherals",          amount:  5000, costCenter: "CC-1000" },
+      { id: "a002-l1", lineNumber: 1, description: "Ergonomic workstation package – 20 units",  qty: 20, unitPrice:  500, amount: 10000, costCenter: "CC-1000" },
+      { id: "a002-l2", lineNumber: 2, description: "IT peripherals – keyboards, mice, headsets", qty: 50, unitPrice:  100, amount:  5000, costCenter: "CC-1000" },
     ],
   },
 
@@ -195,8 +195,8 @@ const PROTO_DOCS: ApprovalState["documents"] = [
     dueDate: "2026-08-11",
     poRef: "PO-APP-003",
     lines: [
-      { id: "a003-l1", lineNumber: 1, description: "Production materials A",  amount:  8000, costCenter: "CC-1000" },
-      { id: "a003-l2", lineNumber: 2, description: "Production materials B",  amount:  9000, costCenter: "CC-2000" },
+      { id: "a003-l1", lineNumber: 1, description: "Stainless steel sheet stock – 2mm grade 304",  qty: 200, unitPrice:  40, amount:  8000, costCenter: "CC-1000" },
+      { id: "a003-l2", lineNumber: 2, description: "Precision machined components – batch 47",    qty:  90, unitPrice: 100, amount:  9000, costCenter: "CC-2000" },
     ],
   },
 
@@ -213,7 +213,7 @@ const PROTO_DOCS: ApprovalState["documents"] = [
     dueDate: "2026-08-12",
     poRef: "PO-APP-004",
     lines: [
-      { id: "a004-l1", lineNumber: 1, description: "Systems integration work", amount: 9500, costCenter: "CC-1000" },
+      { id: "a004-l1", lineNumber: 1, description: "Systems integration & API development – 5 days", qty: 5, unitPrice: 1900, amount: 9500, costCenter: "CC-1000" },
     ],
   },
 
@@ -230,8 +230,8 @@ const PROTO_DOCS: ApprovalState["documents"] = [
     dueDate: "2026-08-13",
     poRef: "PO-APP-005",
     lines: [
-      { id: "a005-l1", lineNumber: 1, description: "Import freight charges",  amount:  8000, costCenter: "CC-1000" },
-      { id: "a005-l2", lineNumber: 2, description: "Customs & handling fees", amount:  5000, costCenter: "CC-3000" },
+      { id: "a005-l1", lineNumber: 1, description: "Ocean freight – FCL container, origin to port",  qty: 2, unitPrice: 4000, amount:  8000, costCenter: "CC-1000" },
+      { id: "a005-l2", lineNumber: 2, description: "Customs clearance, duties & port handling",      qty: 1, unitPrice: 5000, amount:  5000, costCenter: "CC-3000" },
     ],
   },
 
@@ -248,9 +248,9 @@ const PROTO_DOCS: ApprovalState["documents"] = [
     dueDate: "2026-08-14",
     poRef: "PO-APP-006",
     lines: [
-      { id: "a006-l1", lineNumber: 1, description: "Consulting services Q3",   amount: 25000, costCenter: "CC-1000" },
-      { id: "a006-l2", lineNumber: 2, description: "Project management fees",  amount: 12000, costCenter: "CC-2000" },
-      { id: "a006-l3", lineNumber: 3, description: "Travel & expenses",        amount:  8000, costCenter: "CC-3000" },
+      { id: "a006-l1", lineNumber: 1, description: "Strategy consulting – Q3 engagement, 10 days",  qty: 10, unitPrice: 2500, amount: 25000, costCenter: "CC-1000" },
+      { id: "a006-l2", lineNumber: 2, description: "Project management & coordination fee",          qty:  6, unitPrice: 2000, amount: 12000, costCenter: "CC-2000" },
+      { id: "a006-l3", lineNumber: 3, description: "Travel, subsistence & out-of-pocket expenses",  qty:  1, unitPrice: 8000, amount:  8000, costCenter: "CC-3000" },
     ],
   },
 
@@ -267,8 +267,8 @@ const PROTO_DOCS: ApprovalState["documents"] = [
     dueDate: "2026-08-15",
     poRef: "PO-APP-007",
     lines: [
-      { id: "a007-l1", lineNumber: 1, description: "Freight forwarding",      amount: 12500, costCenter: "CC-1000" },
-      { id: "a007-l2", lineNumber: 2, description: "Warehousing & storage",   amount: 10000, costCenter: "CC-2000" },
+      { id: "a007-l1", lineNumber: 1, description: "Air freight forwarding – express, 2,500 kg",  qty: 2500, unitPrice:  5, amount: 12500, costCenter: "CC-1000" },
+      { id: "a007-l2", lineNumber: 2, description: "Bonded warehousing & pick-and-pack – 4 weeks", qty:    4, unitPrice: 2500, amount: 10000, costCenter: "CC-2000" },
     ],
   },
 
@@ -285,8 +285,8 @@ const PROTO_DOCS: ApprovalState["documents"] = [
     dueDate: "2026-08-16",
     poRef: "PO-APP-008",
     lines: [
-      { id: "a008-l1", lineNumber: 1, description: "Industrial equipment",     amount: 35000, costCenter: "CC-1000" },
-      { id: "a008-l2", lineNumber: 2, description: "Installation & commissioning", amount: 20000, costCenter: "CC-2000" },
+      { id: "a008-l1", lineNumber: 1, description: "CNC milling centre – model SR-7, incl. tooling",  qty: 1, unitPrice: 35000, amount: 35000, costCenter: "CC-1000" },
+      { id: "a008-l2", lineNumber: 2, description: "On-site installation, commissioning & operator training", qty: 1, unitPrice: 20000, amount: 20000, costCenter: "CC-2000" },
     ],
   },
 
@@ -303,8 +303,8 @@ const PROTO_DOCS: ApprovalState["documents"] = [
     dueDate: "2026-08-17",
     poRef: "PO-APP-009",
     lines: [
-      { id: "a009-l1", lineNumber: 1, description: "Raw materials batch A",  amount: 22000, costCenter: "CC-1000" },
-      { id: "a009-l2", lineNumber: 2, description: "Raw materials batch B",  amount: 16000, costCenter: "CC-2000" },
+      { id: "a009-l1", lineNumber: 1, description: "High-density polyethylene resin – 11 tonnes",  qty: 11, unitPrice: 2000, amount: 22000, costCenter: "CC-1000" },
+      { id: "a009-l2", lineNumber: 2, description: "Aluminium alloy billet stock – 8 tonnes",      qty:  8, unitPrice: 2000, amount: 16000, costCenter: "CC-2000" },
     ],
   },
 
@@ -321,8 +321,8 @@ const PROTO_DOCS: ApprovalState["documents"] = [
     dueDate: "2026-08-18",
     poRef: "PO-APP-010",
     lines: [
-      { id: "a010-l1", lineNumber: 1, description: "Network infrastructure",  amount: 12000, glAccount: "GL-6100" },
-      { id: "a010-l2", lineNumber: 2, description: "Security appliances",     amount:  7500, glAccount: "GL-6200" },
+      { id: "a010-l1", lineNumber: 1, description: "Managed network switch stack – 48-port, 10GbE uplinks",  qty:  3, unitPrice: 4000, amount: 12000, glAccount: "GL-6100" },
+      { id: "a010-l2", lineNumber: 2, description: "Next-generation firewall appliance – 3-year licence",    qty:  1, unitPrice: 7500, amount:  7500, glAccount: "GL-6200" },
     ],
   },
 
@@ -339,7 +339,7 @@ const PROTO_DOCS: ApprovalState["documents"] = [
     dueDate: "2026-08-19",
     poRef: "PO-APP-011",
     lines: [
-      { id: "a011-l1", lineNumber: 1, description: "Strategy consulting",     amount: 11000, costCenter: "CC-1000" },
+      { id: "a011-l1", lineNumber: 1, description: "Strategic advisory – market entry assessment, 5.5 days", qty: 5.5, unitPrice: 2000, amount: 11000, costCenter: "CC-1000" },
     ],
   },
 
@@ -356,8 +356,8 @@ const PROTO_DOCS: ApprovalState["documents"] = [
     dueDate: "2026-08-20",
     poRef: "PO-APP-012",
     lines: [
-      { id: "a012-l1", lineNumber: 1, description: "Energy audit services",   amount: 15000, costCenter: "CC-1000" },
-      { id: "a012-l2", lineNumber: 2, description: "Sustainability report",   amount: 10000, costCenter: "CC-2000" },
+      { id: "a012-l1", lineNumber: 1, description: "ISO 50001 energy audit & gap analysis",           qty: 1, unitPrice: 15000, amount: 15000, costCenter: "CC-1000" },
+      { id: "a012-l2", lineNumber: 2, description: "Annual sustainability & ESG disclosure report",   qty: 1, unitPrice: 10000, amount: 10000, costCenter: "CC-2000" },
     ],
   },
 ];
@@ -386,6 +386,24 @@ const EXISTING_MC_TASKS: ApprovalTask[] = [
       { label: "JK", name: "James Kwon",    status: "approved", timestamp: "2026-07-19 16:02" },
       { label: "MC", name: "You",           status: "current" },
     ],
+    protoLevels: [
+      { level: 1, status: "approved", assignments: [{ id: "e1002-l1", assigneeName: "Diane Park",    assigneeInitials: "DP", status: "approved", timestamp: "2026-07-14 09:10" }] },
+      { level: 2, status: "approved", assignments: [
+          { id: "e1002-l2a", assigneeName: "Tom Martinez",  assigneeInitials: "TM", status: "approved", timestamp: "2026-07-15 11:30" },
+          { id: "e1002-l2b", assigneeName: "Lisa Miller",   assigneeInitials: "LM", status: "pending" },
+        ] },
+      { level: 3, status: "approved", assignments: [{ id: "e1002-l3", assigneeName: "Olivia Garcia", assigneeInitials: "OG", status: "approved", timestamp: "2026-07-16 14:05" }] },
+      { level: 4, status: "approved", assignments: [{ id: "e1002-l4", assigneeName: "Robert Kim",    assigneeInitials: "RK", status: "approved", timestamp: "2026-07-17 10:20" }] },
+      { level: 5, status: "approved", assignments: [
+          { id: "e1002-l5a", assigneeName: "James Kwon",    assigneeInitials: "JK", status: "approved", timestamp: "2026-07-18 15:45" },
+          { id: "e1002-l5b", assigneeName: "Diane Park",    assigneeInitials: "DP", status: "pending" },
+        ] },
+      { level: 6, status: "approved", assignments: [{ id: "e1002-l6", assigneeName: "Tom Martinez",  assigneeInitials: "TM", status: "approved", timestamp: "2026-07-19 16:02" }] },
+      { level: 7, status: "active",   assignments: [
+          { id: "e1002-l7a", assigneeName: "Michael Chen",  assigneeInitials: "MC", status: "pending", isRequired: true },
+          { id: "e1002-l7b", assigneeName: "Finance Manager", assigneeInitials: "FM", status: "pending", isRequired: false },
+        ] },
+    ] as ProtoApprovalLevel[],
   },
 
   // 2. Cost Center scope — group task with MC at level 1, Level 2 pending
@@ -406,6 +424,10 @@ const EXISTING_MC_TASKS: ApprovalTask[] = [
       { label: "MC", name: "You", status: "current" },
       { label: "Level 2", name: "Pending next level", status: "future" },
     ],
+    protoLevels: [
+      { level: 1, status: "active",   assignments: [{ id: "e1003-l1", assigneeName: "Michael Chen",     assigneeInitials: "MC", status: "pending", isRequired: true }] },
+      { level: 2, status: "waiting",  assignments: [{ id: "e1003-l2", assigneeName: "Jennifer Martinez", assigneeInitials: "JM", status: "waiting", isRequired: true }] },
+    ] as ProtoApprovalLevel[],
     assignedLineIds: ["l10", "l12"],
     scopeAmount: 98700,
   },
@@ -427,6 +449,9 @@ const EXISTING_MC_TASKS: ApprovalTask[] = [
     chain: [
       { label: "MC", name: "You", status: "current" },
     ],
+    protoLevels: [
+      { level: 1, status: "active", assignments: [{ id: "e1004-l1", assigneeName: "Michael Chen", assigneeInitials: "MC", status: "pending", isRequired: true }] },
+    ] as ProtoApprovalLevel[],
     assignedLineIds: ["l20", "l21", "l22", "l23", "l24"],
     scopeAmount: 25000,
   },
@@ -435,8 +460,8 @@ const EXISTING_MC_TASKS: ApprovalTask[] = [
   {
     id: "t-1011",
     documentId: "doc-1011",
-    scope: "profit_center",
-    scopeCode: "PC-200",
+    scope: "project_code",
+    scopeCode: "WBS-200",
     scopeOwnerLabel: "Michael Chen",
     assignedToUserId: "mc",
     isGroupTask: true,
@@ -449,6 +474,10 @@ const EXISTING_MC_TASKS: ApprovalTask[] = [
       { label: "MC", name: "You", status: "current" },
       { label: "Level 2", name: "Pending next level", status: "future" },
     ],
+    protoLevels: [
+      { level: 1, status: "active",  assignments: [{ id: "e1011-l1", assigneeName: "Michael Chen",  assigneeInitials: "MC", status: "pending", isRequired: true }] },
+      { level: 2, status: "waiting", assignments: [{ id: "e1011-l2", assigneeName: "Robert Kim",    assigneeInitials: "RK", status: "waiting", isRequired: true }] },
+    ] as ProtoApprovalLevel[],
     assignedLineIds: ["l31", "l32"],
     scopeAmount: 42500,
   },
@@ -470,6 +499,9 @@ const EXISTING_MC_TASKS: ApprovalTask[] = [
     chain: [
       { label: "MC", name: "You", status: "current" },
     ],
+    protoLevels: [
+      { level: 1, status: "active", assignments: [{ id: "e1012a-l1", assigneeName: "Michael Chen", assigneeInitials: "MC", status: "pending", isRequired: true }] },
+    ] as ProtoApprovalLevel[],
     assignedLineIds: ["l40", "l42"],
     scopeAmount: 27000,
   },
@@ -491,6 +523,17 @@ const EXISTING_MC_TASKS: ApprovalTask[] = [
       { label: "OG", name: "Olivia Garcia", status: "approved", timestamp: "2026-07-19 16:02" },
       { label: "MC", name: "You",           status: "current" },
     ],
+    protoLevels: [
+      { level: 1, status: "approved", assignments: [
+          { id: "e1029-l1a", assigneeName: "Diane Park",    assigneeInitials: "DP", status: "approved", timestamp: "2026-07-19 09:15" },
+          { id: "e1029-l1b", assigneeName: "Tom Martinez",  assigneeInitials: "TM", status: "pending" },
+        ] },
+      { level: 2, status: "approved", assignments: [{ id: "e1029-l2", assigneeName: "Olivia Garcia", assigneeInitials: "OG", status: "approved", timestamp: "2026-07-19 14:30" }] },
+      { level: 3, status: "active",   assignments: [
+          { id: "e1029-l3a", assigneeName: "Michael Chen",  assigneeInitials: "MC", status: "pending", isRequired: true },
+          { id: "e1029-l3b", assigneeName: "Robert Kim",    assigneeInitials: "RK", status: "pending", isRequired: true },
+        ] },
+    ] as ProtoApprovalLevel[],
   },
 
   // 7. Full doc — group task UNCLAIMED, Level 3/3
@@ -510,6 +553,20 @@ const EXISTING_MC_TASKS: ApprovalTask[] = [
       { label: "OG", name: "Olivia Garcia", status: "approved", timestamp: "2026-07-19 16:02" },
       { label: "MC", name: "You",           status: "current" },
     ],
+    protoLevels: [
+      { level: 1, status: "approved", assignments: [
+          { id: "e1030-l1a", assigneeName: "Diane Park",    assigneeInitials: "DP", status: "approved", timestamp: "2026-07-19 09:20" },
+          { id: "e1030-l1b", assigneeName: "Lisa Miller",   assigneeInitials: "LM", status: "pending" },
+        ] },
+      { level: 2, status: "approved", assignments: [
+          { id: "e1030-l2a", assigneeName: "Olivia Garcia", assigneeInitials: "OG", status: "approved", timestamp: "2026-07-19 14:45" },
+          { id: "e1030-l2b", assigneeName: "James Kwon",    assigneeInitials: "JK", status: "pending" },
+        ] },
+      { level: 3, status: "active",   assignments: [
+          { id: "e1030-l3a", assigneeName: "Michael Chen",  assigneeInitials: "MC", status: "pending", isRequired: true },
+          { id: "e1030-l3b", assigneeName: "Finance Manager", assigneeInitials: "FM", status: "pending", isRequired: true },
+        ] },
+    ] as ProtoApprovalLevel[],
   },
 ];
 
@@ -828,14 +885,16 @@ const PROTO_MC_TASKS: ApprovalTask[] = [
         level: 1,
         status: "approved",
         assignments: [
-          { id: "a006-asgn-1", assigneeName: "Sarah Chen", assigneeInitials: "SC", status: "approved", timestamp: "2026-07-18 10:00" },
+          { id: "a006-asgn-1a", assigneeName: "Sarah Chen",   assigneeInitials: "SC", status: "approved", timestamp: "2026-07-18 10:00" },
+          { id: "a006-asgn-1b", assigneeName: "Diane Park",   assigneeInitials: "DP", status: "pending" },
         ],
       },
       {
         level: 2,
         status: "active",
         assignments: [
-          { id: "a006-asgn-2", assigneeName: "Michael Chen", assigneeInitials: "MC", status: "pending", isRequired: true },
+          { id: "a006-asgn-2a", assigneeName: "Michael Chen", assigneeInitials: "MC", status: "pending", isRequired: true },
+          { id: "a006-asgn-2b", assigneeName: "Tom Martinez", assigneeInitials: "TM", status: "pending", isRequired: false },
         ],
       },
       {
