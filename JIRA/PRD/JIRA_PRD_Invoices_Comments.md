@@ -9,18 +9,18 @@
 | Feature Name | Invoices — Comments & Messaging |
 | Epic Reference | AP2.0-EPIC-Invoices-Comments (JIRA/Epic/JIRA_EPIC_Invoices_Comments.md) |
 | Prototype Reference | https://workspace.mohanrajasivaku.replit.app/invoices |
-| PRD Version | v1.3 |
+| PRD Version | v1.4 |
 | Author | Product Owner |
 | Approved by | Mohan |
-| Status | Draft |
-| Date | July 27, 2026 |
+| Status | Final |
+| Date | July 29, 2026 |
 | Engineering Counterpart | Kaushal |
 
 ---
 
 ## Section 1 — Feature Overview
 
-The Comments feature provides structured, in-context communication on individual invoices within Alevate AP. It lives in the Comments tab of the Invoice Detail page. All comments are a single unified type — visible to all Alevate users with access to the invoice. Comments are displayed in a single feed ordered newest first, with the 4 most recent shown by default; a **"Show N more comments"** / **"Show fewer comments"** toggle reveals the rest when there are more than 4. The composer supports **@mentions** with a search-as-you-type user picker that inserts the tagged user's **full name** (e.g. `@John Smith`). Threaded replies allow organised back-and-forth within a conversation thread — replies are collapsed by default and expandable with a **"Show N replies"** toggle; users can reply to any reply at any depth (recursive threading); the reply composer also supports @mentions. All comments are timestamped, attributed, and recorded in the invoice's audit trail, making the Comments feature both a communication tool and a compliance record.
+The Comments feature provides structured, in-context communication on individual invoices within Alevate AP. It lives in the Comments tab of the Invoice Detail page. All comments are a single unified type — visible to all Alevate users with access to the invoice. Comments are displayed in a single feed ordered newest first, with the 4 most recent shown by default; a **"Show N more comments"** / **"Show fewer comments"** toggle reveals the rest when there are more than 4. The composer supports **@mentions** with a search-as-you-type user picker that inserts the tagged user's **full name** (e.g. `@John Smith`). Threaded replies allow organised back-and-forth within a conversation thread — replies are collapsed by default and expandable with a **"Show N replies"** toggle; users can reply to any existing reply, and all replies (regardless of which reply was clicked) appear at a single flat indentation level beneath the parent comment; the reply composer also supports @mentions. All comments are timestamped, attributed, and recorded in the invoice's audit trail, making the Comments feature both a communication tool and a compliance record.
 
 ---
 
@@ -89,7 +89,7 @@ The Comments feature provides structured, in-context communication on individual
 
 ### Flow 3 — Threaded Replies
 
-**Requirement:** Users can reply directly to any existing comment or to any existing reply at any depth, creating a recursive thread. Replies are visually indented beneath their parent and are collapsed by default. The reply composer supports @mentions identically to the main composer. After posting a reply, the parent thread auto-expands to reveal it.
+**Requirement:** Users can reply to any existing comment or to any existing reply. All replies — including replies to replies — appear at a single flat indentation level beneath the parent comment. Replies are collapsed by default. The reply composer supports @mentions identically to the main composer. After posting a reply, the parent thread auto-expands to reveal it.
 
 **Flow Steps:**
 
@@ -97,11 +97,11 @@ The Comments feature provides structured, in-context communication on individual
 2. User clicks "Reply" on that comment — a reply composer opens inline, indented beneath the comment.
 3. The reply composer supports @mentions. User types "@" — the user-picker dropdown appears. User selects "John Smith." The text field shows `@John Smith — confirmed with vendor, new rate applies. Updating unit price now.`
 4. User submits — the parent comment's reply thread auto-expands. The reply appears indented beneath Maria's comment with: author avatar, full name, timestamp, and the reply body with `@John Smith` highlighted as a single token. A "Hide replies" toggle now appears on Maria's comment.
-5. A second user adds another reply to the same comment — it stacks beneath the first reply in chronological order.
-6. User hovers over an existing reply — a Reply button appears. User clicks it, opens a nested reply composer, and submits — the new reply is indented one level deeper and the parent reply's thread auto-expands.
+5. A second user adds another reply to the same comment — it stacks beneath the first reply in chronological order at the same indentation level.
+6. User hovers over an existing reply — a Reply button appears. User clicks it and submits a reply to that reply — the new reply appears at the same flat indentation level as all other replies beneath Maria's comment (not nested deeper). The parent thread auto-expands to show it.
 
 **Prototype Reference:**
-- Version: v1.3 — July 27, 2026
+- Version: v1.4 — July 29, 2026
 - URL: https://workspace.mohanrajasivaku.replit.app/invoices
 
 ---
@@ -148,9 +148,9 @@ The Comments feature provides structured, in-context communication on individual
 
 - [ ] Clicking "Reply" on a comment opens a reply composer inline beneath that comment.
 - [ ] The reply composer supports @mentions identically to the main composer — typing "@" opens the user-picker dropdown and selecting a user inserts the full `@First Last` mention.
-- [ ] Submitted replies are visually indented beneath the parent comment. Multiple replies stack in chronological order under the parent (oldest reply first).
-- [ ] Replies are collapsed by default. A "Show N replies" / "Hide replies" toggle appears on any comment or reply that has at least one reply.
-- [ ] The Reply action is available on every reply at any depth — hovering a reply reveals its Reply button. Clicking it opens an inline composer nested beneath that reply; the submitted reply is indented one level deeper.
+- [ ] Submitted replies are visually indented beneath the parent comment. All replies — including replies to replies — appear at the same flat indentation level under the parent comment. Multiple replies stack in chronological order (oldest reply first).
+- [ ] Replies are collapsed by default. A "Show N replies" / "Hide replies" toggle appears on any comment that has at least one reply. N reflects the total count of all replies in the thread (including replies to replies), not only direct replies.
+- [ ] The Reply action is available on every reply — hovering a reply reveals its Reply button. Clicking it opens an inline composer. The submitted reply is appended to the parent comment's flat reply list at the same indentation level as all other replies; it is never nested deeper.
 - [ ] After a reply is posted, the parent thread auto-expands so the new reply is immediately visible without a manual expand step.
 
 ### Audit Trail Integration
@@ -218,8 +218,9 @@ The Comments feature provides structured, in-context communication on individual
 | v1.1 | July 24, 2026 | https://workspace.mohanrajasivaku.replit.app/invoices | Prototype updates: (1) Removed All / Internal / Supplier filter toggle — unified feed shows all comment types together, newest first. (2) Removed composer mode toggle (Internal Note / Supplier Message selector) — single unified composer. (3) Removed thumbs-up Reaction button — Reply action preserved. (4) Fixed @mention to insert full name (e.g. `@John Smith`); mention highlight covers the full two-word name as a single token. (5) Reply composer now supports @mention autocomplete identically to the main composer. | Mohan |
 | v1.2 | July 27, 2026 | https://workspace.mohanrajasivaku.replit.app/invoices | Prototype updates: (1) Removed Attach button from composer toolbar. (2) Feed limited to 4 most recent comments by default; "Show N more comments" / "Show fewer comments" toggle appears when count > 4. (3) Replies collapsed by default with "Show N replies" / "Hide replies" toggle. (4) Reply action available at any depth — Reply button revealed on hover; recursive threading enabled. (5) Parent thread auto-expands after a reply is posted. | Mohan |
 | v1.3 | July 27, 2026 | https://workspace.mohanrajasivaku.replit.app/invoices | Removed two-type comment model: (1) Single unified comment type — all comments visible to Alevate users with invoice access; Internal Note and Supplier Message distinction eliminated. (2) Removed type badges (Internal / Via Supplier Portal) from comment display and reply inheritance. (3) Flow 3 (Sending a Supplier Message) removed. (4) Removed type labels from audit entries. (5) Removed Supplier Portal dependency. | Mohan |
+| v1.4 | July 29, 2026 | https://workspace.mohanrajasivaku.replit.app/invoices | Flat threading model: (1) Replaced recursive/deep-nesting reply model with flat threading — all replies, including replies to replies, appear at a single indentation level beneath the parent comment. (2) Updated "Show N replies" count to reflect total replies across the full thread (not direct replies only). (3) Removed "indented one level deeper" behaviour from Reply-on-reply interaction — submitted reply is always appended to the root comment's flat reply list. (4) Flow 3 step 6 updated to reflect flat reply behaviour. (5) Feature Overview and all Acceptance Criteria updated accordingly. | Mohan |
 
-**Current Approved Version:** v1.3
+**Current Approved Version:** v1.4
 
 ---
 
