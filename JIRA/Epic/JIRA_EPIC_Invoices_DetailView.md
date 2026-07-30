@@ -89,25 +89,19 @@ With the Invoice Detail page, the processor has the original document and the ca
 
 ---
 
-### Status Summary
-
-3. An **Amounts Summary card** is displayed as the first element of the **Summary tab** (not the header bar). It is a four-cell grid showing: Net Amount, Tax, Total Gross Amount, and Due Date. Variance amounts (e.g., "+$800 vs PO") shall appear below the Total Gross cell in red with a trending indicator. The Due Date cell shall carry a colour-coded badge: **Overdue** (red), **Due Soon** (amber), **On Track** (green).
-
----
-
 ### Document Viewer
 
-4. The Document Viewer shall render the original invoice PDF or image in the left panel when the "View source document" toggle is active.
+3. The Document Viewer shall render the original invoice PDF or image in the left panel when the "View source document" toggle is active.
 
-5. Clicking a field in the workspace (e.g., Invoice Number, Supplier Name) shall highlight the corresponding bounding box on the document in the viewer — creating a visual sync between workspace field and document region.
+4. Clicking a field in the workspace (e.g., Invoice Number, Supplier Name) shall highlight the corresponding bounding box on the document in the viewer — creating a visual sync between workspace field and document region.
 
 ---
 
 ### Summary Tab (Default)
 
-6. The Summary tab shall be the default active tab on page load and shall display the following sections, in order:
+5. The Summary tab shall be the default active tab on page load and shall display the following sections, in order:
 
-   - **Amounts Summary card:** A four-cell grid showing Net Amount, Tax, Total Gross Amount, and Due Date (with variance indicator and due date badge, as described in Req 3).
+   - **Amounts Summary card:** A four-cell grid showing Net Amount, Tax, Total Gross Amount, and Due Date. Variance amounts (e.g., "+$800 vs PO") shall appear below the Total Gross cell in red with a trending indicator. The Due Date cell shall carry a colour-coded badge: **Overdue** (red), **Due Soon** (amber), **On Track** (green).
 
    - **Document Pipeline Progress stepper:** A visual journey indicator showing the processing stages for this invoice. Steps vary by processing mode:
      - **Rules Only mode:** Validation → Matching → Coding → Variance → Auto-Approval → Approval Routing (6 steps)
@@ -128,9 +122,9 @@ With the Invoice Detail page, the processor has the original document and the ca
 
 ### Document Details Tab
 
-7. The **Document Details** tab (prototype tab label: "Document Details") shall display all invoice header fields in full, organised into two sections: **Document Details** and **ERP Posting Preview**.
+6. The **Document Details** tab (prototype tab label: "Document Details") shall display all invoice header fields in full, organised into two sections: **Document Details** and **ERP Posting Preview**.
 
-8. Fields displayed in the Document Details tab:
+7. Fields displayed in the Document Details tab:
 
     - **Document Details section** (editable fields enter Edit Mode per the Edit / Save / Cancel control at section header level):
       - Invoice Type (editable dropdown), Source (read-only), Invoice Date (editable), Received Date (editable), Posting Date (editable), Due Date (editable), Payment Terms (editable), Currency (read-only), Case Owner (editable, formerly "Assignee"), PO Number (editable, linkable), Contract Reference (editable), Supplier ID (read-only, copyable), Supplier Name (read-only), Document Type (read-only), Company Code (read-only), Entity Name (read-only), Internal Reference (read-only, copyable), Supplier Invoice Number (read-only).
@@ -138,47 +132,47 @@ With the Invoice Detail page, the processor has the original document and the ca
     - **ERP Posting Preview section** (all fields read-only; section carries a "Read Only" badge):
       - Document Type, Company Code, Posting Date, Fiscal Year, Fiscal Period, Baseline Date, Reference (= Invoice Number), Currency, Supplier Account (= Supplier ID), Payment Method.
 
-9. Fields editable in Edit Mode are those not sourced from the ERP (non-locked fields). ERP-sourced fields are read-only. Each editable section has independent **Edit / Save / Cancel** controls; entering edit mode for one section does not affect others.
+8. Fields editable in Edit Mode are those not sourced from the ERP (non-locked fields). ERP-sourced fields are read-only. Each editable section has independent **Edit / Save / Cancel** controls; entering edit mode for one section does not affect others.
 
-10. Clicking the Invoice Number or Supplier ID copy icon shall copy the value to clipboard and show a brief "Copied" tooltip.
+9. Clicking the Invoice Number or Supplier ID copy icon shall copy the value to clipboard and show a brief "Copied" tooltip.
 
 ---
 
 ### Line Items Tab
 
-11. The Line Items tab shall display all invoice line items in a comprehensive table with the following columns: (drag handle — edit mode only), Line #, Type, Description, Quantity, UOM, Unit Price, Amount, GL Account, Cost Center, PO Ref, Status (view mode only).
+10. The Line Items tab shall display all invoice line items in a comprehensive table with the following columns: (drag handle — edit mode only), Line #, Type, Description, Quantity, UOM, Unit Price, Amount, GL Account, Cost Center, PO Ref, Status (view mode only).
 
-12. Lines with price or quantity variances versus the matched PO shall be highlighted in red. Hovering the highlighted field shall surface a tooltip explaining the specific variance (e.g., "Unit price $12.50 vs PO $11.75 — Rule VAR-001").
+11. Lines with price or quantity variances versus the matched PO shall be highlighted in red. Hovering the highlighted field shall surface a tooltip explaining the specific variance (e.g., "Unit price $12.50 vs PO $11.75 — Rule VAR-001").
 
-13. Lines not linked to a PO shall display a "Non-PO" indicator. A filter bar above the table allows filtering to: **All**, **PO Lines**, or **Non-PO** lines.
+12. Lines not linked to a PO shall display a "Non-PO" indicator. A filter bar above the table allows filtering to: **All**, **PO Lines**, or **Non-PO** lines.
 
-14. Editable line fields shall support inline editing. In Edit Mode, an **Add Line** button shall allow inserting new line rows. Line items may also be imported in bulk via XLSX upload.
+13. Editable line fields shall support inline editing. In Edit Mode, an **Add Line** button shall allow inserting new line rows. Line items may also be imported in bulk via XLSX upload.
 
-15. Lines with split GL / Cost Center allocations shall display an expandable sub-row showing the allocation breakdown with columns: GL Account, Cost Center, Project, %, and Amount.
+14. Lines with split GL / Cost Center allocations shall display an expandable sub-row showing the allocation breakdown with columns: GL Account, Cost Center, Project, %, and Amount.
 
-16. A totals section shall appear below the line items table summarising the total line amount and any variance.
+15. A totals section shall appear below the line items table summarising the total line amount and any variance.
 
 ---
 
 ### Tax Summary Tab
 
-17. The **Tax Summary** tab shall display a table with one row per tax condition and the following columns: **Tax Code**, **Description**, **Jurisdiction**, **Rate %**, **Base Amount**, **Tax Amount**.
+16. The **Tax Summary** tab shall display a table with one row per tax condition and the following columns: **Tax Code**, **Description**, **Jurisdiction**, **Rate %**, **Base Amount**, **Tax Amount**.
 
-18. A **Total Tax** footer shall appear below the table showing the sum of all Tax Amount values.
+17. A **Total Tax** footer shall appear below the table showing the sum of all Tax Amount values.
 
-19. Tax lines shall be editable in Edit Mode (Description, Rate %, and Base Amount are editable; Tax Amount is auto-calculated as Base Amount × Rate %).
+18. Tax lines shall be editable in Edit Mode (Description, Rate %, and Base Amount are editable; Tax Amount is auto-calculated as Base Amount × Rate %).
 
 ---
 
 ### Other Charges Tab
 
-20. The **Other Charges** tab shall display a separate list of non-line-item charges with the following columns: **Charge Type** (dropdown), **Description**, **GL Account**, **Cost Center**, **Tax Code**, **Amount**.
+19. The **Other Charges** tab shall display a separate list of non-line-item charges with the following columns: **Charge Type** (dropdown), **Description**, **GL Account**, **Cost Center**, **Tax Code**, **Amount**.
 
-21. Charges where Cost Center allocation is distributed proportionally across invoice lines shall display a **"Prorated"** badge in the Cost Center column. Hovering the Prorated badge shall show a tooltip with the allocation breakdown (line number, description, allocated amount).
+20. Charges where Cost Center allocation is distributed proportionally across invoice lines shall display a **"Prorated"** badge in the Cost Center column. Hovering the Prorated badge shall show a tooltip with the allocation breakdown (line number, description, allocated amount).
 
-22. In Edit Mode, charges are editable inline. A **+ Add** button allows adding new charge rows. Charges may also be deleted.
+21. In Edit Mode, charges are editable inline. A **+ Add** button allows adding new charge rows. Charges may also be deleted.
 
-23. The proration behaviour (Req 21) distributes a charge's amount across line items proportionally based on each line's amount as a percentage of the invoice net total.
+22. The proration behaviour (Req 20) distributes a charge's amount across line items proportionally based on each line's amount as a percentage of the invoice net total.
 
 ---
 
