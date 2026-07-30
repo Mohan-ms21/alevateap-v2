@@ -6,8 +6,8 @@
 
 | Attribute | Value |
 |-----------|-------|
-| Version | 1.1 |
-| Last Updated | July 27, 2026 |
+| Version | 1.2 |
+| Last Updated | July 30, 2026 |
 | Status | Draft |
 | Owner | AP Automation Product Team |
 
@@ -27,10 +27,20 @@ https://workspace.mohanrajasivaku.replit.app/invoices
 
 This Epic covers the Invoice Detail page under **Rules Only** processing mode (configured in Settings → Global Settings → AI Processing Mode). The following are explicitly out of scope: AI Assisted and AI Agents mode-specific views, and the Analyze button.
 
-**The following tabs are also out of scope for this Epic and are covered by separate Epics:**
-- **Attachments tab** — covered by JIRA_EPIC_Invoices_Attachments.md (planned)
-- **Supplier Contacts tab** — covered by JIRA_EPIC_Invoices_SupplierContacts.md (planned)
-- **Comments tab** — covered by JIRA_EPIC_Invoices_Comments.md (current approved version: v1.3)
+**Tab scope boundary:**
+
+| Tab | Status |
+|-----|--------|
+| Summary | ✅ In scope — this Epic |
+| Document Details | ✅ In scope — this Epic |
+| Line Items | ✅ In scope — this Epic |
+| Tax Summary | ✅ In scope — this Epic |
+| Other Charges | ✅ In scope — this Epic |
+| Attachments | ❌ Out of scope — separate Jira ticket |
+| Supplier Contacts | ❌ Out of scope — separate Jira ticket |
+| Approvals | ❌ Out of scope — separate Jira ticket |
+| Comments | ❌ Out of scope — JIRA_EPIC_Invoices_Comments.md (v1.4) |
+| Audit Trail | ❌ Out of scope — separate Jira ticket |
 
 ---
 
@@ -38,7 +48,7 @@ This Epic covers the Invoice Detail page under **Rules Only** processing mode (c
 
 The Invoice Detail page is the primary invoice processing workspace in Alevate AP. It is used by AP Specialists, AP Managers, Approvers, and Finance Controllers to review, validate, code, approve, reject, and audit individual invoices. The page presents a split-screen layout — a live document viewer on the left and a structured data workspace on the right — giving the processor simultaneous access to the original invoice image and all captured, validated, and workflow-managed data fields.
 
-The workspace organises data into ten tabs: **Summary**, **Document Details**, **Line Items**, **Tax Summary**, **Other Charges**, **Attachments**, **Supplier Contacts**, **Approvals**, **Comments**, and **Audit Trail**. A collapsible intelligence sidebar on the right edge of the workspace displays AI Analysis or Rules Applied output alongside a Quick Actions panel. Under Rules Only mode, all field validation, matching, coding, and exception identification is driven by configured business rules — with no AI-assisted extraction signals on this surface.
+The workspace organises data into ten tabs: **Summary**, **Document Details**, **Line Items**, **Tax Summary**, **Other Charges**, **Attachments**, **Supplier Contacts**, **Approvals**, **Comments**, and **Audit Trail**. This Epic covers the first five tabs — Summary through Other Charges. The remaining five tabs (Attachments, Supplier Contacts, Approvals, Comments, and Audit Trail) are out of scope and are covered by separate Jira tickets. A collapsible intelligence sidebar on the right edge of the workspace displays AI Analysis or Rules Applied output alongside a Quick Actions panel. Under Rules Only mode, all field validation, matching, coding, and exception identification is driven by configured business rules — with no AI-assisted extraction signals on this surface.
 
 ---
 
@@ -57,7 +67,7 @@ With the Invoice Detail page, the processor has the original document and the ca
 1. The Invoice Detail page shall use a split-screen layout. The **left panel** displays the Document Viewer (PDF or image of the original invoice). The **right panel** is the scrollable Invoice Workspace containing the header, tab navigation, and tab content. The Document Viewer panel is shown or hidden via a **"View source document / Hide source document"** toggle button in the page header; there is no draggable resizing handle. A **collapsible intelligence sidebar** may also be shown at the right edge of the workspace, rendering either "Rules Applied" (Rules Only mode) or "AI Analysis" (AI-Assisted / AI Agents mode) content alongside a Quick Actions panel.
 
 2. The page header shall consist of two bars:
-   - **Main header bar:** Back to Invoice List button (left); invoice number, status badge, exception type badge (when applicable), and priority badge (Express / Urgent, when applicable) followed by supplier name, supplier ID (with copy button), total gross amount, and due date with overdue indicator (centre-left); left/right pagination arrows with position counter (e.g., "3 of 47") in the absolute centre; and on the right: a "View source document" toggle button, an **Analyze** button, and an **Export** dropdown (items: Export Document PDF, Export Line Items CSV, Export Audit Trail CSV, Generate Audit Packet).
+   - **Main header bar:** Back to Invoice List button (left); invoice number, status badge, exception type badge (when applicable), and priority badge (Express / Urgent, when applicable) followed by supplier name, supplier ID (with copy button), total gross amount, and due date with overdue indicator (centre-left); left/right pagination arrows with position counter (e.g., "3 of 47") in the absolute centre; and on the right: a "View source document" toggle button, an **Analyze** button, and an **Export** dropdown (items: Export Document PDF, Export Line Items CSV). Note: Export Audit Trail CSV and Generate Audit Packet are out of scope for this Epic and will be defined in the Audit Trail ticket.
    - **Collaboration bar (shown when applicable):** Live viewer avatars showing all users currently viewing or acting on the document (tooltip: name, action, time since), and a **Lock Status indicator** with contextual action buttons (see Req 29).
 
 ---
@@ -104,7 +114,7 @@ With the Invoice Detail page, the processor has the original document and the ca
 
    - **Other Charges preview:** A compact table showing charge name and amount (e.g., Shipping, Handling, Miscellaneous).
 
-   The **right intelligence sidebar**, when visible, displays the "Rules Applied" or "AI Analysis" panel (listing rules evaluated or AI findings) and a **Quick Actions panel** with navigation shortcuts: comment count (→ Comments tab), attachment count (→ Attachments tab), audit event count (→ Audit Trail tab), and current approval step (→ Approvals tab).
+   The **right intelligence sidebar**, when visible, displays the "Rules Applied" or "AI Analysis" panel (listing rules evaluated or AI findings) and a **Quick Actions panel** with navigation shortcuts to other tabs. Note: the specific shortcuts (Comments, Attachments, Audit Trail, Approvals) all target tabs that are out of scope for this Epic; the sidebar panel shape and layout are in scope but its cross-tab navigation targets will be defined in the respective tab tickets.
 
 ---
 
@@ -164,27 +174,15 @@ With the Invoice Detail page, the processor has the original document and the ca
 
 ---
 
-### Approvals Tab
+### Approvals Tab — Out of Scope
 
-26. The Approvals tab shall display the full approval chain as a visual step-by-step sequence. Each step shows: step number / level, approver avatar + name + role, approval status badge (Approved / Pending / Queued / Skipped / Delegated / Rejected), and SLA (e.g., "SLA: 24h").
-
-27. The approval chain shall support visualisation of parallel approval paths (Y-shaped fork) and **Sync Gates** (a visual gate that holds the chain until all parallel branches complete before proceeding to the next sequential step).
-
-28. Clicking a line pill (e.g., "#10") on an approval step shall filter the approval view to show the approval context for that line.
-
-29. An **Add Approver** option shall be accessible from the Approval Actions menu at each step position, opening the Add Approver dialog (fields: Select User, Position, Approval Type, SLA).
-
-30. The **Approval Actions** menu shall provide: Add Approver, Restart Approval Chain, Bypass Remaining Approvals, Put on Hold, Resume, Cancel Approval. Each destructive action (Bypass, Restart, Cancel) shall show a confirmation prompt before executing.
+The **Approvals tab** is out of scope for this Epic and will be covered by a separate Jira ticket. Requirements and acceptance criteria for this tab will be defined in that document.
 
 ---
 
-### Audit Trail Tab
+### Audit Trail Tab — Out of Scope
 
-31. The Audit Trail tab shall provide three view modes selectable via a toggle: **Document Journey**, **Status Timeline**, **Full Audit**.
-
-32. The **Status Timeline** view shall render a Gantt-style bar chart showing time spent in each invoice state (Automated processing, Exception, Approval), with SLA breach markers visually indicated.
-
-33. An **Audit Packet** option (accessed via the **Export** dropdown in the main page header — "Generate Audit Packet") shall open a dialog allowing the user to select content (Original Document, Field History, Rule Results, Workflow History, Comments) and format (PDF or ZIP), then download the packet.
+The **Audit Trail tab** is out of scope for this Epic and will be covered by a separate Jira ticket. Requirements and acceptance criteria for this tab — including the three view modes (Document Journey, Status Timeline, Full Audit), the Status Timeline Gantt chart, and the Audit Packet export — will be defined in that document.
 
 ---
 
@@ -272,19 +270,13 @@ The **Comments tab** is covered by a separate Epic: **JIRA_EPIC_Invoices_Comment
 27. Charges with proration enabled display a "Prorated" badge in the Cost Center column. Hovering the badge shows the per-line allocation breakdown.
 28. In Edit Mode, all charge fields are editable. The Add button inserts a new inline charge row. The delete button removes a charge after confirmation. Saving persists all changes.
 
-### Approvals Tab
+### Approvals Tab — Out of Scope
 
-29. The approval chain renders all steps in the correct sequence with the correct status badge per approver (Approved, Pending, Queued, Skipped, Delegated, Rejected).
-30. Parallel approval paths render as a Y-shaped fork. The Sync Gate indicator appears between parallel steps and the next sequential step.
-31. Clicking a line pill filters the approval display to show only the steps relevant to that line.
-32. The Approval Actions menu shows: Add Approver, Restart Approval Chain, Bypass Remaining Approvals, Put on Hold, Resume, Cancel Approval. Each destructive action (Bypass, Restart, Cancel) shows a confirmation prompt before executing.
-33. The Add Approver dialog requires: Select User (cannot be empty), Position (before/after which step), Approval Type, SLA. Submitting inserts the approver into the chain at the specified position.
+Acceptance criteria for the Approvals tab will be defined in the separate Approvals Jira ticket. No ACs are defined in this document for the Approvals tab.
 
-### Audit Trail Tab
+### Audit Trail Tab — Out of Scope
 
-34. Three view mode toggles are present: Document Journey, Status Timeline, Full Audit. Each renders a distinct view.
-35. Status Timeline renders a bar chart with time in each state. SLA breach markers are visually distinct.
-36. The Generate Audit Packet option (in the Export dropdown) opens a dialog with content checkboxes (Original Document, Field History, Rule Results, Workflow History, Comments) and format selection (PDF or ZIP). Confirming triggers a download containing all selected content types.
+Acceptance criteria for the Audit Trail tab will be defined in the separate Audit Trail Jira ticket. No ACs are defined in this document for the Audit Trail tab.
 
 ### Comments Tab — Out of Scope
 
@@ -298,6 +290,7 @@ Acceptance criteria for the Comments tab are defined in **JIRA_EPIC_Invoices_Com
 |---------|------|--------|---------|
 | 1.0 | May 28, 2026 | Product Team | Initial Epic — Invoice Detail split-screen layout (resizable document viewer + workspace panel), collaboration/lock indicator with multi-user awareness, pagination navigation, Exception callout banner, Amounts Summary card with variance indicators and due date badge, contextual action bar (Approve, Reject, Request Info, Return to AP, Delegate, Post to ERP), seven workspace tabs (Summary with pipeline stepper, Details with full header fields and ERP posting preview, Line Items with variance highlighting and inline editing, Tax & Charges with proration, Approvals with parallel paths and sync gates, Audit with Status Timeline Gantt and Audit Packet, Comments with Internal/Supplier mode and @mentions), field-to-document sync via bounding box highlight, field locking in Edit Mode. Scoped to Rules Only processing mode — Analyze button and AI Processing Mode views excluded. |
 | 1.1 | July 27, 2026 | Product Team | Audit against live prototype — corrected throughout. Key changes: (1) Document viewer is toggle-shown (no draggable handle); added collapsible right intelligence sidebar. (2) Page header restructured into main bar (invoice meta + pagination + View Source Document / Analyze / Export) and collaboration bar (live viewer avatars + lock status). (3) Exception badge moves to header; Amounts Summary card and Pipeline Progress stepper confirmed as Summary tab elements, not action bar. (4) Contextual action bar buttons corrected to: Return to AP, Delegate, Request Info, Reject, Approve. (5) Tab names corrected: "Details" → "Document Details"; "Tax & Charges" split into two separate tabs — "Tax Summary" and "Other Charges"; "Audit" → "Audit Trail". (6) Total tab count updated from 7 to 10 (added: Other Charges, Attachments, Supplier Contacts, Comments). (7) Document Details tab sections corrected — two sections (Document Details + ERP Posting Preview); Supplier Info merged into Document Details section; ERP Posting Preview fields updated to include Reference, Currency, Supplier Account, Payment Method. (8) Summary tab pipeline steps corrected per processing mode; "Invoice Details" card renamed "Document Details" card; "Case Owner" replaces "Assignee"; line items preview reduced from 5 to 3. (9) Line Items columns corrected (removed Tax Amount column; added Type, drag handle, Status; renamed Net Amount → Amount; PO Ref as column). Added split allocation sub-rows, PO/Non-PO filter, Add Line, XLSX import. (10) Tax Summary tab columns corrected to include Description and Jurisdiction. (11) Other Charges tab columns corrected to include Tax Code; proration surfaced as badge + tooltip (not a toggle). (12) Approval Actions menu updated: added Resume. (13) Audit mode "Invoice Journey" renamed "Document Journey." (14) Audit Packet moved to Export dropdown (not dedicated Audit tab button). (15) Field locking rewritten — three independent lock states (Unlocked, Locked by Me, Locked by Other) not tied to Edit Mode; Request Access / Take Over Lock behaviour documented. (16) Comments tab removed from requirements and ACs — marked Out of Scope; deferred to JIRA_EPIC_Invoices_Comments.md v1.3. (17) Attachments and Supplier Contacts tabs added to out-of-scope note. |
+| 1.2 | July 30, 2026 | Product Team | Scope boundary formalised: this Epic covers only the first five tabs — Summary, Document Details, Line Items, Tax Summary, and Other Charges. Approvals tab and Audit Trail tab moved out of scope — their requirements and ACs removed and replaced with Out of Scope notes; both will be addressed by separate Jira tickets. Export dropdown scoped down to Export Document PDF and Export Line Items CSV (Audit Trail CSV and Generate Audit Packet deferred to Audit Trail ticket). Summary tab Quick Actions panel note updated to reflect that all cross-tab shortcuts target out-of-scope tabs. Scope Note table added to clearly map each tab to its in/out-of-scope status. |
 
 ---
 
