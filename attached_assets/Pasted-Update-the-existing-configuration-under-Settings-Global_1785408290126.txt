@@ -1,0 +1,527 @@
+Update the existing configuration under:
+
+Settings
+→ Global Settings
+→ Approval Governance
+
+This is a UI/UX prototype update only.
+
+Do not implement the production approval restart engine, workflow regeneration, backend persistence, notification handling, or audit storage.
+
+Use lightweight local state and mock interactions only.
+
+Keep the existing Global Settings page structure, navigation, typography, spacing, controls, and visual design.
+
+Do not redesign other Global Settings sections.
+
+--------------------------------------------------
+1. Rename the configuration section
+--------------------------------------------------
+
+Rename:
+
+Restart Approvals Policy
+
+to:
+
+Automatic full approval restart
+
+Use the subtitle:
+
+Define which document changes automatically restart the complete approval workflow from Level 1.
+
+Add supporting text:
+
+When a selected change is saved after approval has started, all active approval decisions are reset and the approval workflow starts again from Level 1. Previous decisions remain available in the audit history. Manually added approval Levels and approvers are retained.
+
+Do not use Force Restart as the main user-facing section title.
+
+--------------------------------------------------
+2. Add a main enable or disable control
+--------------------------------------------------
+
+Add a main toggle:
+
+Enable automatic full approval restart
+
+When enabled:
+
+- Show and enable all restart-condition settings.
+- Allow the user to select which changes trigger a complete restart.
+
+When disabled:
+
+- Keep all condition settings visible but disabled.
+- Do not allow the user to edit thresholds or selections.
+- Show helper text:
+
+  Automatic full approval restart is disabled. Document changes will follow the standard selective reapproval behavior.
+
+For the prototype, keep the main toggle enabled by default so the configuration can be reviewed.
+
+--------------------------------------------------
+3. Split the configuration into two categories
+--------------------------------------------------
+
+Replace the current flat checkbox list with two sections:
+
+1. Document-level changes
+2. Line and allocation-level changes
+
+Use cards, grouped sections, or another existing Global Settings pattern.
+
+Do not introduce technical accordion behavior unless it already exists in Global Settings.
+
+--------------------------------------------------
+4. Document-level changes
+--------------------------------------------------
+
+Add the following configuration rows.
+
+Default-enabled conditions:
+
+- Supplier changes
+- Company or legal entity changes
+- Document currency changes
+- Document type changes
+- Total amount changes
+
+Optional conditions that must be disabled by default:
+
+- Total tax amount changes
+
+System-controlled condition:
+
+- Primary document is replaced
+
+Primary document replacement must:
+
+- Be enabled by default.
+- Be shown as read-only.
+- Not allow the user to disable it.
+- Show helper text:
+
+  Replacing the primary document always restarts approval because approvers reviewed a different source document.
+
+Use these row labels:
+
+Supplier changes
+
+Company or legal entity changes
+
+Document currency changes
+
+Document type changes
+
+Total amount
+
+Total tax amount
+
+Primary document is replaced
+
+Do not include these fields in V1:
+
+- Document Date
+- Posting Date
+- Due Date
+- Payment Terms
+- Internal comments
+- Supporting attachments
+
+--------------------------------------------------
+5. Amount-condition controls
+--------------------------------------------------
+
+For Total amount and Total tax amount, use a structured condition row.
+
+Example:
+
+[x] Total amount [Increases by] [10] [% or more]
+
+The condition dropdown must contain only:
+
+- Increases by
+- Decreases by
+
+Do not include:
+
+- Changes by
+- Equals
+- Exceeds
+- Falls below
+
+Use the label:
+
+% or more
+
+This means that a configured threshold of 10% is triggered when the amount changes by exactly 10% or more.
+
+The threshold field must:
+
+- Accept positive numeric values.
+- Allow decimals.
+- Reject zero.
+- Reject negative values.
+- Reject values above 100.
+- Show inline validation.
+- Be disabled when the condition checkbox is not selected.
+
+Use a default threshold of 10%.
+
+Total amount must be enabled by default.
+
+Total tax amount is optional and must be disabled by default.
+
+When Total tax amount is disabled:
+
+- Keep its condition dropdown and threshold visible.
+- Disable both controls.
+- Keep the mock default values available for review.
+
+Do not add an absolute currency threshold in this version.
+
+--------------------------------------------------
+6. Line and allocation-level changes
+--------------------------------------------------
+
+Add the following configuration rows.
+
+Default-enabled conditions:
+
+- A document line is added or deleted
+- An allocation is added, deleted, split, or merged
+- GL Account changes
+- Cost Center changes
+- Project Code / WBS changes
+- PO or PO line reference changes
+- Line or allocation amount changes
+
+Optional conditions that must be disabled by default:
+
+- Profit Center changes
+- Tax Code changes
+- Line or allocation tax amount changes
+
+Do not include Line Description changes in V1.
+
+Use these exact or closely matching labels:
+
+Document line is added or deleted
+
+Allocation is added, deleted, split, or merged
+
+GL Account changes
+
+Cost Center changes
+
+Project Code / WBS changes
+
+Profit Center changes
+
+PO or PO line reference changes
+
+Line or allocation amount
+
+Tax Code changes
+
+Line or allocation tax amount
+
+Do not combine:
+
+- GL Account and Cost Center
+- Project Code and Profit Center
+- Line changes and allocation changes
+
+Each condition must have its own selectable row.
+
+--------------------------------------------------
+7. Line and allocation amount conditions
+--------------------------------------------------
+
+For Line or allocation amount and Line or allocation tax amount, use the same amount-condition pattern:
+
+[x] Line or allocation amount [Increases by] [10] [% or more]
+
+The dropdown must contain only:
+
+- Increases by
+- Decreases by
+
+Line or allocation amount must be enabled by default.
+
+Line or allocation tax amount is optional and must be disabled by default.
+
+Use the same threshold validation as the document-level amount conditions.
+
+--------------------------------------------------
+8. Explain the effect of selected conditions
+--------------------------------------------------
+
+Add an informational message below the conditions:
+
+Automatic full restart takes priority over selective reapproval.
+
+When a selected condition is met:
+
+- The complete approval workflow restarts from Level 1.
+- Existing active approval decisions no longer count toward the restarted workflow.
+- Previous decisions remain available in the audit history.
+- Manually added Levels and approvers are retained.
+
+When no selected condition is met:
+
+- AP Cloud applies the standard selective reapproval behavior.
+- Only affected allocations or approval assignments are invalidated where applicable.
+
+Keep this explanation readable and avoid technical implementation details.
+
+--------------------------------------------------
+9. Retained and reset items information
+--------------------------------------------------
+
+Add a compact information panel titled:
+
+What happens after an automatic restart?
+
+Show two columns or grouped lists.
+
+Retained:
+
+- Manually added approval Levels
+- Manually added approvers
+- Required settings for manually added approvers
+- Minimum approval count adjustments caused by manually added Required approvers
+- Previous decisions in audit history
+
+Reset for the new workflow:
+
+- Approved decisions
+- Rejected decisions
+- Skipped assignments
+- Delegations
+- Reassignments
+- Specific Group assignment to an individual
+- Bypass actions
+- Current pending and waiting assignments
+
+Do not describe historical decisions as permanently deleted.
+
+Use wording such as:
+
+Previous decisions no longer apply to the active workflow but remain available for audit.
+
+--------------------------------------------------
+10. Baseline explanation for percentage conditions
+--------------------------------------------------
+
+Add helper text near the amount conditions:
+
+Percentage changes are measured against the value when the current approval workflow started.
+
+Add an information tooltip with this example:
+
+Workflow started at USD 100,000.
+
+The amount is first changed to USD 105,000, which is a 5% increase.
+
+It is later changed to USD 111,000, which is an 11% increase from the workflow baseline and triggers a 10% restart condition.
+
+The system must not compare only with the value from the previous edit.
+
+This is explanatory UI only.
+
+Do not implement the calculation engine.
+
+--------------------------------------------------
+11. Save behavior mockup
+--------------------------------------------------
+
+Keep the existing Global Settings save behavior.
+
+When the user changes this configuration and selects Save:
+
+- Show the existing success toast pattern.
+- Use a message such as:
+
+  Automatic full approval restart settings saved.
+
+If the user disables the main toggle, keep the previously configured condition values available so they are restored when the setting is enabled again.
+
+Use local mock state only.
+
+--------------------------------------------------
+12. Unsaved changes behavior
+--------------------------------------------------
+
+If the page already supports unsaved-change handling, reuse it.
+
+When the user navigates away with unsaved changes, show the existing confirmation pattern.
+
+Do not create a new custom confirmation design only for this section.
+
+--------------------------------------------------
+13. Remove the existing configuration
+--------------------------------------------------
+
+Remove the current flat Restart Approvals Policy layout containing:
+
+- Total Amount increases by more than 10%
+- GL Account or Cost Center is modified
+- Supplier is modified
+
+Replace it with the new grouped configuration.
+
+Do not leave duplicate legacy controls on the page.
+
+--------------------------------------------------
+14. Do not add the route-change safeguard
+--------------------------------------------------
+
+Do not add a setting or read-only condition for:
+
+- Approval Routing rule changes
+- Generated Level structure changes
+- Approval route changes
+- Approval strategy changes
+
+This safeguard is not part of the current scope.
+
+--------------------------------------------------
+15. Default configuration state
+--------------------------------------------------
+
+Use this initial prototype state.
+
+Main setting:
+
+Enable automatic full approval restart:
+Enabled
+
+Document-level conditions:
+
+- Supplier changes: Enabled
+- Company or legal entity changes: Enabled
+- Document currency changes: Enabled
+- Document type changes: Enabled
+- Total amount: Enabled
+  - Condition: Increases by
+  - Threshold: 10%
+- Total tax amount: Disabled
+  - Condition: Increases by
+  - Threshold: 10%
+- Primary document is replaced: Enabled and read-only
+
+Line and allocation-level conditions:
+
+- Document line is added or deleted: Enabled
+- Allocation is added, deleted, split, or merged: Enabled
+- GL Account changes: Enabled
+- Cost Center changes: Enabled
+- Project Code / WBS changes: Enabled
+- Profit Center changes: Disabled
+- PO or PO line reference changes: Enabled
+- Line or allocation amount: Enabled
+  - Condition: Increases by
+  - Threshold: 10%
+- Tax Code changes: Disabled
+- Line or allocation tax amount: Disabled
+  - Condition: Increases by
+  - Threshold: 10%
+
+Anything identified as optional must be disabled by default.
+
+--------------------------------------------------
+16. Prototype guardrails
+--------------------------------------------------
+
+Do not implement:
+
+- Real document-change detection
+- Real approval-chain restart
+- Workflow version creation
+- Approval decision invalidation
+- Rule re-evaluation
+- Task cancellation
+- Task regeneration
+- Notification withdrawal
+- Notification creation
+- Audit persistence
+- API behavior
+- Database changes
+- Cross-session persistence
+
+Use mock state and UI interactions only.
+
+--------------------------------------------------
+17. Keep everything else unchanged
+--------------------------------------------------
+
+Do not change:
+
+- Global Settings navigation
+- General & AI
+- Posting & Tax Controls
+- Operational KPIs & Targets
+- Audit Trail
+- Approval Routing business rules
+- Approver Inbox
+- Document Detail Approvals tab
+- Manual Restart Approval Chain action
+- Other approval workflow controls
+
+This prompt covers only:
+
+Settings
+→ Global Settings
+→ Approval Governance
+→ Automatic full approval restart
+
+--------------------------------------------------
+18. Acceptance checks
+--------------------------------------------------
+
+1. Restart Approvals Policy is renamed to Automatic full approval restart.
+
+2. The section has a main enable or disable toggle.
+
+3. Conditions are split into Document-level changes and Line and allocation-level changes.
+
+4. Optional conditions are disabled by default.
+
+5. Supplier, company/legal entity, currency, document type, and total amount are enabled by default.
+
+6. Primary document replacement is enabled and cannot be disabled.
+
+7. GL Account and Cost Center are separate conditions.
+
+8. Project Code/WBS and Profit Center are separate conditions.
+
+9. Profit Center is disabled by default.
+
+10. Tax-related restart conditions are disabled by default.
+
+11. Amount-condition dropdowns contain only Increases by and Decreases by.
+
+12. Changes by is not available.
+
+13. Amount thresholds use % or more.
+
+14. Disabled conditions also disable their related dropdown and threshold controls.
+
+15. The page explains the difference between full restart and selective reapproval.
+
+16. The page explains which workflow details are retained and which are reset.
+
+17. No approval-route or Level-structure safeguard is added.
+
+18. The current flat Restart Approvals Policy controls are removed.
+
+19. No production restart logic or backend implementation is added.
+
+After completing the mockup, provide a concise summary of:
+
+- The renamed section
+- Default-enabled and default-disabled conditions
+- Amount-condition controls
+- Retained versus reset information
+- Any interactions represented only through local prototype state

@@ -202,6 +202,62 @@ interface TrackedChange {
   isCritical?: boolean;
 }
 
+interface AutoRestartPolicy {
+  enabled: boolean;
+  supplierChanges: boolean;
+  entityChanges: boolean;
+  currencyChanges: boolean;
+  docTypeChanges: boolean;
+  totalAmount: boolean;
+  totalAmountCondition: string;
+  totalAmountThreshold: string;
+  totalTaxAmount: boolean;
+  totalTaxAmountCondition: string;
+  totalTaxAmountThreshold: string;
+  lineAddedDeleted: boolean;
+  allocationChanged: boolean;
+  glAccount: boolean;
+  costCenter: boolean;
+  projectCodeWbs: boolean;
+  profitCenter: boolean;
+  poReference: boolean;
+  lineAmount: boolean;
+  lineAmountCondition: string;
+  lineAmountThreshold: string;
+  taxCode: boolean;
+  lineTaxAmount: boolean;
+  lineTaxAmountCondition: string;
+  lineTaxAmountThreshold: string;
+}
+
+const DEFAULT_AUTO_RESTART: AutoRestartPolicy = {
+  enabled: true,
+  supplierChanges: true,
+  entityChanges: true,
+  currencyChanges: true,
+  docTypeChanges: true,
+  totalAmount: true,
+  totalAmountCondition: "increases_by",
+  totalAmountThreshold: "10",
+  totalTaxAmount: false,
+  totalTaxAmountCondition: "increases_by",
+  totalTaxAmountThreshold: "10",
+  lineAddedDeleted: true,
+  allocationChanged: true,
+  glAccount: true,
+  costCenter: true,
+  projectCodeWbs: true,
+  profitCenter: false,
+  poReference: true,
+  lineAmount: true,
+  lineAmountCondition: "increases_by",
+  lineAmountThreshold: "10",
+  taxCode: false,
+  lineTaxAmount: false,
+  lineTaxAmountCondition: "increases_by",
+  lineTaxAmountThreshold: "10",
+};
+
 interface SettingsSnapshot {
   baseCurrency: string;
   timezone: string;
@@ -221,10 +277,7 @@ interface SettingsSnapshot {
   maxDailyTransactionCount: string;
   fallbackAssignee: string;
   emailAlertOnLimit: boolean;
-  restartOnAmountIncrease: boolean;
-  restartAmountThreshold: string;
-  restartOnCodingChange: boolean;
-  restartOnSupplierChange: boolean;
+  autoRestartPolicy: string;
   portalAdoptionTarget: number;
   onboardingCriticalThreshold: string;
   processingTimeValue: string;
@@ -267,10 +320,7 @@ const FIELD_META: Array<{
   { key: "maxDailyTransactionCount", label: "Max Daily Txn Count", section: "Approval Governance", format: v => `${v} invoices/day` },
   { key: "fallbackAssignee", label: "Fallback Assignee", section: "Approval Governance" },
   { key: "emailAlertOnLimit", label: "Email Alert on Limit", section: "Approval Governance", format: v => v ? "Enabled" : "Disabled" },
-  { key: "restartOnAmountIncrease", label: "Restart on Amount Increase", section: "Approval Governance", isCritical: true, format: v => v ? "Enabled" : "Disabled" },
-  { key: "restartAmountThreshold", label: "Amount Increase Threshold", section: "Approval Governance", format: v => `${v}%` },
-  { key: "restartOnCodingChange", label: "Restart on Coding Change", section: "Approval Governance", isCritical: true, format: v => v ? "Enabled" : "Disabled" },
-  { key: "restartOnSupplierChange", label: "Restart on Supplier Change", section: "Approval Governance", isCritical: true, format: v => v ? "Enabled" : "Disabled" },
+  { key: "autoRestartPolicy", label: "Automatic Full Restart Policy", section: "Approval Governance", isCritical: true },
   { key: "portalAdoptionTarget", label: "Portal Adoption Target", section: "Operational KPIs", format: v => `${v}%` },
   { key: "onboardingCriticalThreshold", label: "Onboarding Critical Threshold", section: "Operational KPIs", format: v => `${v} days` },
   { key: "processingTimeValue", label: "Processing Time Target", section: "Operational KPIs" },
@@ -644,6 +694,57 @@ function InfoTooltip({ content }: { content: string }) {
   );
 }
 
+function AmountConditionRow({
+  id, label, enabled, onEnabledChange, condition, onConditionChange,
+  threshold, onThresholdChange, sectionDisabled,
+}: {
+  id: string; label: string; enabled: boolean;
+  onEnabledChange: (v: boolean) => void; condition: string;
+  onConditionChange: (v: string) => void; threshold: string;
+  onThresholdChange: (v: string) => void; sectionDisabled: boolean;
+}) {
+  const isDisabled = sectionDisabled || !enabled;
+  const numVal = parseFloat(threshold);
+  const isInvalid = enabled && !sectionDisabled && (isNaN(numVal) || numVal <= 0 || numVal > 100);
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center gap-3 flex-wrap">
+        <Checkbox
+          id={`restart-${id}`}
+          checked={enabled}
+          onCheckedChange={(checked) => onEnabledChange(!!checked)}
+          disabled={sectionDisabled}
+          data-testid={`checkbox-restart-${id}`}
+        />
+        <Label htmlFor={`restart-${id}`} className={cn("text-sm cursor-pointer", sectionDisabled && "text-muted-foreground")}>
+          {label}
+        </Label>
+        <Select value={condition} onValueChange={onConditionChange} disabled={isDisabled}>
+          <SelectTrigger className="w-[130px] h-7 text-xs" data-testid={`select-restart-${id}-condition`}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="increases_by">Increases by</SelectItem>
+            <SelectItem value="decreases_by">Decreases by</SelectItem>
+          </SelectContent>
+        </Select>
+        <Input
+          type="number" min="0.01" max="100" step="0.01"
+          value={threshold}
+          onChange={(e) => onThresholdChange(e.target.value)}
+          className={cn("w-16 h-7 text-xs", isInvalid && "border-destructive")}
+          disabled={isDisabled}
+          data-testid={`input-restart-${id}-threshold`}
+        />
+        <span className={cn("text-xs text-muted-foreground", isDisabled && "opacity-50")}>% or more</span>
+      </div>
+      {isInvalid && (
+        <p className="text-xs text-destructive ml-7">Enter a value between 0.01 and 100.</p>
+      )}
+    </div>
+  );
+}
+
 function CountryCombobox({ 
   value, 
   onChange, 
@@ -879,11 +980,8 @@ export default function GlobalSettings() {
     controller: "Controller"
   }[fallbackAssignee] || "AP Manager Group";
   
-  // Edit & Re-Approval Policy (Workflow Restart Logic)
-  const [restartOnAmountIncrease, setRestartOnAmountIncrease] = useState(true);
-  const [restartAmountThreshold, setRestartAmountThreshold] = useState("10");
-  const [restartOnCodingChange, setRestartOnCodingChange] = useState(true);
-  const [restartOnSupplierChange, setRestartOnSupplierChange] = useState(true);
+  // Automatic Full Approval Restart Policy
+  const [autoRestartPolicy, setAutoRestartPolicy] = useState<AutoRestartPolicy>(DEFAULT_AUTO_RESTART);
   
   // Operational KPIs & Targets
   const [portalAdoptionTarget, setPortalAdoptionTarget] = useState([50]);
@@ -916,8 +1014,7 @@ export default function GlobalSettings() {
     approvalTimeout: "3", approvalReminder: "2", timeoutAction: "escalate_manager",
     safetyNetsEnabled: false, maxDailyApprovalValue: "25000", maxDailyTransactionCount: "50",
     fallbackAssignee: "ap_manager_group", emailAlertOnLimit: true,
-    restartOnAmountIncrease: true, restartAmountThreshold: "10",
-    restartOnCodingChange: true, restartOnSupplierChange: true,
+    autoRestartPolicy: JSON.stringify(DEFAULT_AUTO_RESTART),
     portalAdoptionTarget: 50, onboardingCriticalThreshold: "14",
     processingTimeValue: "2", processingTimeUnit: "days",
     targetResolutionTime: "2", targetResolutionTimeUnit: "days",
@@ -945,7 +1042,7 @@ export default function GlobalSettings() {
     blockSelfApproval, approvalTimeout, approvalReminder, timeoutAction,
     safetyNetsEnabled, maxDailyApprovalValue, maxDailyTransactionCount,
     fallbackAssignee, emailAlertOnLimit,
-    restartOnAmountIncrease, restartAmountThreshold, restartOnCodingChange, restartOnSupplierChange,
+    autoRestartPolicy: JSON.stringify(autoRestartPolicy),
     portalAdoptionTarget: portalAdoptionTarget[0], onboardingCriticalThreshold,
     processingTimeValue, processingTimeUnit, targetResolutionTime, targetResolutionTimeUnit,
   };
@@ -975,10 +1072,7 @@ export default function GlobalSettings() {
     setMaxDailyTransactionCount(savedState.maxDailyTransactionCount);
     setFallbackAssignee(savedState.fallbackAssignee);
     setEmailAlertOnLimit(savedState.emailAlertOnLimit);
-    setRestartOnAmountIncrease(savedState.restartOnAmountIncrease);
-    setRestartAmountThreshold(savedState.restartAmountThreshold);
-    setRestartOnCodingChange(savedState.restartOnCodingChange);
-    setRestartOnSupplierChange(savedState.restartOnSupplierChange);
+    setAutoRestartPolicy(JSON.parse(savedState.autoRestartPolicy));
     setPortalAdoptionTarget([savedState.portalAdoptionTarget]);
     setOnboardingCriticalThreshold(savedState.onboardingCriticalThreshold);
     setProcessingTimeValue(savedState.processingTimeValue);
@@ -2837,100 +2931,236 @@ export default function GlobalSettings() {
 
               <Card>
                 <CardHeader className="pb-3">
-                  <CardTitle className="text-base">Restart Approvals Policy</CardTitle>
-                  <CardDescription className="text-xs mt-0.5">Define when workflow should restart after invoice modifications</CardDescription>
+                  <CardTitle className="text-base">Automatic full approval restart</CardTitle>
+                  <CardDescription className="text-xs mt-0.5">
+                    Define which document changes automatically restart the complete approval workflow from Level 1.
+                  </CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent className="space-y-5">
                   <p className="text-xs text-muted-foreground">
-                    When any of the following conditions are met after an invoice has entered the approval workflow, the approval process will restart from the beginning.
+                    When a selected change is saved after approval has started, all active approval decisions are reset and the approval workflow starts again from Level 1. Previous decisions remain available in the audit history. Manually added approval Levels and approvers are retained.
                   </p>
-                  
+
+                  {/* Main toggle */}
+                  <div className="flex items-center justify-between py-2.5 px-3 rounded-md bg-muted/40 border">
+                    <Label htmlFor="auto-restart-enabled" className="text-sm font-medium cursor-pointer">
+                      Enable automatic full approval restart
+                    </Label>
+                    <Switch
+                      id="auto-restart-enabled"
+                      checked={autoRestartPolicy.enabled}
+                      onCheckedChange={(checked) => setAutoRestartPolicy(p => ({ ...p, enabled: checked }))}
+                      data-testid="switch-auto-restart-enabled"
+                    />
+                  </div>
+
+                  {!autoRestartPolicy.enabled && (
+                    <div className="flex items-start gap-2 p-3 bg-muted/50 rounded-md border border-dashed">
+                      <Info className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
+                      <p className="text-xs text-muted-foreground">
+                        Automatic full approval restart is disabled. Document changes will follow the standard selective reapproval behavior.
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Document-level changes */}
                   <div className="space-y-3">
-                    <div className="flex items-center gap-3">
-                      <Checkbox
-                        id="restart-amount"
-                        checked={restartOnAmountIncrease}
-                        onCheckedChange={(checked) => {
-                          if (!checked) {
-                            triggerCritical({
-                              title: "Disable Restart on Amount Increase?",
-                              description: "When disabled, approval chains will NOT restart if the invoice total increases beyond the threshold during processing.",
-                              impact: "Approvers may have approved a lower amount, but the final posted amount could be significantly higher without re-review.",
-                              confirmLabel: "Yes, Disable",
-                              isDestructive: true,
-                              onConfirm: () => setRestartOnAmountIncrease(false),
-                            });
-                          } else {
-                            setRestartOnAmountIncrease(true);
-                          }
-                        }}
-                        data-testid="checkbox-restart-amount"
+                    <h4 className="text-sm font-medium">Document-level changes</h4>
+                    <div className="space-y-2.5">
+                      {([
+                        { key: "supplierChanges", label: "Supplier changes" },
+                        { key: "entityChanges", label: "Company or legal entity changes" },
+                        { key: "currencyChanges", label: "Document currency changes" },
+                        { key: "docTypeChanges", label: "Document type changes" },
+                      ] as const).map(({ key, label }) => (
+                        <div key={key} className="flex items-center gap-3">
+                          <Checkbox
+                            id={`restart-${key}`}
+                            checked={autoRestartPolicy[key]}
+                            onCheckedChange={(checked) => setAutoRestartPolicy(p => ({ ...p, [key]: !!checked }))}
+                            disabled={!autoRestartPolicy.enabled}
+                            data-testid={`checkbox-restart-${key}`}
+                          />
+                          <Label htmlFor={`restart-${key}`} className={cn("text-sm cursor-pointer", !autoRestartPolicy.enabled && "text-muted-foreground")}>
+                            {label}
+                          </Label>
+                        </div>
+                      ))}
+
+                      <AmountConditionRow
+                        id="totalAmount" label="Total amount"
+                        enabled={autoRestartPolicy.totalAmount}
+                        onEnabledChange={(v) => setAutoRestartPolicy(p => ({ ...p, totalAmount: v }))}
+                        condition={autoRestartPolicy.totalAmountCondition}
+                        onConditionChange={(v) => setAutoRestartPolicy(p => ({ ...p, totalAmountCondition: v }))}
+                        threshold={autoRestartPolicy.totalAmountThreshold}
+                        onThresholdChange={(v) => setAutoRestartPolicy(p => ({ ...p, totalAmountThreshold: v }))}
+                        sectionDisabled={!autoRestartPolicy.enabled}
                       />
-                      <Label htmlFor="restart-amount" className="text-sm cursor-pointer">
-                        Total Amount increases by more than
-                      </Label>
-                      <Input
-                        type="number"
-                        min="1"
-                        max="100"
-                        value={restartAmountThreshold}
-                        onChange={(e) => setRestartAmountThreshold(e.target.value)}
-                        className="w-16 h-7"
-                        disabled={!restartOnAmountIncrease}
-                        data-testid="input-restart-amount-threshold"
+
+                      <AmountConditionRow
+                        id="totalTaxAmount" label="Total tax amount"
+                        enabled={autoRestartPolicy.totalTaxAmount}
+                        onEnabledChange={(v) => setAutoRestartPolicy(p => ({ ...p, totalTaxAmount: v }))}
+                        condition={autoRestartPolicy.totalTaxAmountCondition}
+                        onConditionChange={(v) => setAutoRestartPolicy(p => ({ ...p, totalTaxAmountCondition: v }))}
+                        threshold={autoRestartPolicy.totalTaxAmountThreshold}
+                        onThresholdChange={(v) => setAutoRestartPolicy(p => ({ ...p, totalTaxAmountThreshold: v }))}
+                        sectionDisabled={!autoRestartPolicy.enabled}
                       />
-                      <span className="text-sm text-muted-foreground">%</span>
+
+                      {/* Primary document — read-only */}
+                      <div className="flex items-start gap-3">
+                        <Checkbox id="restart-primaryDoc" checked disabled data-testid="checkbox-restart-primaryDoc" className="mt-0.5" />
+                        <div className="space-y-0.5">
+                          <Label htmlFor="restart-primaryDoc" className="text-sm text-muted-foreground cursor-default flex items-center gap-1.5">
+                            Primary document is replaced
+                            <Lock className="h-3 w-3" />
+                          </Label>
+                          <p className="text-xs text-muted-foreground">
+                            Replacing the primary document always restarts approval because approvers reviewed a different source document.
+                          </p>
+                        </div>
+                      </div>
                     </div>
-                    
-                    <div className="flex items-center gap-3">
-                      <Checkbox
-                        id="restart-coding"
-                        checked={restartOnCodingChange}
-                        onCheckedChange={(checked) => {
-                          if (!checked) {
-                            triggerCritical({
-                              title: "Disable Restart on Coding Change?",
-                              description: "When disabled, the approval chain will NOT restart if the GL Account or Cost Center is modified after an approval has already been given.",
-                              impact: "Approvers who approved the original coding will not be notified of changes. The invoice may be posted to a different account than what was reviewed.",
-                              confirmLabel: "Yes, Disable",
-                              isDestructive: true,
-                              onConfirm: () => setRestartOnCodingChange(false),
-                            });
-                          } else {
-                            setRestartOnCodingChange(true);
-                          }
-                        }}
-                        data-testid="checkbox-restart-coding"
-                      />
-                      <Label htmlFor="restart-coding" className="text-sm cursor-pointer">
-                        GL Account or Cost Center is modified
-                      </Label>
+
+                    {/* Baseline helper */}
+                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <span>Percentage changes are measured against the value when the current approval workflow started.</span>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Info className="h-3.5 w-3.5 cursor-help shrink-0" />
+                        </TooltipTrigger>
+                        <TooltipContent className="max-w-xs text-xs space-y-1">
+                          <p>Workflow started at USD 100,000.</p>
+                          <p>The amount is first changed to USD 105,000, which is a 5% increase.</p>
+                          <p>It is later changed to USD 111,000, which is an 11% increase from the workflow baseline and triggers a 10% restart condition.</p>
+                          <p className="text-muted-foreground">The system compares against the baseline at workflow start, not the previous edit.</p>
+                        </TooltipContent>
+                      </Tooltip>
                     </div>
-                    
-                    <div className="flex items-center gap-3">
-                      <Checkbox
-                        id="restart-supplier"
-                        checked={restartOnSupplierChange}
-                        onCheckedChange={(checked) => {
-                          if (!checked) {
-                            triggerCritical({
-                              title: "Disable Restart on Supplier Change?",
-                              description: "When disabled, the approval chain will NOT restart if the supplier on an invoice is changed during processing.",
-                              impact: "Approvers who reviewed the original supplier will not re-review the invoice. Payments could be directed to a different supplier than what was approved — a potential fraud vector.",
-                              confirmLabel: "Yes, Disable",
-                              isDestructive: true,
-                              onConfirm: () => setRestartOnSupplierChange(false),
-                            });
-                          } else {
-                            setRestartOnSupplierChange(true);
-                          }
-                        }}
-                        data-testid="checkbox-restart-supplier"
+                  </div>
+
+                  <Separator />
+
+                  {/* Line and allocation-level changes */}
+                  <div className="space-y-3">
+                    <h4 className="text-sm font-medium">Line and allocation-level changes</h4>
+                    <div className="space-y-2.5">
+                      {([
+                        { key: "lineAddedDeleted", label: "Document line is added or deleted" },
+                        { key: "allocationChanged", label: "Allocation is added, deleted, split, or merged" },
+                        { key: "glAccount", label: "GL Account changes" },
+                        { key: "costCenter", label: "Cost Center changes" },
+                        { key: "projectCodeWbs", label: "Project Code / WBS changes" },
+                        { key: "profitCenter", label: "Profit Center changes" },
+                        { key: "poReference", label: "PO or PO line reference changes" },
+                      ] as const).map(({ key, label }) => (
+                        <div key={key} className="flex items-center gap-3">
+                          <Checkbox
+                            id={`restart-${key}`}
+                            checked={autoRestartPolicy[key]}
+                            onCheckedChange={(checked) => setAutoRestartPolicy(p => ({ ...p, [key]: !!checked }))}
+                            disabled={!autoRestartPolicy.enabled}
+                            data-testid={`checkbox-restart-${key}`}
+                          />
+                          <Label htmlFor={`restart-${key}`} className={cn("text-sm cursor-pointer", !autoRestartPolicy.enabled && "text-muted-foreground")}>
+                            {label}
+                          </Label>
+                        </div>
+                      ))}
+
+                      <AmountConditionRow
+                        id="lineAmount" label="Line or allocation amount"
+                        enabled={autoRestartPolicy.lineAmount}
+                        onEnabledChange={(v) => setAutoRestartPolicy(p => ({ ...p, lineAmount: v }))}
+                        condition={autoRestartPolicy.lineAmountCondition}
+                        onConditionChange={(v) => setAutoRestartPolicy(p => ({ ...p, lineAmountCondition: v }))}
+                        threshold={autoRestartPolicy.lineAmountThreshold}
+                        onThresholdChange={(v) => setAutoRestartPolicy(p => ({ ...p, lineAmountThreshold: v }))}
+                        sectionDisabled={!autoRestartPolicy.enabled}
                       />
-                      <Label htmlFor="restart-supplier" className="text-sm cursor-pointer">
-                        Supplier is modified
-                      </Label>
+
+                      <div className="flex items-center gap-3">
+                        <Checkbox
+                          id="restart-taxCode"
+                          checked={autoRestartPolicy.taxCode}
+                          onCheckedChange={(checked) => setAutoRestartPolicy(p => ({ ...p, taxCode: !!checked }))}
+                          disabled={!autoRestartPolicy.enabled}
+                          data-testid="checkbox-restart-taxCode"
+                        />
+                        <Label htmlFor="restart-taxCode" className={cn("text-sm cursor-pointer", !autoRestartPolicy.enabled && "text-muted-foreground")}>
+                          Tax Code changes
+                        </Label>
+                      </div>
+
+                      <AmountConditionRow
+                        id="lineTaxAmount" label="Line or allocation tax amount"
+                        enabled={autoRestartPolicy.lineTaxAmount}
+                        onEnabledChange={(v) => setAutoRestartPolicy(p => ({ ...p, lineTaxAmount: v }))}
+                        condition={autoRestartPolicy.lineTaxAmountCondition}
+                        onConditionChange={(v) => setAutoRestartPolicy(p => ({ ...p, lineTaxAmountCondition: v }))}
+                        threshold={autoRestartPolicy.lineTaxAmountThreshold}
+                        onThresholdChange={(v) => setAutoRestartPolicy(p => ({ ...p, lineTaxAmountThreshold: v }))}
+                        sectionDisabled={!autoRestartPolicy.enabled}
+                      />
                     </div>
+                  </div>
+
+                  <Separator />
+
+                  {/* Effect explanation */}
+                  <div className="rounded-md border bg-muted/30 p-4 space-y-3">
+                    <p className="text-xs font-medium">Automatic full restart takes priority over selective reapproval.</p>
+                    <div className="grid grid-cols-2 gap-4 text-xs">
+                      <div>
+                        <p className="font-medium mb-1.5">When a selected condition is met:</p>
+                        <ul className="space-y-1 text-muted-foreground">
+                          <li className="flex items-start gap-1.5"><CheckCircle2 className="h-3.5 w-3.5 text-green-600 shrink-0 mt-0.5" />The complete approval workflow restarts from Level 1.</li>
+                          <li className="flex items-start gap-1.5"><CheckCircle2 className="h-3.5 w-3.5 text-green-600 shrink-0 mt-0.5" />Existing active approval decisions no longer count toward the restarted workflow.</li>
+                          <li className="flex items-start gap-1.5"><CheckCircle2 className="h-3.5 w-3.5 text-green-600 shrink-0 mt-0.5" />Previous decisions remain available in the audit history.</li>
+                          <li className="flex items-start gap-1.5"><CheckCircle2 className="h-3.5 w-3.5 text-green-600 shrink-0 mt-0.5" />Manually added Levels and approvers are retained.</li>
+                        </ul>
+                      </div>
+                      <div>
+                        <p className="font-medium mb-1.5">When no selected condition is met:</p>
+                        <ul className="space-y-1 text-muted-foreground">
+                          <li className="flex items-start gap-1.5"><Info className="h-3.5 w-3.5 text-blue-500 shrink-0 mt-0.5" />AP Cloud applies the standard selective reapproval behavior.</li>
+                          <li className="flex items-start gap-1.5"><Info className="h-3.5 w-3.5 text-blue-500 shrink-0 mt-0.5" />Only affected allocations or approval assignments are invalidated where applicable.</li>
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* What happens after restart */}
+                  <div className="rounded-md border p-4 space-y-3">
+                    <p className="text-xs font-medium">What happens after an automatic restart?</p>
+                    <div className="grid grid-cols-2 gap-4 text-xs">
+                      <div>
+                        <p className="font-medium mb-1.5 text-green-700 dark:text-green-400">Retained</p>
+                        <ul className="space-y-1 text-muted-foreground">
+                          <li>• Manually added approval Levels</li>
+                          <li>• Manually added approvers</li>
+                          <li>• Required settings for manually added approvers</li>
+                          <li>• Minimum approval count adjustments</li>
+                          <li>• Previous decisions in audit history</li>
+                        </ul>
+                      </div>
+                      <div>
+                        <p className="font-medium mb-1.5 text-amber-700 dark:text-amber-400">Reset for the new workflow</p>
+                        <ul className="space-y-1 text-muted-foreground">
+                          <li>• Approved decisions</li>
+                          <li>• Rejected decisions</li>
+                          <li>• Skipped assignments</li>
+                          <li>• Delegations and reassignments</li>
+                          <li>• Bypass actions</li>
+                          <li>• Current pending and waiting assignments</li>
+                        </ul>
+                      </div>
+                    </div>
+                    <p className="text-xs text-muted-foreground border-t pt-2">
+                      Previous decisions no longer apply to the active workflow but remain available for audit.
+                    </p>
                   </div>
                 </CardContent>
               </Card>

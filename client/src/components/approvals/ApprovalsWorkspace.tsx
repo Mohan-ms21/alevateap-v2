@@ -769,13 +769,19 @@ function CombinedPanel({
           <span className="text-xs text-muted-foreground flex-shrink-0 tabular-nums">
             Level {task.currentLevel}/{task.totalLevels}
           </span>
-          <button
-            className="text-xs text-primary underline underline-offset-2 hover:text-primary/80 flex-shrink-0"
-            onClick={() => window.open(`/invoices/${doc.id}?tab=approvals`, "_blank", "noopener,noreferrer")}
-            data-testid="button-view-chain"
-          >
-            View approval chain
-          </button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => window.open(`/invoices/${doc.id}?tab=approvals`, "_blank", "noopener,noreferrer")}
+                data-testid="button-view-chain"
+              >
+                <GitFork className="h-4 w-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>View approval chain</TooltipContent>
+          </Tooltip>
         </div>
       </div>
 
