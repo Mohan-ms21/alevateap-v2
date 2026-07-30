@@ -1571,6 +1571,26 @@ export default function InvoiceDetail() {
       : { state: "locked-by-other", firstName: "David", fullName: "David Chen", minutesAgo: 5 }
   );
 
+  // Request Access flow state
+  const [requestAccessCount, setRequestAccessCount] = useState(0);
+  const [showDavidDialog, setShowDavidDialog] = useState(false);
+  const [showAccessResultDialog, setShowAccessResultDialog] = useState(false);
+  const [accessResult, setAccessResult] = useState<"granted" | "denied" | null>(null);
+  const accessAutoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const applyAccessDecision = useCallback((decision: "granted" | "denied") => {
+    if (accessAutoTimerRef.current) {
+      clearTimeout(accessAutoTimerRef.current);
+      accessAutoTimerRef.current = null;
+    }
+    setShowDavidDialog(false);
+    setAccessResult(decision);
+    setShowAccessResultDialog(true);
+    if (decision === "granted") {
+      setLockState({ state: "unlocked" });
+    }
+  }, []);
+
   const activeUsers: ActiveUser[] = [
     { id: "1", name: "Maria Garcia", initials: "MG", action: "viewing", since: "2 min ago" },
     { id: "2", name: "David Chen", initials: "DC", action: "approving", since: "5 min ago" },
@@ -1579,20 +1599,23 @@ export default function InvoiceDetail() {
   const handleReleaseLock = () => {
     setLockState({ state: "unlocked" });
     toast({ title: "Document lock released", description: "Other users can now take action on this document." });
-    // TODO: log "Invoice lock released by [user]" to audit trail
   };
 
   const handleRequestAccess = () => {
-    const holderName = lockState.state === "locked-by-other" ? lockState.fullName : "the lock holder";
-    toast({ title: "Access request sent", description: `A notification has been sent to ${holderName}.` });
-    // TODO: log "Access request sent" to audit trail
+    const nextCount = requestAccessCount + 1;
+    setRequestAccessCount(nextCount);
+    setShowDavidDialog(true);
+    // Auto-simulate: deny on first attempt, grant on second+
+    const autoDecision: "granted" | "denied" = nextCount === 1 ? "denied" : "granted";
+    accessAutoTimerRef.current = setTimeout(() => {
+      applyAccessDecision(autoDecision);
+    }, 3000);
   };
 
   const handleTakeOverLock = () => {
     const prevHolder = lockState.state === "locked-by-other" ? lockState.fullName : "previous holder";
     setLockState({ state: "locked-by-me" });
     toast({ title: "Lock acquired", description: `You have taken over the lock from ${prevHolder}.` });
-    // TODO: log "Invoice lock taken over by [current user] from [previous holder]" to audit trail (amber icon)
   };
 
   const openEditHeader = () => {
@@ -3191,6 +3214,103 @@ export default function InvoiceDetail() {
           approvalChain={approvalChain}
         />
       )}
+
+      {/* Request Access — David's notification dialog (simulated blocker screen) */}
+      <Dialog open={showDavidDialog} onOpenChange={() => {}}>
+        <DialogContent className="max-w-sm" onPointerDownOutside={e => e.preventDefault()}>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-950/60 shrink-0">
+                <Lock className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+              </div>
+              <span>Access Request</span>
+            </DialogTitle>
+            <DialogDescription className="sr-only">Someone is requesting access to this record.</DialogDescription>
+          </DialogHeader>
+          <div className="py-2 space-y-4">
+            {/* Simulated David's perspective label */}
+            <div className="flex items-center gap-1.5 rounded-md bg-muted/60 px-3 py-1.5 text-xs text-muted-foreground border border-border/60">
+              <User className="h-3 w-3 shrink-0" />
+              Simulating notification on <span className="font-medium text-foreground ml-1">David Chen's</span>&nbsp;screen
+            </div>
+            <p className="text-sm text-foreground leading-relaxed">
+              <span className="font-semibold">Mohan Sivakumar</span> is requesting access to this record.
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Granting access will save your current changes and release your edit lock. Denying will keep you as the active reviewer.
+            </p>
+            {/* Auto-response indicator */}
+            <div className="flex items-center gap-2 rounded-md bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 px-3 py-2 text-xs text-blue-700 dark:text-blue-300">
+              <RefreshCw className="h-3 w-3 animate-spin shrink-0" />
+              Auto-responding in 3s ({requestAccessCount === 1 ? "deny" : "grant"} — test simulation)
+            </div>
+          </div>
+          <DialogFooter className="flex gap-2 sm:justify-end">
+            <Button
+              variant="outline"
+              className="flex-1 sm:flex-none"
+              onClick={() => applyAccessDecision("denied")}
+            >
+              Deny
+            </Button>
+            <Button
+              className="flex-1 sm:flex-none bg-green-600 hover:bg-green-700 text-white"
+              onClick={() => applyAccessDecision("granted")}
+            >
+              Grant
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Request Access — Result notification for the requester */}
+      <Dialog open={showAccessResultDialog} onOpenChange={setShowAccessResultDialog}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              {accessResult === "granted" ? (
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-green-100 dark:bg-green-950/60 shrink-0">
+                  <Check className="h-4 w-4 text-green-600 dark:text-green-400" />
+                </div>
+              ) : (
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-destructive/10 shrink-0">
+                  <X className="h-4 w-4 text-destructive" />
+                </div>
+              )}
+              {accessResult === "granted" ? "Access Granted" : "Access Denied"}
+            </DialogTitle>
+            <DialogDescription className="sr-only">Result of your access request.</DialogDescription>
+          </DialogHeader>
+          <div className="py-2 space-y-3">
+            {accessResult === "granted" ? (
+              <>
+                <p className="text-sm text-foreground">
+                  <span className="font-semibold">David Chen</span> has granted your request. The record has been saved and you can now edit it.
+                </p>
+                <div className="flex items-center gap-2 rounded-md bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-800 px-3 py-2 text-xs text-green-700 dark:text-green-300">
+                  <CheckCircle className="h-3.5 w-3.5 shrink-0" />
+                  David Chen is no longer shown as a reviewer on this record.
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="text-sm text-foreground">
+                  <span className="font-semibold">David Chen</span> has denied your request. You won't be able to edit this record until David saves and releases it.
+                </p>
+                <div className="flex items-center gap-2 rounded-md bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
+                  <Lock className="h-3.5 w-3.5 shrink-0" />
+                  David Chen remains the active reviewer. Try again when they are done.
+                </div>
+              </>
+            )}
+          </div>
+          <DialogFooter>
+            <Button className="w-full sm:w-auto" onClick={() => setShowAccessResultDialog(false)}>
+              OK
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Reject Modal */}
       <Dialog open={showRejectModal} onOpenChange={setShowRejectModal}>
