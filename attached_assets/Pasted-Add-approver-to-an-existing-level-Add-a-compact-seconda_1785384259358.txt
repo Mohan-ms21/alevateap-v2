@@ -1,0 +1,342 @@
+Add approver to an existing level
+
+Add a compact secondary action inside every eligible Level header:
+
++ Add approver
+
+Keep both Level header actions:
+
+- Add approver
+- Add level
+
+Purpose:
+
+- Add approver adds another parallel approval assignment inside the selected existing Level.
+- Add level inserts a new sequential Level immediately after the selected Level.
+
+Use tooltips to make the distinction clear:
+
+Add approver:
+“Add another parallel approver to this level”
+
+Add level:
+“Insert a new approval level after this level”
+
+Do not combine the two actions.
+
+1. Eligibility
+
+Allow Add approver for:
+
+- The currently active Level
+- Future Levels in Waiting status
+
+Do not allow Add approver for:
+
+- Completed Levels
+- Skipped Levels
+- Invalidated Levels
+- Superseded Levels
+
+For an ineligible Level:
+
+- Hide the action, or
+- Show it disabled with a tooltip explaining why
+
+Example tooltip:
+
+“Approvers cannot be added to a completed level.”
+
+2. Add approver dialog
+
+Clicking Add approver should open a compact dialog or side panel.
+
+Title:
+
+Add approver to Level 2
+
+Show the selected Level context:
+
+- Level number
+- Workflow type
+- Current status
+- Existing approvers
+- Minimum approvals required
+- Required approver count
+
+Fields:
+
+Approver type
+
+- Specific User
+- Specific User Group
+- Any other approver type already supported by the existing Approval Routing Level configuration
+
+Approver
+
+- Searchable mock selector
+
+Required
+
+- Checkbox
+
+Reason
+
+- Mandatory text area
+- Label:
+  “Why is this approver being added?”
+
+Do not show:
+
+- Insert position
+- Level sequence preview
+- Add Level controls
+
+This action adds an approver to the existing Level and does not create or renumber Levels.
+
+3. Full-document Level behavior
+
+When Add approver is used on a Full document Level:
+
+- The new approver receives Full document scope.
+- The new approver is added in parallel with the other approvers in the Level.
+- Show the complete document amount.
+- Show the new approver as a separate assignment row.
+
+Example:
+
+Assignment:
+Full document
+
+Approver:
+Olivia Grant
+
+Approval basis:
+Manually added approver
+
+Scope:
+Full document
+
+Amount:
+USD 133,050
+
+Requirement:
+Required or Optional based on selection
+
+Status:
+Pending or Waiting based on the Level status
+
+4. Allocation-split Level behavior
+
+When Add approver is used on an Allocation split Level:
+
+Reuse the existing approver configuration pattern from the corresponding Line-level approval Level in Approval Routing.
+
+The manually added approver applies as an additional parallel approver within that allocation-split Level.
+
+Show:
+
+Applies to
+
+- All approval groups in this Level
+- Selected approval groups
+
+Default:
+
+All approval groups in this Level
+
+When Selected approval groups is chosen, provide a searchable multi-select containing the existing assignments, for example:
+
+- CC-1000
+- CC-4000
+- CC-2000
+- Header charges
+
+The added approver must appear as a separate assignment for every applicable approval group.
+
+Example:
+
+Existing:
+
+CC-1000
+Michael Chen
+Cost Center owner
+Pending
+
+After adding Olivia Grant to CC-1000:
+
+CC-1000
+Michael Chen
+Cost Center owner
+Pending
+
+CC-1000
+Olivia Grant
+Manually added approver
+Pending
+
+Do not combine these into one row.
+
+Do not replace the original Cost Center owner.
+
+5. Active and future Level status
+
+When adding an approver to the active Level:
+
+- Show the new assignment as Pending.
+- Keep existing assignments and decisions unchanged.
+- Do not visually restart the Level.
+
+When adding an approver to a future Level:
+
+- Show the new assignment as Waiting.
+- Use:
+  “Waiting for Level X”
+
+This is mock UI behavior only.
+
+Do not implement real task creation or notification processing.
+
+6. Minimum approvals required
+
+Do not automatically increase Minimum approvals required when a new approver is added.
+
+Show the existing value in the dialog as read-only context.
+
+After the approver is added, show a compact informational message:
+
+“Minimum approvals required remains 1.”
+
+If the AP Manager marks the new approver as Required, show:
+
+“This approver must approve before the level can complete, regardless of the minimum approval count.”
+
+Do not implement real minimum-approval calculation in this prototype.
+
+7. Duplicate approver warning
+
+If the selected user already appears in the same Level, show a warning:
+
+“This approver already has an assignment in this level.”
+
+For the prototype:
+
+- Allow the AP Manager to continue only when the new assignment has a different approval group or scope.
+- Prevent adding an exact duplicate assignment with the same Level, approver, and scope.
+
+The same user may still appear:
+
+- Against another approval group in the same Level
+- In another Level
+- As an allocation owner in one assignment and a Full document approver in another
+
+8. Assignment row treatment
+
+Every manually added approver must appear as a separate row using the same unified assignment columns:
+
+- Assignment
+- Approver
+- Approval basis
+- Scope
+- Amount
+- Requirement
+- Status
+- Decision
+- Comment
+- Actions
+
+Use the approval basis:
+
+Manually added approver
+
+Add a small badge:
+
+Manually added
+
+Do not merge the assignment with another row owned by the same user.
+
+9. Activity log entry
+
+After mock confirmation, add:
+
+Approver manually added
+
+Mohanraja Sivakumar added Olivia Grant to Level 2.
+
+Workflow type:
+Allocation split
+
+Applies to:
+CC-1000
+
+Scope:
+2 allocations across 1 line
+
+Amount:
+USD 45,000
+
+Required:
+Yes
+
+Reason:
+Additional Finance review required.
+
+For Full document approval:
+
+Approver manually added
+
+Mohanraja Sivakumar added Olivia Grant to Level 3.
+
+Scope:
+Full document
+
+Amount:
+USD 133,050
+
+Required:
+No
+
+Reason:
+Additional review requested by Finance.
+
+10. Prototype guardrails
+
+Do not implement:
+
+- Real task creation
+- Real notification delivery
+- Real minimum-approval recalculation
+- Real owner resolution
+- Real allocation regrouping
+- Backend persistence
+- Production authorization
+
+Use local mock state only.
+
+Acceptance checks
+
+1. Every eligible Level header shows both Add approver and Add level.
+
+2. Add approver creates a parallel assignment inside the selected Level.
+
+3. Add level creates a new sequential Level after the selected Level.
+
+4. Add approver does not renumber Levels.
+
+5. Add approver is unavailable for completed Levels.
+
+6. A Full document Level adds a separate Full document assignment.
+
+7. An Allocation split Level supports applying the new approver to all groups or selected groups.
+
+8. The original group owner remains unchanged.
+
+9. Every manually added approver appears as a separate assignment row.
+
+10. Minimum approvals required is not automatically changed.
+
+11. Required can be selected for the new approver.
+
+12. A mock activity entry is added after confirmation.
+
+13. No production workflow logic is implemented.

@@ -8439,10 +8439,10 @@ export default function BusinessRules() {
                                       const lsFiltered = lsFilter ? lsSugs.filter(s => s.toLowerCase().includes(lsFilter.toLowerCase())) : lsSugs;
                                       const lsShowDropdown = !!approver.approverType && !approver.approverValue && lsFiltered.length > 0;
                                       return (
-                                        <div key={approver.id} className="space-y-2" data-testid={`ls-approver-row-${approver.id}`}>
-                                          <div className="grid grid-cols-2 gap-3">
+                                        <div key={approver.id} className="rounded-md border border-border/60 bg-muted/20 p-2.5" data-testid={`ls-approver-row-${approver.id}`}>
+                                          <div className="grid grid-cols-[1fr_1fr_auto_auto] gap-2 items-end">
                                             <div className="space-y-1">
-                                              <Label className="text-xs text-muted-foreground">Approver Type</Label>
+                                              <Label className="text-[10px] text-muted-foreground">Approver Type</Label>
                                               <Select
                                                 value={approver.approverType}
                                                 onValueChange={(v) => {
@@ -8451,8 +8451,8 @@ export default function BusinessRules() {
                                                   setLineSplitLevelFilters(prev => ({ ...prev, [approver.id]: "" }));
                                                 }}
                                               >
-                                                <SelectTrigger data-testid={`select-ls-approver-type-${approver.id}`}>
-                                                  <SelectValue placeholder="Select type" />
+                                                <SelectTrigger className="h-8 text-xs" data-testid={`select-ls-approver-type-${approver.id}`}>
+                                                  <SelectValue placeholder="Select type..." />
                                                 </SelectTrigger>
                                                 <SelectContent>
                                                   {roleTypeOptions.map(opt => (
@@ -8462,16 +8462,11 @@ export default function BusinessRules() {
                                               </Select>
                                             </div>
                                             <div className="space-y-1">
-                                              <Label className="text-xs text-muted-foreground">Select Approver</Label>
+                                              <Label className="text-[10px] text-muted-foreground">User</Label>
                                               <div className="relative">
                                                 <Input
-                                                  placeholder={
-                                                    approver.approverType === "specific_user" ? "Select User..."
-                                                    : approver.approverType === "user_group" ? "Select Group..."
-                                                    : approver.approverType === "user_role" ? "Select Role..."
-                                                    : approver.approverType === "hierarchy_relative" ? "Select Relationship..."
-                                                    : "Select type first"
-                                                  }
+                                                  className="h-8 text-xs"
+                                                  placeholder="Select..."
                                                   disabled={!approver.approverType}
                                                   value={approver.approverValue || lsFilter}
                                                   onChange={(e) => {
@@ -8505,27 +8500,29 @@ export default function BusinessRules() {
                                                 )}
                                               </div>
                                             </div>
-                                          </div>
-                                          <div className="flex items-center justify-between">
-                                            <label className="flex items-center gap-1.5 cursor-pointer select-none">
-                                              <Checkbox
-                                                checked={approver.required}
-                                                onCheckedChange={(checked) => updateLineSplitLevelApprover(level.id, approver.id, "required", !!checked)}
-                                                id={`ls-req-${approver.id}`}
-                                                data-testid={`checkbox-ls-required-${approver.id}`}
-                                              />
-                                              <span className="text-xs text-muted-foreground">Required</span>
-                                            </label>
-                                            <Button
-                                              variant="ghost"
-                                              size="icon"
-                                              className="h-6 w-6"
-                                              disabled={level.approvers.length === 1}
-                                              onClick={() => removeLineSplitLevelApprover(level.id, approver.id)}
-                                              data-testid={`button-remove-ls-approver-${approver.id}`}
-                                            >
-                                              <Trash2 className="h-3 w-3" />
-                                            </Button>
+                                            <div className="space-y-1 flex flex-col items-center">
+                                              <Label className="text-[10px] text-muted-foreground">Required</Label>
+                                              <div className="flex items-center h-8">
+                                                <Checkbox
+                                                  checked={approver.required}
+                                                  onCheckedChange={(checked) => updateLineSplitLevelApprover(level.id, approver.id, "required", !!checked)}
+                                                  id={`ls-req-${approver.id}`}
+                                                  data-testid={`checkbox-ls-required-${approver.id}`}
+                                                />
+                                              </div>
+                                            </div>
+                                            <div className="flex items-end pb-1.5">
+                                              <Button
+                                                variant="ghost"
+                                                size="icon"
+                                                className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                                                disabled={level.approvers.length === 1}
+                                                onClick={() => removeLineSplitLevelApprover(level.id, approver.id)}
+                                                data-testid={`button-remove-ls-approver-${approver.id}`}
+                                              >
+                                                <Trash2 className="h-3.5 w-3.5" />
+                                              </Button>
+                                            </div>
                                           </div>
                                         </div>
                                       );
@@ -9135,10 +9132,10 @@ export default function BusinessRules() {
                               const showDropdown = !!approver.approverType && !approver.approverValue && filteredSugs.length > 0;
 
                               return (
-                                <div key={approver.id} className="space-y-2" data-testid={`approver-row-${approver.id}`}>
-                                  <div className="grid grid-cols-2 gap-3">
+                                <div key={approver.id} className="rounded-md border border-border/60 bg-muted/20 p-2.5" data-testid={`approver-row-${approver.id}`}>
+                                  <div className="grid grid-cols-[1fr_1fr_auto_auto] gap-2 items-end">
                                     <div className="space-y-1">
-                                      <Label className="text-xs text-muted-foreground">Approver Type</Label>
+                                      <Label className="text-[10px] text-muted-foreground">Approver Type</Label>
                                       <Select
                                         value={approver.approverType}
                                         onValueChange={(v) => {
@@ -9147,8 +9144,8 @@ export default function BusinessRules() {
                                           setApprovalLevelFilters(prev => ({ ...prev, [approver.id]: "" }));
                                         }}
                                       >
-                                        <SelectTrigger data-testid={`select-approver-type-${approver.id}`}>
-                                          <SelectValue placeholder="Select type" />
+                                        <SelectTrigger className="h-8 text-xs" data-testid={`select-approver-type-${approver.id}`}>
+                                          <SelectValue placeholder="Select type..." />
                                         </SelectTrigger>
                                         <SelectContent>
                                           {roleTypeOptions.map(opt => (
@@ -9158,22 +9155,11 @@ export default function BusinessRules() {
                                       </Select>
                                     </div>
                                     <div className="space-y-1">
-                                      <Label className="text-xs text-muted-foreground">
-                                        {approver.approverType === "specific_user" ? "Select User"
-                                          : approver.approverType === "user_group" ? "Select Group"
-                                          : approver.approverType === "user_role" ? "Select Role"
-                                          : approver.approverType === "hierarchy_relative" ? "Select Relationship"
-                                          : "Select Approver"}
-                                      </Label>
+                                      <Label className="text-[10px] text-muted-foreground">User</Label>
                                       <div className="relative">
                                         <Input
-                                          placeholder={
-                                            approver.approverType === "specific_user" ? "Search user..."
-                                            : approver.approverType === "user_group" ? "Search group..."
-                                            : approver.approverType === "user_role" ? "Search role..."
-                                            : approver.approverType === "hierarchy_relative" ? "Search relationship..."
-                                            : "Select type first"
-                                          }
+                                          className="h-8 text-xs"
+                                          placeholder="Select..."
                                           disabled={!approver.approverType}
                                           value={approver.approverValue || currentFilter}
                                           onChange={(e) => {
@@ -9207,27 +9193,29 @@ export default function BusinessRules() {
                                         )}
                                       </div>
                                     </div>
-                                  </div>
-                                  <div className="flex items-center justify-between">
-                                    <label className="flex items-center gap-1.5 cursor-pointer select-none">
-                                      <Checkbox
-                                        checked={approver.required}
-                                        onCheckedChange={(checked) => updateApprovalLevelApprover(level.id, approver.id, "required", !!checked)}
-                                        id={`req-${approver.id}`}
-                                        data-testid={`checkbox-required-${approver.id}`}
-                                      />
-                                      <span className="text-xs text-muted-foreground">Required</span>
-                                    </label>
-                                    <Button
-                                      variant="ghost"
-                                      size="icon"
-                                      className="h-6 w-6"
-                                      disabled={level.approvers.length === 1}
-                                      onClick={() => removeApprovalLevelApprover(level.id, approver.id)}
-                                      data-testid={`button-remove-approver-${approver.id}`}
-                                    >
-                                      <Trash2 className="h-3 w-3" />
-                                    </Button>
+                                    <div className="space-y-1 flex flex-col items-center">
+                                      <Label className="text-[10px] text-muted-foreground">Required</Label>
+                                      <div className="flex items-center h-8">
+                                        <Checkbox
+                                          checked={approver.required}
+                                          onCheckedChange={(checked) => updateApprovalLevelApprover(level.id, approver.id, "required", !!checked)}
+                                          id={`req-${approver.id}`}
+                                          data-testid={`checkbox-required-${approver.id}`}
+                                        />
+                                      </div>
+                                    </div>
+                                    <div className="flex items-end pb-1.5">
+                                      <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                                        disabled={level.approvers.length === 1}
+                                        onClick={() => removeApprovalLevelApprover(level.id, approver.id)}
+                                        data-testid={`button-remove-approver-${approver.id}`}
+                                      >
+                                        <Trash2 className="h-3.5 w-3.5" />
+                                      </Button>
+                                    </div>
                                   </div>
                                 </div>
                               );
