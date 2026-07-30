@@ -4475,8 +4475,7 @@ function DocumentSidebarSections({
   onViewReasoning: () => void;
   onExceptionClick?: (ex: DocumentExceptionItem) => void;
 }) {
-  const [expandedSection, setExpandedSection] = useState<"exceptions" | "rules">("exceptions");
-  const activeExceptions = getActiveDocumentExceptions(documentNumber);
+  const [rulesExpanded, setRulesExpanded] = useState(true);
   const isRulesOnly = processingMode === "rules-only";
   const rulesLabel = isRulesOnly ? "Rules Applied" : "AI Analysis";
   const RulesIcon = isRulesOnly ? CheckSquare : Sparkles;
@@ -4484,71 +4483,7 @@ function DocumentSidebarSections({
   return (
     <div className="flex flex-col border-b" data-testid="sidebar-accordion-sections">
       <button
-        onClick={() => setExpandedSection("exceptions")}
-        className="w-full flex items-center justify-between gap-2 px-3 py-2.5 hover-elevate"
-        data-testid="button-section-active-exceptions"
-      >
-        <div className="flex items-center gap-2 min-w-0">
-          <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />
-          <span className="text-sm font-medium">Active exceptions</span>
-          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300 font-semibold" data-testid="text-active-exceptions-count">
-            {activeExceptions.length}
-          </span>
-        </div>
-        {expandedSection === "exceptions"
-          ? <ChevronUp className="h-4 w-4 text-muted-foreground shrink-0" />
-          : <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />}
-      </button>
-      {expandedSection === "exceptions" && (
-        <div className="px-3 pb-3 space-y-2" data-testid="section-active-exceptions">
-          {activeExceptions.length === 0 ? (
-            <div className="rounded-md border bg-muted/30 p-4 text-center" data-testid="empty-active-exceptions">
-              <CheckCircle className="h-5 w-5 text-green-600 mx-auto mb-1.5" />
-              <p className="text-sm font-medium">No active exceptions</p>
-              <p className="text-xs text-muted-foreground mt-0.5">This document has no unresolved exceptions.</p>
-            </div>
-          ) : (
-            activeExceptions.map((ex, exIndex) => {
-              const meta = ACTIVE_EXCEPTION_STATUS_META[ex.resolutionStatus];
-              const clickable = !!onExceptionClick;
-              return (
-                <div
-                  key={`${ex.exceptionType}-${exIndex}`}
-                  onClick={() => onExceptionClick?.(ex)}
-                  role={clickable ? "button" : undefined}
-                  className={`rounded-md border bg-muted/20 p-2.5 space-y-1.5 ${clickable ? "cursor-pointer hover-elevate" : ""}`}
-                  data-testid={`card-active-exception-${ex.exceptionType.replace(/\s+/g, "-").toLowerCase()}`}
-                >
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <p className="text-sm font-medium leading-tight">{ex.exceptionType}</p>
-                    {meta && (
-                      <span className={`text-[10px] px-1.5 py-0.5 rounded border font-medium shrink-0 ${meta.cls}`}>
-                        {meta.label}
-                      </span>
-                    )}
-                  </div>
-                  <div className="space-y-0.5">
-                    {ex.supportingConditionText && (
-                      <p className="text-xs text-muted-foreground" data-testid={`text-exception-condition-${ex.exceptionType.replace(/\s+/g, "-").toLowerCase()}`}>{ex.supportingConditionText}</p>
-                    )}
-                    {ex.ownerName && (
-                      <p className="text-xs text-muted-foreground">Owner: {ex.ownerName}{ex.ownerRole ? ` \u00b7 ${ex.ownerRole}` : ""}</p>
-                    )}
-                    {ex.dueDate && <p className="text-xs text-muted-foreground">Due: {ex.dueDate}</p>}
-                    {ex.blocks && <p className="text-xs text-amber-700 dark:text-amber-400">Blocks: {ex.blocks}</p>}
-                    {ex.blockedBy && <p className="text-xs text-muted-foreground">Waiting on: {ex.blockedBy}</p>}
-                  </div>
-                </div>
-              );
-            })
-          )}
-        </div>
-      )}
-
-      <div className="border-t" />
-
-      <button
-        onClick={() => setExpandedSection("rules")}
+        onClick={() => setRulesExpanded(v => !v)}
         className="w-full flex items-center justify-between gap-2 px-3 py-2.5 hover-elevate"
         data-testid="button-section-rules-applied"
       >
@@ -4556,11 +4491,11 @@ function DocumentSidebarSections({
           <RulesIcon className={`h-4 w-4 shrink-0 ${isRulesOnly ? "text-slate-600 dark:text-slate-400" : "text-violet-600 dark:text-violet-400"}`} />
           <span className="text-sm font-medium">{rulesLabel}</span>
         </div>
-        {expandedSection === "rules"
+        {rulesExpanded
           ? <ChevronUp className="h-4 w-4 text-muted-foreground shrink-0" />
           : <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />}
       </button>
-      {expandedSection === "rules" && (
+      {rulesExpanded && (
         <IntelligencePanel processingMode={processingMode} onViewReasoning={onViewReasoning} embedded />
       )}
     </div>
