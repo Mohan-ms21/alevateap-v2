@@ -103,10 +103,7 @@ With the Invoice Detail page, the processor has the original document and the ca
 
    - **Amounts Summary card:** A four-cell grid showing Net Amount, Tax, Total Gross Amount, and Due Date. Variance amounts (e.g., "+$800 vs PO") shall appear below the Total Gross cell in red with a trending indicator. The Due Date cell shall carry a colour-coded badge: **Overdue** (red), **Due Soon** (amber), **On Track** (green).
 
-   - **Document Pipeline Progress stepper:** A visual journey indicator showing the processing stages for this invoice. Steps vary by processing mode:
-     - **Rules Only mode:** Validation → Matching → Coding → Variance → Auto-Approval → Approval Routing (6 steps)
-     - **AI-Assisted mode:** Capture → Cleanse → Enrich → Screen → Tax Check → Match → Code → Validate → Resolve → Approve → Post to ERP (11 steps)
-     Each step shows its completion state (completed, current/exception, pending). Clicking a completed or exception step navigates to the Audit Trail tab.
+   - **Document Pipeline Progress stepper:** A visual journey indicator showing the processing stages for this invoice under **Rules Only mode**: Validation → Matching → Coding → Variance → Auto-Approval → Approval Routing (6 steps). Each step shows its completion state (completed, current/exception, pending). Clicking a completed or exception step navigates to the Audit Trail tab.
 
    - **Document Details card:** A subset of header fields — Document Number, Document Date, Source, PO Number, Payment Terms, Case Owner — with a "View All" link that navigates to the Document Details tab.
 
@@ -116,7 +113,7 @@ With the Invoice Detail page, the processor has the original document and the ca
 
    - **Other Charges preview:** A compact table showing charge name and amount (e.g., Shipping, Handling, Miscellaneous).
 
-   The **right intelligence sidebar**, when visible, displays the "Rules Applied" or "AI Analysis" panel (listing rules evaluated or AI findings) and a **Quick Actions panel** with navigation shortcuts to other tabs. Note: the specific shortcuts (Comments, Attachments, Audit Trail, Approvals) all target tabs that are out of scope for this Epic; the sidebar panel shape and layout are in scope but its cross-tab navigation targets will be defined in the respective tab tickets.
+   The **right intelligence sidebar**, when visible, displays a **Rules Applied** panel (listing the business rules evaluated against the invoice) and a **Quick Actions panel** with navigation shortcuts to other tabs. Note: the specific shortcuts (Comments, Attachments, Audit Trail, Approvals) all target tabs that are out of scope for this Epic; the sidebar panel shape and layout are in scope but its cross-tab navigation targets will be defined in the respective tab tickets.
 
 ---
 
