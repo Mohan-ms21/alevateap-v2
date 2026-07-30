@@ -66,7 +66,7 @@ With the Invoice Detail page, the processor has the original document and the ca
 
 1. The Invoice Detail page shall use a split-screen layout. The **left panel** displays the Document Viewer (PDF or image of the original invoice). The **right panel** is the scrollable Invoice Workspace containing the header, tab navigation, and tab content. The Document Viewer panel is shown or hidden via a **"View source document / Hide source document"** toggle button in the page header; there is no draggable resizing handle. A **collapsible intelligence sidebar** may also be shown at the right edge of the workspace, rendering either "Rules Applied" (Rules Only mode) or "AI Analysis" (AI-Assisted / AI Agents mode) content alongside a Quick Actions panel.
 
-2. The page header shall consist of two bars:
+2. The page header shall consist of three bars:
 
    - **Main header bar:** Back to Invoice List button (left); then the following invoice identity elements in sequence: **invoice number**, **status badge** (filled pill showing the current workflow status, e.g., "Needs Review"), **exception type badge** (shown when one or more business rule exceptions are flagged — displays the specific exception type when there is a single exception, e.g., "Price Variance"; collapses to "Multiple Exceptions" when two or more exceptions are present; acts as a shortcut to the relevant exception detail), and **priority badge** (amber pill with a ☆ icon and the label "High Priority", shown when applicable); followed by supplier name, supplier ID (with copy button), total gross amount, and due date with overdue indicator (centre-left); left/right pagination arrows with position counter (e.g., "3 of 47") in the absolute centre; and on the right: a "View source document" toggle button, an **Analyze** button, and an **Export** dropdown containing the following four items:
 
@@ -85,32 +85,27 @@ With the Invoice Detail page, the processor has the original document and the ca
 
      When the document is locked by another user, field edits, workflow actions (Approve, Reject, Request Info, Return to AP, Delegate), and attachment changes are blocked for all other users. The document remains fully viewable regardless of lock state.
 
+   - **Secondary contextual action bar (shown when applicable):** Appears below the tab navigation when workflow actions are available to the current user. The left side shows contextual status information: the current workflow prompt (e.g., "Awaiting your decision"), an SLA indicator (e.g., "SLA: 18h remaining"), and the assigned reviewer or delegate name. The right side shows action buttons contextually rendered based on invoice status and the user's role: **Edit** (enters inline edit mode for the invoice), **Return to AP** (opens a modal requiring a reason category and optional notes), **Delegate** (opens a modal to search colleagues and set a valid-until date; includes a DoA limit check), **Request Info** (opens a modal targeting Supplier or Internal; includes a message field), **Reject** (opens a modal requiring a free-text rejection reason; action is irreversible), and **Approve** (marks the invoice as approved at the current workflow step).
+
 ---
 
-### Status Summary and Action Bar
+### Status Summary
 
 3. An **Amounts Summary card** is displayed as the first element of the **Summary tab** (not the header bar). It is a four-cell grid showing: Net Amount, Tax, Total Gross Amount, and Due Date. Variance amounts (e.g., "+$800 vs PO") shall appear below the Total Gross cell in red with a trending indicator. The Due Date cell shall carry a colour-coded badge: **Overdue** (red), **Due Soon** (amber), **On Track** (green).
-
-4. A **secondary contextual action bar** shall appear between the main header bar and the tab navigation when workflow actions are available for the current user. It shall display the following buttons, contextually based on invoice status and the user's role:
-   - **Return to AP** — opens the Return to AP modal (requires a reason category and optional notes).
-   - **Delegate** — opens the Delegate modal (search colleagues, set valid-until date; includes DoA limit check).
-   - **Request Info** — opens the Request Info modal (target: Supplier or Internal; includes a message field).
-   - **Reject** — opens the Reject modal (requires a free-text rejection reason; action is irreversible).
-   - **Approve** — marks the invoice as approved at the current workflow step.
 
 ---
 
 ### Document Viewer
 
-5. The Document Viewer shall render the original invoice PDF or image in the left panel when the "View source document" toggle is active.
+4. The Document Viewer shall render the original invoice PDF or image in the left panel when the "View source document" toggle is active.
 
-6. Clicking a field in the workspace (e.g., Invoice Number, Supplier Name) shall highlight the corresponding bounding box on the document in the viewer — creating a visual sync between workspace field and document region.
+5. Clicking a field in the workspace (e.g., Invoice Number, Supplier Name) shall highlight the corresponding bounding box on the document in the viewer — creating a visual sync between workspace field and document region.
 
 ---
 
 ### Summary Tab (Default)
 
-7. The Summary tab shall be the default active tab on page load and shall display the following sections, in order:
+6. The Summary tab shall be the default active tab on page load and shall display the following sections, in order:
 
    - **Amounts Summary card:** A four-cell grid showing Net Amount, Tax, Total Gross Amount, and Due Date (with variance indicator and due date badge, as described in Req 3).
 
@@ -133,9 +128,9 @@ With the Invoice Detail page, the processor has the original document and the ca
 
 ### Document Details Tab
 
-8. The **Document Details** tab (prototype tab label: "Document Details") shall display all invoice header fields in full, organised into two sections: **Document Details** and **ERP Posting Preview**.
+7. The **Document Details** tab (prototype tab label: "Document Details") shall display all invoice header fields in full, organised into two sections: **Document Details** and **ERP Posting Preview**.
 
-9. Fields displayed in the Document Details tab:
+8. Fields displayed in the Document Details tab:
 
     - **Document Details section** (editable fields enter Edit Mode per the Edit / Save / Cancel control at section header level):
       - Invoice Type (editable dropdown), Source (read-only), Invoice Date (editable), Received Date (editable), Posting Date (editable), Due Date (editable), Payment Terms (editable), Currency (read-only), Case Owner (editable, formerly "Assignee"), PO Number (editable, linkable), Contract Reference (editable), Supplier ID (read-only, copyable), Supplier Name (read-only), Document Type (read-only), Company Code (read-only), Entity Name (read-only), Internal Reference (read-only, copyable), Supplier Invoice Number (read-only).
@@ -143,47 +138,47 @@ With the Invoice Detail page, the processor has the original document and the ca
     - **ERP Posting Preview section** (all fields read-only; section carries a "Read Only" badge):
       - Document Type, Company Code, Posting Date, Fiscal Year, Fiscal Period, Baseline Date, Reference (= Invoice Number), Currency, Supplier Account (= Supplier ID), Payment Method.
 
-10. Fields editable in Edit Mode are those not sourced from the ERP (non-locked fields). ERP-sourced fields are read-only. Each editable section has independent **Edit / Save / Cancel** controls; entering edit mode for one section does not affect others.
+9. Fields editable in Edit Mode are those not sourced from the ERP (non-locked fields). ERP-sourced fields are read-only. Each editable section has independent **Edit / Save / Cancel** controls; entering edit mode for one section does not affect others.
 
-11. Clicking the Invoice Number or Supplier ID copy icon shall copy the value to clipboard and show a brief "Copied" tooltip.
+10. Clicking the Invoice Number or Supplier ID copy icon shall copy the value to clipboard and show a brief "Copied" tooltip.
 
 ---
 
 ### Line Items Tab
 
-12. The Line Items tab shall display all invoice line items in a comprehensive table with the following columns: (drag handle — edit mode only), Line #, Type, Description, Quantity, UOM, Unit Price, Amount, GL Account, Cost Center, PO Ref, Status (view mode only).
+11. The Line Items tab shall display all invoice line items in a comprehensive table with the following columns: (drag handle — edit mode only), Line #, Type, Description, Quantity, UOM, Unit Price, Amount, GL Account, Cost Center, PO Ref, Status (view mode only).
 
-13. Lines with price or quantity variances versus the matched PO shall be highlighted in red. Hovering the highlighted field shall surface a tooltip explaining the specific variance (e.g., "Unit price $12.50 vs PO $11.75 — Rule VAR-001").
+12. Lines with price or quantity variances versus the matched PO shall be highlighted in red. Hovering the highlighted field shall surface a tooltip explaining the specific variance (e.g., "Unit price $12.50 vs PO $11.75 — Rule VAR-001").
 
-14. Lines not linked to a PO shall display a "Non-PO" indicator. A filter bar above the table allows filtering to: **All**, **PO Lines**, or **Non-PO** lines.
+13. Lines not linked to a PO shall display a "Non-PO" indicator. A filter bar above the table allows filtering to: **All**, **PO Lines**, or **Non-PO** lines.
 
-15. Editable line fields shall support inline editing. In Edit Mode, an **Add Line** button shall allow inserting new line rows. Line items may also be imported in bulk via XLSX upload.
+14. Editable line fields shall support inline editing. In Edit Mode, an **Add Line** button shall allow inserting new line rows. Line items may also be imported in bulk via XLSX upload.
 
-16. Lines with split GL / Cost Center allocations shall display an expandable sub-row showing the allocation breakdown with columns: GL Account, Cost Center, Project, %, and Amount.
+15. Lines with split GL / Cost Center allocations shall display an expandable sub-row showing the allocation breakdown with columns: GL Account, Cost Center, Project, %, and Amount.
 
-17. A totals section shall appear below the line items table summarising the total line amount and any variance.
+16. A totals section shall appear below the line items table summarising the total line amount and any variance.
 
 ---
 
 ### Tax Summary Tab
 
-18. The **Tax Summary** tab shall display a table with one row per tax condition and the following columns: **Tax Code**, **Description**, **Jurisdiction**, **Rate %**, **Base Amount**, **Tax Amount**.
+17. The **Tax Summary** tab shall display a table with one row per tax condition and the following columns: **Tax Code**, **Description**, **Jurisdiction**, **Rate %**, **Base Amount**, **Tax Amount**.
 
-19. A **Total Tax** footer shall appear below the table showing the sum of all Tax Amount values.
+18. A **Total Tax** footer shall appear below the table showing the sum of all Tax Amount values.
 
-20. Tax lines shall be editable in Edit Mode (Description, Rate %, and Base Amount are editable; Tax Amount is auto-calculated as Base Amount × Rate %).
+19. Tax lines shall be editable in Edit Mode (Description, Rate %, and Base Amount are editable; Tax Amount is auto-calculated as Base Amount × Rate %).
 
 ---
 
 ### Other Charges Tab
 
-21. The **Other Charges** tab shall display a separate list of non-line-item charges with the following columns: **Charge Type** (dropdown), **Description**, **GL Account**, **Cost Center**, **Tax Code**, **Amount**.
+20. The **Other Charges** tab shall display a separate list of non-line-item charges with the following columns: **Charge Type** (dropdown), **Description**, **GL Account**, **Cost Center**, **Tax Code**, **Amount**.
 
-22. Charges where Cost Center allocation is distributed proportionally across invoice lines shall display a **"Prorated"** badge in the Cost Center column. Hovering the Prorated badge shall show a tooltip with the allocation breakdown (line number, description, allocated amount).
+21. Charges where Cost Center allocation is distributed proportionally across invoice lines shall display a **"Prorated"** badge in the Cost Center column. Hovering the Prorated badge shall show a tooltip with the allocation breakdown (line number, description, allocated amount).
 
-23. In Edit Mode, charges are editable inline. A **+ Add** button allows adding new charge rows. Charges may also be deleted.
+22. In Edit Mode, charges are editable inline. A **+ Add** button allows adding new charge rows. Charges may also be deleted.
 
-24. The proration behaviour (Req 22) distributes a charge's amount across line items proportionally based on each line's amount as a percentage of the invoice net total.
+23. The proration behaviour (Req 21) distributes a charge's amount across line items proportionally based on each line's amount as a percentage of the invoice net total.
 
 ---
 
