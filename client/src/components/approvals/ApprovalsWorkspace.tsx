@@ -609,7 +609,6 @@ function CombinedPanel({
   const [newApproverName, setNewApproverName] = useState("");
   const [insertAfterLevel, setInsertAfterLevel] = useState("1");
 
-  const [chainOpen, setChainOpen] = useState(false);
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
 
   const claimedByMe = task.claimedByUserId != null;
@@ -770,20 +769,13 @@ function CombinedPanel({
           <span className="text-xs text-muted-foreground flex-shrink-0 tabular-nums">
             Level {task.currentLevel}/{task.totalLevels}
           </span>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-6 w-6 flex-shrink-0 text-muted-foreground hover:text-foreground"
-                onClick={() => setChainOpen(true)}
-                data-testid="button-view-chain"
-              >
-                <GitFork className="h-3.5 w-3.5" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="left" className="text-xs">View approval chain</TooltipContent>
-          </Tooltip>
+          <button
+            className="text-xs text-primary underline underline-offset-2 hover:text-primary/80 flex-shrink-0"
+            onClick={() => window.open(`/invoices/${doc.id}?tab=approvals`, "_blank", "noopener,noreferrer")}
+            data-testid="button-view-chain"
+          >
+            View approval chain
+          </button>
         </div>
       </div>
 
@@ -936,30 +928,6 @@ function CombinedPanel({
 
         </div>
       </div>
-
-      {/* ── Approval chain slide-in ── */}
-      <Sheet open={chainOpen} onOpenChange={setChainOpen}>
-        <SheetContent side="right" className="w-[380px] sm:max-w-[380px] flex flex-col p-0">
-          <SheetHeader className="px-5 pt-5 pb-3 border-b flex-shrink-0">
-            <SheetTitle className="flex items-center gap-2 text-base">
-              <GitFork className="h-4 w-4 text-muted-foreground" />
-              Approval Chain
-            </SheetTitle>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              {doc.invoiceNumber} · Level {task.currentLevel} of {task.totalLevels}
-            </p>
-          </SheetHeader>
-          <div className="flex-1 overflow-y-auto px-5 py-4">
-            {task.protoLevels && task.protoLevels.length > 0 ? (
-              <ProtoChainPanel levels={task.protoLevels} taskId={task.id} />
-            ) : (
-              <div className="text-sm text-muted-foreground text-center py-8">
-                No chain detail available for this task.
-              </div>
-            )}
-          </div>
-        </SheetContent>
-      </Sheet>
 
       {/* ── Sticky footer ── */}
       <div className="flex-shrink-0 border-t px-3 py-2">
