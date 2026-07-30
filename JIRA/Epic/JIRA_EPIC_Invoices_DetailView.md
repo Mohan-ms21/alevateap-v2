@@ -67,8 +67,23 @@ With the Invoice Detail page, the processor has the original document and the ca
 1. The Invoice Detail page shall use a split-screen layout. The **left panel** displays the Document Viewer (PDF or image of the original invoice). The **right panel** is the scrollable Invoice Workspace containing the header, tab navigation, and tab content. The Document Viewer panel is shown or hidden via a **"View source document / Hide source document"** toggle button in the page header; there is no draggable resizing handle. A **collapsible intelligence sidebar** may also be shown at the right edge of the workspace, rendering either "Rules Applied" (Rules Only mode) or "AI Analysis" (AI-Assisted / AI Agents mode) content alongside a Quick Actions panel.
 
 2. The page header shall consist of two bars:
-   - **Main header bar:** Back to Invoice List button (left); invoice number, status badge, exception type badge (when applicable), and priority badge (Express / Urgent, when applicable) followed by supplier name, supplier ID (with copy button), total gross amount, and due date with overdue indicator (centre-left); left/right pagination arrows with position counter (e.g., "3 of 47") in the absolute centre; and on the right: a "View source document" toggle button, an **Analyze** button, and an **Export** dropdown with four items: **Export Summary (PDF)** (active — exports all Summary tab content as a structured PDF), **Export Summary (CSV)** (active — exports all Summary tab content as a multi-section CSV), **Export Audit Trail (CSV)** (disabled/greyed out — deferred to Audit Trail ticket), and **Generate Audit Packet** (active — opens the Audit Packet configuration dialog).
-   - **Collaboration bar (shown when applicable):** Live viewer avatars showing all users currently viewing or acting on the document (tooltip: name, action, time since), and a **Lock Status indicator** with contextual action buttons (see Req 29).
+
+   - **Main header bar:** Back to Invoice List button (left); invoice number, status badge, exception type badge (when applicable), and priority badge (Express / Urgent, when applicable) followed by supplier name, supplier ID (with copy button), total gross amount, and due date with overdue indicator (centre-left); left/right pagination arrows with position counter (e.g., "3 of 47") in the absolute centre; and on the right: a "View source document" toggle button, an **Analyze** button, and an **Export** dropdown containing the following four items:
+
+     - **Export Summary (PDF)** (active): generates and immediately downloads a structured, multi-page PDF of all Summary tab content. The PDF includes a cover page (invoice number, supplier name, supplier ID, total gross amount, status with exception type if applicable, due date with due status label, processing mode, and generation timestamp) followed by the sections: Amounts Summary, Document Details, Document Pipeline, Line Items (all lines, with a Lines Total footer), Tax Summary (with a Total Tax footer), and Other Charges (with a Total Charges footer). Filename format: `Summary_<InvoiceNumber>_<YYYY-MM-DD>.pdf`.
+     - **Export Summary (CSV)** (active): generates and immediately downloads a structured CSV of the same content, organised into labelled sections separated by blank rows. Each section begins with an uppercase section-header row followed by column headers and data rows. Numeric values use the formatted currency string (e.g., `$28,450.00`). Filename format: `Summary_<InvoiceNumber>_<YYYY-MM-DD>.csv`.
+     - **Export Audit Trail (CSV)** (disabled / greyed out, not clickable): deferred until the Audit Trail tab is implemented under a separate Jira ticket.
+     - **Generate Audit Packet** (active): opens the Audit Packet configuration dialog where the user selects content types (Original Document, Field History, Workflow History, Rule Results, Comments, Attachments, Lock History, Exception History) and format (PDF or ZIP), then confirms to trigger a download.
+
+   - **Collaboration bar (shown when applicable):** Live viewer avatars showing all users currently viewing or acting on the document (tooltip: name, action, time since). A user is shown as a blocker in the Collaboration bar when they are actively editing the record. A **Lock Status indicator** reflects the current document-level lock state — which is independent of any Edit Mode action — and shows one of three states with contextual action controls:
+
+     - **Unlocked / Available for action:** A grey lock icon with the label "Available for action." Any user may take workflow actions or enter edit mode.
+     - **Locked by Me:** A primary-colour lock icon with the label "You have this document locked." A **Release Lock** button returns the lock state to Unlocked.
+     - **Locked by Other:** An amber lock icon with the label "[FirstName] is reviewing · locked Xm ago."
+       - If the lock is **15 minutes old or less:** a **"Request Access"** button is shown. Clicking it triggers the following interactive flow: (1) A notification pop-up appears on the **lock holder's screen** showing the requester's name and the message "is requesting access to this record," with an explanation that granting will save their changes and release their lock, and two action buttons — **Grant** and **Deny**. (2) If the lock holder clicks **Grant**: the lock is released, the holder's edit session is saved and closed, the holder is removed from the Collaboration bar, and the requester receives a success notification ("Access granted") and gains edit access. (3) If the lock holder clicks **Deny**: the lock state is unchanged, the holder remains active reviewer, and the requester receives a denial notification ("Access denied").
+       - If the lock is **more than 15 minutes old:** an additional "Lock may be inactive" label appears, and a **"Take Over Lock"** button replaces "Request Access," allowing the current user to forcibly acquire the lock.
+
+     When the document is locked by another user, field edits, workflow actions (Approve, Reject, Request Info, Return to AP, Delegate), and attachment changes are blocked for all other users. The document remains fully viewable regardless of lock state.
 
 ---
 
@@ -189,48 +204,6 @@ The **Audit Trail tab** is out of scope for this Epic and will be covered by a s
 ### Comments Tab — Out of Scope
 
 The **Comments tab** is covered by a separate Epic: **JIRA_EPIC_Invoices_Comments.md** (current approved version: v1.3). Requirements and acceptance criteria for this tab are defined in that document. All requirements and acceptance criteria for Comments that appeared in v1.0 of this Epic (former Reqs 27–28 and ACs 27–30) are superseded by the Comments Epic and are removed from this document.
-
----
-
-### Field Locking (Collaboration)
-
-34. Document locking is a **document-level collaboration state** that is independent of any Edit Mode action. The lock state is displayed in the collaboration bar beneath the main header and reflects whether the document is available for action by the current user.
-
-    Three lock states are possible:
-
-    - **Unlocked / Available for action:** A grey lock icon with the label "Available for action." Any user may take workflow actions or enter edit mode.
-
-    - **Locked by Me:** A primary-colour lock icon with the label "You have this document locked." A **Release Lock** button allows the current user to release the lock, making the document available to others.
-
-    - **Locked by Other:** An amber lock icon with the label "[FirstName] is reviewing · locked Xm ago."
-      - If the lock is **15 minutes old or less:** a **"Request Access"** button is shown. Clicking it triggers the following interactive flow:
-        1. A notification pop-up appears on the **lock holder's screen** showing the message: *"[RequesterName] is requesting access to this record"* with an explanation that granting will save their current changes and release their lock.
-        2. The lock holder sees two action buttons: **Grant** and **Deny**.
-        3. **If the lock holder clicks Grant:** the lock is released, the lock holder's edit session is saved and closed, the lock holder is no longer shown as a reviewer in the Collaboration bar, and the requester receives a success notification: *"Access granted"* — they may now edit the record.
-        4. **If the lock holder clicks Deny:** the lock state is unchanged, the lock holder remains active reviewer, and the requester receives a denial notification: *"Access denied"* — they cannot edit until the lock holder releases the lock.
-      - If the lock is **more than 15 minutes old:** an additional "Lock may be inactive" label appears, and a **"Take Over Lock"** button replaces "Request Access," allowing the current user to forcibly acquire the lock.
-
-35. When the document is locked by another user, the following actions are blocked for all other users: field edits, workflow actions (Approve, Reject, Request Info, Return to AP, Delegate), and attachment changes. The document remains fully viewable regardless of lock state.
-
----
-
-### Export Summary
-
-36. The **Export Summary (PDF)** option in the Export dropdown shall generate and immediately download a structured, multi-page PDF document containing all data visible in the Summary tab. The PDF shall include the following sections in order:
-
-    - **Cover page:** Invoice number, supplier name, supplier ID, total gross amount, status (with exception type if applicable), due date with due status label, processing mode, and generation timestamp (date and time).
-    - **Amounts Summary:** Four-column table showing Net Amount, Tax, Total Gross Amount, and Due Date with due status (Overdue / Due Soon / On Track).
-    - **Document Details:** Two-column key-value table showing Document Number, Document Date, Source, PO Number, Payment Terms, Case Owner, Status, Invoice Type, and Currency.
-    - **Document Pipeline:** Table of all processing steps with the mode label (Business Rules Engine for Rules Only; AI Assisted for AI-Assisted mode).
-    - **Line Items:** Full table of all invoice lines — Line #, Description, Qty, Unit Price, Amount, Status — with a Lines Total footer.
-    - **Tax Summary:** Table of all tax conditions — Tax Code, Description, Rate %, Amount — with a Total Tax footer.
-    - **Other Charges:** Table of all other charges — Charge Type, Description, GL Account, Cost Center, Tax Code, Amount — with a Total Charges footer.
-
-    The PDF filename shall follow the format: `Summary_<InvoiceNumber>_<YYYY-MM-DD>.pdf`.
-
-37. The **Export Summary (CSV)** option in the Export dropdown shall generate and immediately download a structured CSV file containing the same data as the PDF export, organised into labelled sections separated by blank rows. Each section begins with a capitalised section-header row (e.g., `AMOUNTS SUMMARY`, `LINE ITEMS`) followed by a column-header row and then the data rows. Numeric values shall use the formatted currency string (e.g., `$28,450.00`). The CSV filename shall follow the format: `Summary_<InvoiceNumber>_<YYYY-MM-DD>.csv`.
-
-38. The **Export Audit Trail (CSV)** option shall be present in the Export dropdown but rendered in a disabled / greyed-out state. It shall not be clickable. This item will be enabled when the Audit Trail tab is implemented under a separate Jira ticket.
 
 ---
 
