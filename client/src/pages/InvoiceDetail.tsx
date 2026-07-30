@@ -1618,6 +1618,264 @@ export default function InvoiceDetail() {
     toast({ title: "Lock acquired", description: `You have taken over the lock from ${prevHolder}.` });
   };
 
+  // ── Summary Export helpers ─────────────────────────────────────────────────
+  const getDueStatus = () => {
+    const dueDate = new Date(invoice.dueDate);
+    const now = new Date();
+    const days = Math.ceil((dueDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+    if (days < 0) return "Overdue";
+    if (days <= 7) return "Due Soon";
+    return "On Track";
+  };
+
+  const handleExportSummaryPDF = () => {
+    const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+    const pw = doc.internal.pageSize.getWidth();
+    const ph = doc.internal.pageSize.getHeight();
+    const ml = 18, mr = 18, mt = 18;
+    const cw = pw - ml - mr;
+    const accent: [number, number, number] = [220, 30, 100];
+
+    const addPageDecor = () => {
+      doc.setFillColor(...accent); doc.rect(0, 0, pw, 7, "F");
+      doc.setFillColor(...accent); doc.rect(0, ph - 7, pw, 7, "F");
+    };
+
+    const sectionHeading = (text: string, y: number) => {
+      doc.setFontSize(10); doc.setFont("helvetica", "bold"); doc.setTextColor(40, 40, 40);
+      doc.text(text.toUpperCase(), ml, y);
+      doc.setDrawColor(220, 220, 220); doc.line(ml, y + 1.5, pw - mr, y + 1.5);
+      return y + 7;
+    };
+
+    const drawRow = (cols: { text: string; x: number; w: number }[], y: number, isHeader = false, shade = false) => {
+      const rh = 6.5;
+      if (isHeader) { doc.setFillColor(235, 235, 240); doc.rect(ml, y, cw, rh, "F"); }
+      else if (shade) { doc.setFillColor(248, 248, 252); doc.rect(ml, y, cw, rh, "F"); }
+      doc.setDrawColor(215, 215, 215); doc.rect(ml, y, cw, rh, "S");
+      doc.setFontSize(8); doc.setFont("helvetica", isHeader ? "bold" : "normal");
+      doc.setTextColor(isHeader ? 30 : 55, isHeader ? 30 : 55, isHeader ? 30 : 55);
+      cols.forEach(c => { const t = String(c.text ?? "").substring(0, 55); doc.text(t, c.x + 2, y + 4.4); });
+      return y + rh;
+    };
+
+    const checkPage = (y: number, needed = 20) => {
+      if (y + needed > ph - 14) { doc.addPage(); addPageDecor(); return mt + 8; }
+      return y;
+    };
+
+    // ── PAGE 1: Cover ───────────────────────────────────────────────────────
+    addPageDecor();
+    doc.setFontSize(20); doc.setFont("helvetica", "bold"); doc.setTextColor(30, 30, 30);
+    doc.text("Invoice Summary", pw / 2, 44, { align: "center" });
+    doc.setFontSize(10); doc.setFont("helvetica", "normal"); doc.setTextColor(90, 90, 90);
+    doc.text("Alevate AP · Serrala", pw / 2, 52, { align: "center" });
+    doc.setDrawColor(210, 210, 210); doc.line(ml, 58, pw - mr, 58);
+
+    const now = new Date();
+    const dateStr = now.toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" });
+    const timeStr = now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+
+    const coverRows = [
+      ["Invoice Number", invoice.invoiceNumber],
+      ["Supplier", invoice.supplierName],
+      ["Supplier ID", invoice.supplierId],
+      ["Total Gross Amount", formatCurrency(invoice.totalGrossAmount, invoice.currency)],
+      ["Status", invoice.status + (invoice.exceptionType ? ` — ${invoice.exceptionType}` : "")],
+      ["Due Date", new Date(invoice.dueDate).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) + ` (${getDueStatus()})`],
+      ["Processing Mode", invoice.processingMode ?? "rules-only"],
+      ["Generated", `${dateStr} at ${timeStr}`],
+    ];
+    let cy = 68;
+    coverRows.forEach(([k, v]) => {
+      doc.setFontSize(9); doc.setFont("helvetica", "bold"); doc.setTextColor(60, 60, 60);
+      doc.text(`${k}:`, ml, cy);
+      doc.setFont("helvetica", "normal"); doc.setTextColor(30, 30, 30);
+      doc.text(v, ml + 56, cy);
+      cy += 9;
+    });
+
+    // ── PAGE 2: Amounts + Document Details + Pipeline ───────────────────────
+    doc.addPage(); addPageDecor();
+    let y = mt + 6;
+
+    // Amounts Summary
+    y = sectionHeading("Amounts Summary", y);
+    y = drawRow([{ text: "Net Amount", x: ml, w: cw / 4 }, { text: "Tax", x: ml + cw / 4, w: cw / 4 }, { text: "Total Gross", x: ml + cw / 2, w: cw / 4 }, { text: "Due Date", x: ml + (cw * 3) / 4, w: cw / 4 }], y, true);
+    y = drawRow([
+      { text: formatCurrency(invoice.totalNetAmount, invoice.currency), x: ml, w: cw / 4 },
+      { text: formatCurrency(invoice.taxAmount, invoice.currency), x: ml + cw / 4, w: cw / 4 },
+      { text: formatCurrency(invoice.totalGrossAmount, invoice.currency), x: ml + cw / 2, w: cw / 4 },
+      { text: new Date(invoice.dueDate).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) + ` · ${getDueStatus()}`, x: ml + (cw * 3) / 4, w: cw / 4 },
+    ], y, false, false);
+    y += 7;
+
+    // Document Details
+    y = checkPage(y, 60);
+    y = sectionHeading("Document Details", y);
+    const detailRows = [
+      ["Document Number", invoice.invoiceNumber],
+      ["Document Date", new Date(invoice.invoiceDate).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })],
+      ["Source", invoice.source],
+      ["PO Number", invoice.poNumber || "—"],
+      ["Payment Terms", invoice.paymentTerms],
+      ["Case Owner", invoice.currentAssignee],
+    ];
+    y = drawRow([{ text: "Field", x: ml, w: 60 }, { text: "Value", x: ml + 62, w: cw - 62 }], y, true);
+    detailRows.forEach(([f, v], i) => { y = checkPage(y); y = drawRow([{ text: f, x: ml, w: 60 }, { text: v, x: ml + 62, w: cw - 62 }], y, false, i % 2 === 0); });
+    y += 7;
+
+    // Pipeline Progress — derive from invoiceJourney computed at this moment
+    const journeyForExport = processingMode === "rules-only"
+      ? [{ label: "Validation" }, { label: "Matching" }, { label: "Coding" }, { label: "Variance" }, { label: "Auto-Approval" }, { label: "Approval Routing" }]
+      : [{ label: "Capture" }, { label: "Cleanse" }, { label: "Enrich" }, { label: "Screen" }, { label: "Tax Check" }, { label: "Match" }, { label: "Code" }, { label: "Validate" }, { label: "Resolve" }, { label: "Approve" }, { label: "Post to ERP" }];
+    y = checkPage(y, 40);
+    y = sectionHeading("Document Pipeline", y);
+    y = drawRow([{ text: "Step", x: ml, w: 50 }, { text: "Mode", x: ml + 52, w: cw - 52 }], y, true);
+    journeyForExport.forEach((s, i) => { y = checkPage(y); y = drawRow([{ text: s.label, x: ml, w: 50 }, { text: processingMode === "rules-only" ? "Business Rules Engine" : "AI Assisted", x: ml + 52, w: cw - 52 }], y, false, i % 2 === 0); });
+    y += 7;
+
+    // ── PAGE 3+: Line Items ─────────────────────────────────────────────────
+    y = checkPage(y, 30);
+    y = sectionHeading("Line Items", y);
+    const lCols = [
+      { text: "#", x: ml, w: 10 },
+      { text: "Description", x: ml + 12, w: 65 },
+      { text: "Qty", x: ml + 79, w: 14 },
+      { text: "Unit Price", x: ml + 95, w: 25 },
+      { text: "Amount", x: ml + 122, w: 25 },
+      { text: "Status", x: ml + 149, w: 22 },
+    ];
+    y = drawRow(lCols, y, true);
+    lineItems.forEach((line, i) => {
+      y = checkPage(y);
+      y = drawRow([
+        { text: String(line.lineNumber), x: ml, w: 10 },
+        { text: line.description, x: ml + 12, w: 65 },
+        { text: String(line.quantity), x: ml + 79, w: 14 },
+        { text: formatCurrency(line.unitPrice), x: ml + 95, w: 25 },
+        { text: formatCurrency(line.lineAmount), x: ml + 122, w: 25 },
+        { text: line.approvalStatus ? (line.approvalStatus.charAt(0).toUpperCase() + line.approvalStatus.slice(1)) : "—", x: ml + 149, w: 22 },
+      ], y, false, i % 2 === 0);
+    });
+    const linesTotal = lineItems.reduce((s, l) => s + l.lineAmount, 0);
+    y = checkPage(y);
+    doc.setFontSize(8); doc.setFont("helvetica", "bold"); doc.setTextColor(30, 30, 30);
+    doc.text(`Lines Total: ${formatCurrency(linesTotal, invoice.currency)}`, pw - mr, y + 4, { align: "right" });
+    y += 10;
+
+    // ── Tax Summary ─────────────────────────────────────────────────────────
+    y = checkPage(y, 30);
+    y = sectionHeading("Tax Summary", y);
+    const tCols = [{ text: "Tax Code", x: ml, w: 65 }, { text: "Rate %", x: ml + 67, w: 30 }, { text: "Amount", x: ml + 99, w: 35 }];
+    y = drawRow(tCols, y, true);
+    invoiceTaxSummary.forEach((t, i) => {
+      y = checkPage(y);
+      y = drawRow([{ text: t.taxDescription, x: ml, w: 65 }, { text: `${t.taxRate}%`, x: ml + 67, w: 30 }, { text: formatCurrency(t.taxAmount), x: ml + 99, w: 35 }], y, false, i % 2 === 0);
+    });
+    const taxTotal = invoiceTaxSummary.reduce((s, t) => s + t.taxAmount, 0);
+    y = checkPage(y);
+    doc.setFontSize(8); doc.setFont("helvetica", "bold"); doc.setTextColor(30, 30, 30);
+    doc.text(`Total Tax: ${formatCurrency(taxTotal, invoice.currency)}`, pw - mr, y + 4, { align: "right" });
+    y += 10;
+
+    // ── Other Charges ───────────────────────────────────────────────────────
+    y = checkPage(y, 30);
+    y = sectionHeading("Other Charges", y);
+    const oCols = [{ text: "Charge Type", x: ml, w: 65 }, { text: "Description", x: ml + 67, w: 65 }, { text: "Amount", x: ml + 134, w: 35 }];
+    y = drawRow(oCols, y, true);
+    otherCharges.forEach((c, i) => {
+      y = checkPage(y);
+      y = drawRow([{ text: c.chargeType, x: ml, w: 65 }, { text: c.description || "—", x: ml + 67, w: 65 }, { text: formatCurrency(c.amount), x: ml + 134, w: 35 }], y, false, i % 2 === 0);
+    });
+    const chargesTotal = otherCharges.reduce((s, c) => s + c.amount, 0);
+    doc.setFontSize(8); doc.setFont("helvetica", "bold"); doc.setTextColor(30, 30, 30);
+    doc.text(`Total Charges: ${formatCurrency(chargesTotal, invoice.currency)}`, pw - mr, y + 4, { align: "right" });
+
+    const filename = `Summary_${invoice.invoiceNumber}_${now.toISOString().slice(0, 10)}.pdf`;
+    doc.save(filename);
+    toast({ title: "Summary exported", description: `${filename} downloaded.` });
+  };
+
+  const handleExportSummaryCSV = () => {
+    const now = new Date();
+    const esc = (v: string | number) => {
+      const s = String(v ?? "");
+      return s.includes(",") || s.includes('"') || s.includes("\n") ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const row = (...cells: (string | number)[]) => cells.map(esc).join(",");
+
+    const lines: string[] = [];
+
+    // Header
+    lines.push(row("INVOICE SUMMARY EXPORT"));
+    lines.push(row(invoice.invoiceNumber, invoice.supplierName, formatCurrency(invoice.totalGrossAmount, invoice.currency)));
+    lines.push(row("Generated:", now.toLocaleString()));
+    lines.push("");
+
+    // Amounts Summary
+    lines.push(row("AMOUNTS SUMMARY"));
+    lines.push(row("Net Amount", "Tax", "Total Gross", "Due Date", "Due Status"));
+    lines.push(row(
+      formatCurrency(invoice.totalNetAmount, invoice.currency),
+      formatCurrency(invoice.taxAmount, invoice.currency),
+      formatCurrency(invoice.totalGrossAmount, invoice.currency),
+      new Date(invoice.dueDate).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
+      getDueStatus(),
+    ));
+    lines.push("");
+
+    // Document Details
+    lines.push(row("DOCUMENT DETAILS"));
+    lines.push(row("Field", "Value"));
+    [
+      ["Document Number", invoice.invoiceNumber],
+      ["Document Date", new Date(invoice.invoiceDate).toLocaleDateString()],
+      ["Source", invoice.source],
+      ["PO Number", invoice.poNumber || "—"],
+      ["Payment Terms", invoice.paymentTerms],
+      ["Case Owner", invoice.currentAssignee],
+      ["Status", invoice.status + (invoice.exceptionType ? ` — ${invoice.exceptionType}` : "")],
+      ["Invoice Type", invoice.invoiceType],
+      ["Currency", invoice.currency],
+    ].forEach(([f, v]) => lines.push(row(f, v)));
+    lines.push("");
+
+    // Line Items
+    lines.push(row("LINE ITEMS"));
+    lines.push(row("Line #", "Type", "Description", "Qty", "UOM", "Unit Price", "Amount", "GL Account", "Cost Center", "PO Ref", "Status"));
+    lineItems.forEach(l => lines.push(row(
+      l.lineNumber, l.lineType, l.description, l.quantity, l.uom,
+      formatCurrency(l.unitPrice), formatCurrency(l.lineAmount),
+      l.glAccount, l.costCenter, l.poNumber || "—",
+      l.approvalStatus || "—",
+    )));
+    lines.push(row("", "", "", "", "", "Lines Total", formatCurrency(lineItems.reduce((s, l) => s + l.lineAmount, 0), invoice.currency)));
+    lines.push("");
+
+    // Tax Summary
+    lines.push(row("TAX SUMMARY"));
+    lines.push(row("Tax Code", "Description", "Rate %", "Amount"));
+    invoiceTaxSummary.forEach(t => lines.push(row(t.taxCode, t.taxDescription, `${t.taxRate}%`, formatCurrency(t.taxAmount))));
+    lines.push(row("", "", "Total Tax", formatCurrency(invoiceTaxSummary.reduce((s, t) => s + t.taxAmount, 0), invoice.currency)));
+    lines.push("");
+
+    // Other Charges
+    lines.push(row("OTHER CHARGES"));
+    lines.push(row("Charge Type", "Description", "GL Account", "Cost Center", "Tax Code", "Amount"));
+    otherCharges.forEach(c => lines.push(row(c.chargeType, c.description || "—", c.glAccount || "—", c.costCenter || "—", c.taxCode || "—", formatCurrency(c.amount))));
+    lines.push(row("", "", "", "", "Total Charges", formatCurrency(otherCharges.reduce((s, c) => s + c.amount, 0), invoice.currency)));
+
+    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `Summary_${invoice.invoiceNumber}_${now.toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast({ title: "Summary exported", description: `CSV downloaded.` });
+  };
+
   const openEditHeader = () => {
     setEditHeaderForm({
       invoiceType: invoice.invoiceType,
@@ -2876,9 +3134,9 @@ export default function InvoiceDetail() {
                   <Button variant="outline" size="sm" data-testid="button-export"><Download className="h-4 w-4 mr-2" />Export <ChevronDown className="h-3 w-3 ml-1" /></Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem data-testid="menu-export-pdf"><FileText className="h-4 w-4 mr-2" />Export Document (PDF)</DropdownMenuItem>
-                  <DropdownMenuItem data-testid="menu-export-csv"><FileSpreadsheet className="h-4 w-4 mr-2" />Export Line Items (CSV)</DropdownMenuItem>
-                  <DropdownMenuItem data-testid="menu-export-audit-csv"><History className="h-4 w-4 mr-2" />Export Audit Trail (CSV)</DropdownMenuItem>
+                  <DropdownMenuItem data-testid="menu-export-pdf" onClick={handleExportSummaryPDF}><FileText className="h-4 w-4 mr-2" />Export Summary (PDF)</DropdownMenuItem>
+                  <DropdownMenuItem data-testid="menu-export-csv" onClick={handleExportSummaryCSV}><FileSpreadsheet className="h-4 w-4 mr-2" />Export Summary (CSV)</DropdownMenuItem>
+                  <DropdownMenuItem data-testid="menu-export-audit-csv" disabled className="opacity-40 cursor-not-allowed"><History className="h-4 w-4 mr-2" />Export Audit Trail (CSV)</DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem data-testid="menu-generate-audit-packet" onClick={() => setShowAuditPacketModal(true)}><Package className="h-4 w-4 mr-2" />Generate Audit Packet</DropdownMenuItem>
                 </DropdownMenuContent>
